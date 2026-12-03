@@ -1,0 +1,97 @@
+name: go-mod-tidy
+
+on:
+  push:
+    branches: ["dependabot/go_modules/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: go-mod-tidy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tidy:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Restore pinned toolchain
+        id: toolchain-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .toolchain/bin
+            .toolchain/go
+            .toolchain/activate
+            .toolchain/installed-verify.lock
+          key: toolchain-${{ runner.os }}-${{ hashFiles('tools/install', 'tools/tools.lock') }}
+
+      - name: Install the pinned tools
+        if: steps.toolchain-cache.outputs.cache-hit != 'true'
+        run: ./tools/install verify
+
+      - name: Tidy every Go module
+        run: . .toolchain/activate && make tidy-go tidy-go-e2e
+
+      - name: Compare
+        id: diff
+        run: |
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat
+            mkdir "$RUNNER_TEMP/tidied"
+            git diff --name-only -z | xargs -0 cp --parents -t "$RUNNER_TEMP/tidied"
+          fi
+
+      - name: Keep the tidied module files
+        if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tidied-module-files
+          path: ${{ runner.temp }}/tidied
+          if-no-files-found: error
+          retention-days: 1
+
+  commit:
+    needs: tidy
+    if: needs.tidy.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Get the tidied module files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tidied-module-files
+          path: ${{ runner.temp }}/tidied
+
+      - name: Commit the module files, signed by GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          cd "$RUNNER_TEMP/tidied"
+          find . -type f -printf '%P\n' | while read -r path; do
+            jq -n --arg path "$path" --rawfile contents "$path" '{path: $path, contents: ($contents | @base64)}'
+          done | jq -s --arg repo "$REPO" --arg branch "$BRANCH" --arg head "$HEAD_SHA" '{
+              query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
+              variables: { input: {
+                branch: { repositoryNameWithOwner: $repo, branchName: $branch },
+                expectedHeadOid: $head,
+                message: { headline: "Tidy every Go module again" },
+                fileChanges: { additions: . }
+              } }
+            }' > "$RUNNER_TEMP/commit.json"
+          gh api graphql --input "$RUNNER_TEMP/commit.json" --jq '.data.createCommitOnBranch.commit.oid'
