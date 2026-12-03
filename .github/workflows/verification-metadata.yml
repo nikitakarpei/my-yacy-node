@@ -2,7 +2,10 @@ name: verification-metadata
 
 on:
   push:
-    branches: ["dependabot/gradle/**"]
+    branches: ["renovate/**"]
+    paths:
+      - "distributions/yacypeercompanion/**.gradle.kts"
+      - "distributions/yacypeercompanion/gradle/**"
   workflow_dispatch:
 
 permissions:
