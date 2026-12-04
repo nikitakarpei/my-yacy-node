@@ -47,6 +47,17 @@
       "groupName": "gradle"
     },
     {
+      "matchPackageNames": [
+        "org.jetbrains.kotlin:**",
+        "org.jetbrains.kotlin.**"
+      ],
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "groupName": "kotlin",
+      "dependencyDashboardApproval": true
+    },
+    {
       "matchManagers": [
         "pep621"
       ],
