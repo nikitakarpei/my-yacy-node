@@ -159,7 +159,11 @@ fun handle(socket: Socket, token: String, key: () -> SigningKey, client: OkHttpC
     } catch (e: Exception) {
         android.util.Log.w(LOG_TAG, "capture failed", e)
         val retry = if (e is Retryable) listOf("Retry-After" to "$RETRY_AFTER_SECONDS") else emptyList()
-        runCatching { error(statusFor(e), "capture failed: ${e.message}", retry) }
+        try {
+            error(statusFor(e), "capture failed: ${e.message}", retry)
+        } catch (undelivered: Exception) {
+            android.util.Log.w(LOG_TAG, "could not send the capture failure", undelivered)
+        }
     }
 }
 

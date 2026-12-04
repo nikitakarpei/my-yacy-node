@@ -54,7 +54,11 @@ object Keys {
             generate(alias, strongBox = true)
             "StrongBox"
         } catch (e: Exception) {
-            runCatching { ks.deleteEntry(alias) }
+            try {
+                ks.deleteEntry(alias)
+            } catch (deletion: Exception) {
+                android.util.Log.w("Keys", "could not delete the StrongBox key", deletion)
+            }
             generate(alias, strongBox = false)
             "TEE"
         }
