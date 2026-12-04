@@ -28,7 +28,11 @@ class CaptureProxy private constructor(
     val url: String get() = "http://:$password@$LOOPBACK_HOST:${server.localPort}"
 
     override fun close() {
-        runCatching { server.close() }
+        try {
+            server.close()
+        } catch (e: java.io.IOException) {
+            android.util.Log.w("CaptureProxy", "could not close the server", e)
+        }
         stamper.close()
     }
 
