@@ -66,13 +66,6 @@
         "patch"
       ],
       "groupName": "python"
-    },
-    {
-      "matchManagers": [
-        "gradle",
-        "gradle-wrapper"
-      ],
-      "skipArtifactsUpdate": true
     }
   ],
   "gitIgnoredAuthors": [
