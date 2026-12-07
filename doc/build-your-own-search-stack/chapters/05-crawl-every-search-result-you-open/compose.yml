@@ -125,7 +125,7 @@ services:
       - searxng-plugins:/opt/searxng-plugins:ro
 
   caddy:
-    image: docker.io/library/caddy:2.11.4-alpine
+    image: docker.io/library/caddy:2.11.9-alpine
     restart: unless-stopped
     depends_on:
       - searxng
