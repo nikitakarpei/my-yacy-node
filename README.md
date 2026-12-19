@@ -56,9 +56,7 @@ Next, this one will:
 > Expect breaking changes. Some features are not available yet, and others work
 > differently.
 
-You can see it at work on
-[search.my-yacy-node.org](https://search.my-yacy-node.org/). If you then want
-to run it yourself, start with the
+To run it yourself, start with the
 [single-binary deployment](distributions/yacypeer/README.md), and when you need
 more control, read
 [Build your own search stack](doc/build-your-own-search-stack/README.md) to
