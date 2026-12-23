@@ -23,6 +23,7 @@ func StartedVerifier(
 	pageVerifier := pageattestations.New(
 		authority.Entry(),
 		oneTrustedRelease{},
+		noWithdrawnBuilds{},
 		deviceTrustSource{device: device},
 		clock,
 		unexpectedVerificationEvents{t: t},
@@ -62,6 +63,18 @@ func (oneTrustedRelease) Releases() []trustedappreleases.TrustedRelease {
 }
 
 func (oneTrustedRelease) DenialsReadAt() time.Time {
+	return time.Now()
+}
+
+type noWithdrawnBuilds struct{}
+
+func (noWithdrawnBuilds) Refresh(context.Context, time.Time) {}
+
+func (noWithdrawnBuilds) Includes(string, string) bool {
+	return false
+}
+
+func (noWithdrawnBuilds) ReadAt() time.Time {
 	return time.Now()
 }
 

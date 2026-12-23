@@ -150,6 +150,40 @@ func TestDenialsUnreadForTwoDaysAttestNoRow(t *testing.T) {
 	}
 }
 
+func TestAStatementOfAWithdrawnPagerwiBuildAttestsNoRow(t *testing.T) {
+	renewal := newRenewingVerifier(t)
+	row := rootedRow(t)
+	renewal.start(t)
+	renewal.withdrawnBuilds.withdraw(pagerwiBuild)
+
+	verdict := renewal.verdictOn(t, row, renewal.attestationOf(t, row))
+
+	if verdict.Attested ||
+		!errors.Is(renewal.observer.rowReason(), pageattestations.ErrWithdrawnBuild) {
+		t.Errorf("verdict = %+v, row reason = %v, want not attested for %v",
+			verdict, renewal.observer.rowReason(), pageattestations.ErrWithdrawnBuild)
+	}
+}
+
+func TestWithdrawnBuildsUnreadForTwoDaysAttestNoRow(t *testing.T) {
+	renewal := newRenewingVerifier(t)
+	row := rootedRow(t)
+	renewal.start(t)
+	renewal.withdrawnBuilds.failReads()
+
+	renewal.clock.advanceBy(49 * time.Hour)
+	renewal.clock.wake()
+	renewal.clock.sleepAfterRenewal()
+
+	if verdict := renewal.verdictOn(t, row, renewal.attestationOf(t, row)); verdict.Attested {
+		t.Errorf("verdict = %+v, want not attested", verdict)
+	}
+	if !errors.Is(renewal.observer.noSignerReason(), pageattestations.ErrStaleWithdrawnBuilds) {
+		t.Errorf("no signer reason = %v, want %v",
+			renewal.observer.noSignerReason(), pageattestations.ErrStaleWithdrawnBuilds)
+	}
+}
+
 func TestTheVerifierStopsRenewingWhenItsContextEnds(t *testing.T) {
 	renewal := newRenewingVerifier(t)
 	renewal.start(t)
@@ -164,6 +198,7 @@ type renewingVerifier struct {
 	pageVerifier       *pageattestations.Verifier
 	clock              *fakeClock
 	trustedReleases    *fakeTrustedReleases
+	withdrawnBuilds    *fakeWithdrawnBuilds
 	androidTrustSource *fakeAndroidTrustSource
 	observer           *verificationEvents
 	stop               context.CancelFunc
@@ -190,6 +225,7 @@ func (s setup) renewingVerifierOf(
 			wakes:  make(chan struct{}),
 		},
 		trustedReleases:    &fakeTrustedReleases{releases: releases},
+		withdrawnBuilds:    &fakeWithdrawnBuilds{},
 		androidTrustSource: &fakeAndroidTrustSource{androidTrust: s.device.Trust()},
 		observer:           &verificationEvents{},
 		stopped:            make(chan struct{}),
@@ -197,6 +233,7 @@ func (s setup) renewingVerifierOf(
 	renewal.pageVerifier = pageattestations.New(
 		s.authority.Entry(),
 		renewal.trustedReleases,
+		renewal.withdrawnBuilds,
 		renewal.androidTrustSource,
 		renewal.clock,
 		renewal.observer,
@@ -330,6 +367,50 @@ func (r *fakeTrustedReleases) refreshTimes() []time.Time {
 	defer r.guard.Unlock()
 
 	return append([]time.Time(nil), r.refreshes...)
+}
+
+type fakeWithdrawnBuilds struct {
+	guard   sync.Mutex
+	pagerwi string
+	readAt  time.Time
+	unread  bool
+}
+
+func (b *fakeWithdrawnBuilds) Refresh(_ context.Context, now time.Time) {
+	b.guard.Lock()
+	defer b.guard.Unlock()
+
+	if !b.unread {
+		b.readAt = now
+	}
+}
+
+func (b *fakeWithdrawnBuilds) Includes(service, commit string) bool {
+	b.guard.Lock()
+	defer b.guard.Unlock()
+
+	return service == "pagerwi" && commit == b.pagerwi
+}
+
+func (b *fakeWithdrawnBuilds) ReadAt() time.Time {
+	b.guard.Lock()
+	defer b.guard.Unlock()
+
+	return b.readAt
+}
+
+func (b *fakeWithdrawnBuilds) withdraw(pagerwiCommit string) {
+	b.guard.Lock()
+	defer b.guard.Unlock()
+
+	b.pagerwi = pagerwiCommit
+}
+
+func (b *fakeWithdrawnBuilds) failReads() {
+	b.guard.Lock()
+	defer b.guard.Unlock()
+
+	b.unread = true
 }
 
 type fakeAndroidTrustSource struct {

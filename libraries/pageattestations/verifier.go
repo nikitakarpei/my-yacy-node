@@ -16,14 +16,16 @@ import (
 	"github.com/nikitakarpei/yacy-rwi-node/attestedstatements"
 	"github.com/nikitakarpei/yacy-rwi-node/companionapp"
 	"github.com/nikitakarpei/yacy-rwi-node/pagerwicontract"
+	"github.com/nikitakarpei/yacy-rwi-node/serviceprograms"
 	"github.com/nikitakarpei/yacy-rwi-node/trustedappreleases"
 	"github.com/nikitakarpei/yacy-rwi-node/yacymodel"
 )
 
 const (
-	drandChain           = "quicknet"
-	maxReleaseDenialsAge = 48 * time.Hour
-	renewalInterval      = time.Hour
+	drandChain            = "quicknet"
+	maxReleaseDenialsAge  = 48 * time.Hour
+	maxWithdrawnBuildsAge = 48 * time.Hour
+	renewalInterval       = time.Hour
 )
 
 var (
@@ -37,6 +39,10 @@ var (
 	ErrStaleReleaseDenials = errors.New(
 		"the release denials are older than their maximum age",
 	)
+	ErrStaleWithdrawnBuilds = errors.New(
+		"the withdrawn builds are older than their maximum age",
+	)
+	ErrWithdrawnBuild = errors.New("the pagerwi build of the statement is withdrawn")
 	ErrNoAndroidTrust = errors.New("the Android trust is not loaded")
 )
 
@@ -55,11 +61,18 @@ type TrustedReleases interface {
 	DenialsReadAt() time.Time
 }
 
+type WithdrawnBuilds interface {
+	Refresh(ctx context.Context, now time.Time)
+	Includes(service, commit string) bool
+	ReadAt() time.Time
+}
+
 type Verifier struct {
 	statementVerifier  atomic.Pointer[verifier.Verifier]
 	androidTrust       *android.Trust
 	timeStampAuthority verifier.TSAEntry
 	trustedReleases    TrustedReleases
+	withdrawnBuilds    WithdrawnBuilds
 	androidTrustSource AndroidTrustSource
 	clock              Clock
 	observer           VerificationObserver
@@ -70,9 +83,10 @@ type Verdict struct {
 	FetchedAt time.Time
 }
 
-func New(
+func New( //nolint:revive // argument-limit: each argument is one collaborator of the verifier.
 	timeStampAuthority verifier.TSAEntry,
 	trustedReleases TrustedReleases,
+	withdrawnBuilds WithdrawnBuilds,
 	androidTrustSource AndroidTrustSource,
 	clock Clock,
 	observer VerificationObserver,
@@ -80,6 +94,7 @@ func New(
 	return &Verifier{
 		timeStampAuthority: timeStampAuthority,
 		trustedReleases:    trustedReleases,
+		withdrawnBuilds:    withdrawnBuilds,
 		androidTrustSource: androidTrustSource,
 		clock:              clock,
 		observer:           observer,
@@ -99,6 +114,7 @@ func (v *Verifier) renew(ctx context.Context) {
 	now := v.clock.Now()
 	v.loadAndroidTrust(ctx)
 	v.trustedReleases.Refresh(ctx, now)
+	v.withdrawnBuilds.Refresh(ctx, now)
 	statementVerifier, err := v.statementVerifierAt(now)
 	if err != nil {
 		v.observer.NoSignerTrusted(ctx, err)
@@ -126,6 +142,11 @@ func (v *Verifier) statementVerifierAt(now time.Time) (*verifier.Verifier, error
 	case now.Sub(denialsReadAt) > maxReleaseDenialsAge:
 		return nil, fmt.Errorf(
 			"%w: read at %s", ErrStaleReleaseDenials, denialsReadAt.Format(time.RFC3339),
+		)
+	case now.Sub(v.withdrawnBuilds.ReadAt()) > maxWithdrawnBuildsAge:
+		return nil, fmt.Errorf(
+			"%w: read at %s",
+			ErrStaleWithdrawnBuilds, v.withdrawnBuilds.ReadAt().Format(time.RFC3339),
 		)
 	}
 	statementVerifier, err := verifier.New(
@@ -187,7 +208,7 @@ func (v *Verifier) VerdictOn(
 	if statementVerifier == nil {
 		return Verdict{}
 	}
-	fetchedAt, err := fetchTimeOf(attestation, row, statementVerifier)
+	fetchedAt, err := v.fetchTimeOf(attestation, row, statementVerifier)
 	if err != nil {
 		v.observer.RowNotAttested(ctx, row.Address, err)
 
@@ -197,7 +218,7 @@ func (v *Verifier) VerdictOn(
 	return Verdict{Attested: true, FetchedAt: fetchedAt}
 }
 
-func fetchTimeOf(
+func (v *Verifier) fetchTimeOf(
 	attestation attestedstatements.Bundle,
 	row yacymodel.URLMetadata,
 	statementVerifier *verifier.Verifier,
@@ -212,6 +233,9 @@ func fetchTimeOf(
 	}
 	if err := reasonAgainstRow(row, statement); err != nil {
 		return time.Time{}, err
+	}
+	if v.withdrawnBuilds.Includes(serviceprograms.Pagerwi, statement.PagerwiBuild) {
+		return time.Time{}, ErrWithdrawnBuild
 	}
 	result, err := statementVerifier.Verify(bundle)
 	if err != nil {

@@ -9,6 +9,7 @@ require (
 	github.com/nikitakarpei/yacy-rwi-node/canonicalurl v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/companionapp v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/pagerwicontract v0.0.0
+	github.com/nikitakarpei/yacy-rwi-node/serviceprograms v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/trustedappreleases v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/yacymodel v0.0.0
 	github.com/transparency-dev/merkle v0.0.2
@@ -38,3 +39,5 @@ replace github.com/nikitakarpei/yacy-rwi-node/attestedstatements => ../attesteds
 replace github.com/nikitakarpei/yacy-rwi-node/trustedappreleases => ../trustedappreleases
 
 replace github.com/nikitakarpei/yacy-rwi-node/companionapp => ../companionapp
+
+replace github.com/nikitakarpei/yacy-rwi-node/serviceprograms => ../serviceprograms

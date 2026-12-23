@@ -47,6 +47,7 @@ require (
 	github.com/nikitakarpei/yacy-rwi-node/intotostatements v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/optional v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/pageformats v0.0.0-00010101000000-000000000000 // indirect
+	github.com/nikitakarpei/yacy-rwi-node/serviceprograms v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/spamassessment v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/stopwords v0.0.0-00010101000000-000000000000 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/storedfields v0.0.0 // indirect
@@ -117,3 +118,5 @@ replace github.com/nikitakarpei/yacy-rwi-node/intotostatements => ../../librarie
 replace github.com/nikitakarpei/yacy-rwi-node/trustedappreleases => ../../libraries/trustedappreleases
 
 replace github.com/nikitakarpei/yacy-rwi-node/companionapp => ../../libraries/companionapp
+
+replace github.com/nikitakarpei/yacy-rwi-node/serviceprograms => ../../libraries/serviceprograms

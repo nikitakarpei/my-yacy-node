@@ -20,6 +20,7 @@ import (
 
 const (
 	pageAddress    = "https://example.org/a"
+	pagerwiBuild   = "b6484b2f894d42e692f226f2ec6ba61a003f4922"
 	quicknetRound  = 33667957
 	roundSignature = "ace44ad88121ed26163c00acaa4c89522295c4fb066a8e9712138c63644e43cadac17e3f29aa8056f8f4ef5449d6e16e"
 )
@@ -214,7 +215,7 @@ func statementOf(t *testing.T, row yacymodel.URLMetadata, address string) []byte
 		`","round":33667957,"signature":"` + roundSignature + `"}}`)
 
 	return pagerwicontract.MarshalPageRWIStatement(
-		pagerwicontract.PageRWIStatementOf(root, pageURL, pageURL, startedAfter, "build"),
+		pagerwicontract.PageRWIStatementOf(root, pageURL, pageURL, startedAfter, pagerwiBuild),
 	)
 }
 
