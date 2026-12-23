@@ -190,7 +190,7 @@ jobs:
     if: needs.check.outputs.build-due == 'true'
     uses: ./.github/workflows/build-pagescrape.yml
     permissions:
-      contents: read
+      contents: write
       packages: write
       id-token: write
       attestations: write
@@ -202,7 +202,7 @@ jobs:
     if: needs.check.outputs.build-due == 'true'
     uses: ./.github/workflows/build-pagerwi.yml
     permissions:
-      contents: read
+      contents: write
       packages: write
       id-token: write
       attestations: write

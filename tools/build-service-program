@@ -1,0 +1,18 @@
+#!/bin/sh
+# Build the static Linux program of one service from the current commit:
+# tools/build-service-program <service> <goarch> <output>.
+set -eu
+
+service=$1
+goarch=$2
+case "$3" in
+	/*) output=$3 ;;
+	*) output=$PWD/$3 ;;
+esac
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+commit=$(git -C "$root" rev-parse HEAD)
+
+cd "$root/services/$service"
+export CGO_ENABLED=0 GOWORK=off GOFLAGS=-trimpath GOOS=linux GOARCH="$goarch"
+go build -ldflags="-s -w -X main.version=$commit" -o "$output" "./cmd/$service"
