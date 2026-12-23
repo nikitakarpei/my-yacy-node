@@ -77,7 +77,7 @@ func RunService(
 	if err != nil {
 		return err
 	}
-	rwiAttester, err := rwiAttesterFor(statementSigner)
+	rwiAttester, err := rwiAttesterFor(statementSigner, cfg.Build)
 	if err != nil {
 		return err
 	}
@@ -262,7 +262,7 @@ func openPageOfferConsumer(
 
 type StatementSigner = rwiattestersattested.StatementSigner
 
-func rwiAttesterFor(statementSigner StatementSigner) (pageintake.RWIAttester, error) {
+func rwiAttesterFor(statementSigner StatementSigner, build string) (pageintake.RWIAttester, error) {
 	if statementSigner == nil {
 		return rwiattestersunattested.RWIAttester{}, nil
 	}
@@ -272,6 +272,6 @@ func rwiAttesterFor(statementSigner StatementSigner) (pageintake.RWIAttester, er
 	}
 
 	return rwiattestersattested.New(
-		statementSigner, drandChain, rwiattestationobserversapplog.RWIAttestationLog{},
+		statementSigner, drandChain, rwiattestationobserversapplog.RWIAttestationLog{}, build,
 	), nil
 }

@@ -45,6 +45,7 @@ type ServiceConfig struct {
 	OpsAddr                    string
 	ConnectionChannel          int
 	StatementSignerURL         *url.URL
+	Build                      string
 }
 
 func (c ServiceConfig) BrokerPermissions() natspermissions.Permissions {

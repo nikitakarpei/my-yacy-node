@@ -29,6 +29,7 @@ type PageRWIStatement struct {
 	PageURL      canonicalurl.CanonicalURL
 	LandedURL    canonicalurl.CanonicalURL
 	StartedAfter json.RawMessage
+	PagerwiBuild string
 }
 
 func PageRWIStatementOf(
@@ -36,12 +37,14 @@ func PageRWIStatementOf(
 	pageURL canonicalurl.CanonicalURL,
 	landedURL canonicalurl.CanonicalURL,
 	startedAfter json.RawMessage,
+	pagerwiBuild string,
 ) PageRWIStatement {
 	return PageRWIStatement{
 		PageRWIRoot:  root,
 		PageURL:      pageURL,
 		LandedURL:    landedURL,
 		StartedAfter: startedAfter,
+		PagerwiBuild: pagerwiBuild,
 	}
 }
 
@@ -49,12 +52,14 @@ type pageRWIPredicateWire struct {
 	PageURL      canonicalurl.CanonicalURL `json:"pageURL"`
 	LandedURL    canonicalurl.CanonicalURL `json:"landedURL,omitzero"`
 	StartedAfter json.RawMessage           `json:"startedAfter"`
+	PagerwiBuild string                    `json:"pagerwiBuild,omitzero"`
 }
 
 func MarshalPageRWIStatement(statement PageRWIStatement) []byte {
 	predicate := pageRWIPredicateWire{
 		PageURL:      statement.PageURL,
 		StartedAfter: statement.StartedAfter,
+		PagerwiBuild: statement.PagerwiBuild,
 	}
 	if statement.LandedURL != statement.PageURL {
 		predicate.LandedURL = statement.LandedURL
@@ -87,5 +92,6 @@ func UnmarshalPageRWIStatement(data []byte) (PageRWIStatement, error) {
 		PageURL:      predicate.PageURL,
 		LandedURL:    landedURL,
 		StartedAfter: predicate.StartedAfter,
+		PagerwiBuild: predicate.PagerwiBuild,
 	}, nil
 }

@@ -26,6 +26,7 @@ const (
 	roundSignature = "ace44ad88121ed26163c00acaa4c89522295c4fb066a8e9712138c63644e43cadac17e3f29aa8056f8f4ef5449d6e16e"
 	pageRWIBundle  = `{"bundle":"of the rwi"}`
 	otherSignature = "signed by another key"
+	pagerwiBuild   = "4f3d6f19b768c1d1f0c5a4b3a2918f7e6d5c4b3a"
 )
 
 func TestAnRWIOfAVouchedOfferGetsAStampedStatementOverItsPageRWIRoot(t *testing.T) {
@@ -34,7 +35,7 @@ func TestAnRWIOfAVouchedOfferGetsAStampedStatementOverItsPageRWIRoot(t *testing.
 	signer := &fakeSigner{}
 	pageRWI := pageRWIWithPostings(t, page)
 
-	bundle, decided := attested.New(signer, drandChain, &reasons{}).
+	bundle, decided := attested.New(signer, drandChain, &reasons{}, pagerwiBuild).
 		Attest(context.Background(), offer, page, pageRWI)
 
 	if !decided || string(bundle) != pageRWIBundle {
@@ -46,9 +47,12 @@ func TestAnRWIOfAVouchedOfferGetsAStampedStatementOverItsPageRWIRoot(t *testing.
 	}
 	root, _ := yacymodel.PageRWIRootFrom(pageRWI.Metadata).Get()
 	if statement.PageRWIRoot != root || statement.PageURL != page.PageURL ||
-		statement.LandedURL != page.LandedURL ||
+		statement.LandedURL != page.LandedURL || statement.PagerwiBuild != pagerwiBuild ||
 		!strings.Contains(string(statement.StartedAfter), roundSignature) {
-		t.Errorf("statement = %+v, want the root, the URLs and the round of the offer", statement)
+		t.Errorf(
+			"statement = %+v, want the root, the URLs, the build and the round of the offer",
+			statement,
+		)
 	}
 }
 
@@ -68,7 +72,7 @@ func TestAnRWIOfAnOfferThatDoesNotHoldGoesWithoutAttestation(t *testing.T) {
 		offer, page := attestedOffer(t, drandChain, change)
 		observed := &reasons{}
 
-		bundle, decided := attested.New(&fakeSigner{}, drandChain, observed).
+		bundle, decided := attested.New(&fakeSigner{}, drandChain, observed, pagerwiBuild).
 			Attest(context.Background(), offer, page, pageRWIWithPostings(t, page))
 
 		if !decided || bundle != nil {
@@ -85,7 +89,7 @@ func TestAnRWIWithoutPostingsGoesWithoutAttestation(t *testing.T) {
 	offer, page := attestedOffer(t, drandChain, offerChange{})
 	observed := &reasons{}
 
-	bundle, _ := attested.New(&fakeSigner{}, drandChain, observed).
+	bundle, _ := attested.New(&fakeSigner{}, drandChain, observed, pagerwiBuild).
 		Attest(context.Background(), offer, page, pagerwicontract.PageRWI{PageURL: page.PageURL})
 
 	if bundle != nil || len(observed.reported) != 1 ||
@@ -98,7 +102,7 @@ func TestAnRWIWhoseStatementTheKeyDoesNotSignIsNotDecided(t *testing.T) {
 	drandChain := quicknet(t)
 	offer, page := attestedOffer(t, drandChain, offerChange{})
 
-	_, decided := attested.New(&fakeSigner{refuses: true}, drandChain, &reasons{}).
+	_, decided := attested.New(&fakeSigner{refuses: true}, drandChain, &reasons{}, pagerwiBuild).
 		Attest(context.Background(), offer, page, pageRWIWithPostings(t, page))
 
 	if decided {

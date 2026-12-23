@@ -14,12 +14,15 @@ import (
 
 var startedAfter = json.RawMessage(`{"drand":{"chain":"c","round":1,"signature":"s"}}`)
 
+const pagerwiBuild = "4f3d6f19b768c1d1f0c5a4b3a2918f7e6d5c4b3a"
+
 func TestPageRWIStatementRoundTripsEveryFact(t *testing.T) {
 	statement := pagerwicontract.PageRWIStatementOf(
 		pageRWIRootOf(t),
 		canonicalurltest.CanonicalURLOf(t, pageAddress),
 		canonicalurltest.CanonicalURLOf(t, "https://example.org/landed"),
 		startedAfter,
+		pagerwiBuild,
 	)
 
 	read, err := pagerwicontract.UnmarshalPageRWIStatement(
@@ -41,6 +44,7 @@ func TestPageRWIStatementLeavesOutALandedURLThatIsThePageURL(t *testing.T) {
 		pageURL,
 		pageURL,
 		startedAfter,
+		pagerwiBuild,
 	)
 
 	data := pagerwicontract.MarshalPageRWIStatement(statement)
@@ -57,17 +61,30 @@ func TestPageRWIStatementLeavesOutALandedURLThatIsThePageURL(t *testing.T) {
 	}
 }
 
+func TestPageRWIStatementLeavesOutAnUnknownBuild(t *testing.T) {
+	pageURL := canonicalurltest.CanonicalURLOf(t, pageAddress)
+
+	data := pagerwicontract.MarshalPageRWIStatement(pagerwicontract.PageRWIStatementOf(
+		pageRWIRootOf(t), pageURL, pageURL, startedAfter, "",
+	))
+
+	if strings.Contains(string(data), "pagerwiBuild") {
+		t.Errorf("statement %s holds a build", data)
+	}
+}
+
 func TestPageRWIStatementSubjectIsThePageRWIRoot(t *testing.T) {
 	root := pageRWIRootOf(t)
 	data := string(pagerwicontract.MarshalPageRWIStatement(pagerwicontract.PageRWIStatementOf(
 		root, canonicalurltest.CanonicalURLOf(t, pageAddress),
-		canonicalurltest.CanonicalURLOf(t, pageAddress), startedAfter,
+		canonicalurltest.CanonicalURLOf(t, pageAddress), startedAfter, pagerwiBuild,
 	)))
 
 	for _, part := range []string{
 		`"_type":"https://in-toto.io/Statement/v1"`,
 		`"predicateType":"` + pagerwicontract.PageRWIPredicateType + `"`,
 		`"name":"pageRWIRoot"`,
+		`"pagerwiBuild":"` + pagerwiBuild + `"`,
 	} {
 		if !strings.Contains(data, part) {
 			t.Errorf("statement %s holds no %s", data, part)
@@ -78,7 +95,7 @@ func TestPageRWIStatementSubjectIsThePageRWIRoot(t *testing.T) {
 func TestUnmarshalPageRWIStatementRefusesOtherStatements(t *testing.T) {
 	statement := string(pagerwicontract.MarshalPageRWIStatement(pagerwicontract.PageRWIStatementOf(
 		pageRWIRootOf(t), canonicalurltest.CanonicalURLOf(t, pageAddress),
-		canonicalurltest.CanonicalURLOf(t, pageAddress), startedAfter,
+		canonicalurltest.CanonicalURLOf(t, pageAddress), startedAfter, pagerwiBuild,
 	)))
 	for name, data := range map[string]string{
 		"no json":       "not a statement",
