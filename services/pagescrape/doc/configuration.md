@@ -7,6 +7,7 @@ The service is configured entirely through environment variables.
 | Variable | Default | Meaning |
 |---|---|---|
 | `SCRAPE_NATS_URL` | required | NATS server that holds scrape requests and page offers. |
+| `SCRAPE_NATS_INBOX_PREFIX` | `_INBOX` | Prefix of the subjects on which the service receives broker replies. |
 | `SCRAPE_REQUEST_DURABLE` | `pagescrape` | Durable consumer name shared across service instances. |
 | `SCRAPE_REQUESTS_KEPT` | `100000` | Unfinished requests, deferred ones included, the request stream holds. A full stream refuses new requests. |
 | `SCRAPE_PAGE_OFFER_MAX_BYTES` | `1GB` | Total bytes the page offer stream keeps. |
@@ -34,5 +35,7 @@ The service is configured entirely through environment variables.
 | Variable | Default | Meaning |
 |---|---|---|
 | `PAGESCRAPE_PROVISION_STREAMS` | `true` | Create the streams and the durable consumer, or set `false` to use those that exist. |
-| `PAGESCRAPE_OPS_ADDR` | `:9090` | Address serving `/metrics`. |
+| `PAGESCRAPE_OPS_ADDR` | `:9090` | Address serving `/metrics`. Not used with a connection channel. |
+| `PAGESCRAPE_CONNECTION_CHANNEL` | none | Number of the open socket through which the service opens and accepts all its connections. Without it, the service uses the network. |
+| `PAGESCRAPE_STATEMENT_SIGNER_URL` | none | HTTP address of the statement signer. Without it, the service attests nothing. |
 | `LOG_LEVEL` | `INFO` | Minimum structured log level. |

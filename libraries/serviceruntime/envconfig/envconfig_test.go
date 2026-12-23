@@ -241,6 +241,21 @@ func TestRequiredHTTPURLRejectsWhatIsNotAWebAddress(t *testing.T) {
 	}
 }
 
+func TestOptionalHTTPURL(t *testing.T) {
+	getenv := fixedEnv(map[string]string{"SIGNER": "http://signer:80", "BAD": "ftp://signer"})
+
+	if parsed, err := envconfig.OptionalHTTPURL(getenv, "SIGNER"); err != nil ||
+		parsed.String() != "http://signer:80" {
+		t.Errorf("SIGNER = %v, %v", parsed, err)
+	}
+	if parsed, err := envconfig.OptionalHTTPURL(getenv, "MISSING"); err != nil || parsed != nil {
+		t.Errorf("MISSING = %v, %v, want none", parsed, err)
+	}
+	if _, err := envconfig.OptionalHTTPURL(getenv, "BAD"); err == nil {
+		t.Error("BAD: expected error")
+	}
+}
+
 func TestByteSize(t *testing.T) {
 	units := []struct {
 		raw  string

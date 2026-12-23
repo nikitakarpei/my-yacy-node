@@ -43,6 +43,13 @@ func RequiredHTTPURL(getenv func(string) string, key string) (*url.URL, error) {
 	return parsed, nil
 }
 
+func OptionalHTTPURL(getenv func(string) string, key string) (*url.URL, error) {
+	if String(getenv, key, "") == "" {
+		return nil, nil
+	}
+	return RequiredHTTPURL(getenv, key)
+}
+
 func List(getenv func(string) string, key string) []string {
 	raw := strings.TrimSpace(getenv(key))
 	if raw == "" {

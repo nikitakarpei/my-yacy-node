@@ -10,6 +10,10 @@ components:
     in: .
   attestedstatementsobserversapplog:
     in: attestedstatementsobservers/applog/**
+  statementsignershttp:
+    in: statementsigners/http/**
+  statementsigningobserversapplog:
+    in: statementsigningobservers/applog/**
 
 vendors:
   verifier:
@@ -20,6 +24,9 @@ deps:
   attestedstatements:
     canUse:
       - verifier
+  statementsignershttp:
+    mayDependOn:
+      - attestedstatements
 
 excludeFiles:
   - "_test\\.go"

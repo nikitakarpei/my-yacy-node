@@ -55,6 +55,10 @@ func TestLoadServiceConfigReadsEverySetting(t *testing.T) {
 	env[pagerwi.EnvPageRWIPartitionExponent] = "6"
 	env[pagerwi.EnvProvisionStreams] = "false"
 	env[pagerwi.EnvOpsAddr] = ":9191"
+	env[pagerwi.EnvPageOfferNATSInboxPrefix] = "_INBOX.offers"
+	env[pagerwi.EnvPageRWINATSInboxPrefix] = "_INBOX.rwis"
+	env[pagerwi.EnvConnectionChannel] = "3"
+	env[pagerwi.EnvStatementSignerURL] = "http://signer:80"
 
 	cfg, err := pagerwi.LoadServiceConfig(envFrom(env))
 	if err != nil {
@@ -62,7 +66,10 @@ func TestLoadServiceConfigReadsEverySetting(t *testing.T) {
 	}
 	if cfg.PageOfferDurable != "builders" || cfg.PageOfferIntakeConcurrency != 8 ||
 		cfg.PageRWIMaxBytes != 2<<20 || cfg.PageRWIPartitionExponent != 6 ||
-		cfg.ProvisionsStreams || cfg.OpsAddr != ":9191" {
+		cfg.ProvisionsStreams || cfg.OpsAddr != ":9191" ||
+		cfg.PageOfferNATSInboxPrefix != "_INBOX.offers" ||
+		cfg.PageRWINATSInboxPrefix != "_INBOX.rwis" || cfg.ConnectionChannel != 3 ||
+		cfg.StatementSignerURL.String() != "http://signer:80" {
 		t.Errorf("config = %+v, want every setting read", cfg)
 	}
 }
@@ -73,6 +80,8 @@ func TestLoadServiceConfigRejectsAnInvalidSetting(t *testing.T) {
 		pagerwi.EnvPageRWIMaxBytes:            "lots",
 		pagerwi.EnvPageRWIPartitionExponent:   "-1",
 		pagerwi.EnvProvisionStreams:           "sometimes",
+		pagerwi.EnvConnectionChannel:          "-1",
+		pagerwi.EnvStatementSignerURL:         "ftp://signer",
 	} {
 		env := requiredEnv()
 		env[key] = value

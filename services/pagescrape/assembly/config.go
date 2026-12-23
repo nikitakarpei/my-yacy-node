@@ -9,10 +9,12 @@ import (
 	"github.com/nikitakarpei/yacy-rwi-node/pagescrapecontract"
 	"github.com/nikitakarpei/yacy-rwi-node/serviceruntime/envconfig"
 	"github.com/nikitakarpei/yacy-rwi-node/serviceruntime/natspermissions"
+	"github.com/nikitakarpei/yacy-rwi-node/serviceruntime/serviceconnections"
 )
 
 const (
 	EnvScrapeNATSURL           = "SCRAPE_NATS_URL"
+	EnvScrapeNATSInboxPrefix   = "SCRAPE_NATS_INBOX_PREFIX"
 	EnvProxyURL                = "SCRAPE_PROXY_URL"
 	EnvProxyDialMode           = "SCRAPE_PROXY_DIAL_MODE"
 	EnvUserAgent               = "SCRAPE_USER_AGENT"
@@ -26,6 +28,8 @@ const (
 	EnvScrapePageOfferMaxBytes = "SCRAPE_PAGE_OFFER_MAX_BYTES"
 	EnvProvisionStreams        = "PAGESCRAPE_PROVISION_STREAMS"
 	EnvOpsAddr                 = "PAGESCRAPE_OPS_ADDR"
+	EnvConnectionChannel       = "PAGESCRAPE_CONNECTION_CHANNEL"
+	EnvStatementSignerURL      = "PAGESCRAPE_STATEMENT_SIGNER_URL"
 
 	DefaultProxyDialMode           = http.ProxyDialTunnelName
 	DefaultUserAgent               = "pagescrape (+https://yacy.net)"
@@ -43,6 +47,7 @@ const (
 
 type ServiceConfig struct {
 	ScrapeNATSURL           string
+	ScrapeNATSInboxPrefix   string
 	ProxyURL                *url.URL
 	ProxyDialMode           http.ProxyDialMode
 	UserAgent               string
@@ -56,6 +61,8 @@ type ServiceConfig struct {
 	PageOfferMaxBytes       int64
 	ProvisionsStreams       bool
 	OpsAddr                 string
+	ConnectionChannel       int
+	StatementSignerURL      *url.URL
 }
 
 func (c ServiceConfig) BrokerPermissions() natspermissions.Permissions {
@@ -112,14 +119,25 @@ func LoadServiceConfig(getenv func(string) string) (ServiceConfig, error) {
 	if err != nil {
 		return ServiceConfig{}, err
 	}
+	connectionChannel, err := envconfig.NonNegativeInt(
+		getenv, EnvConnectionChannel, serviceconnections.NoChannel,
+	)
+	if err != nil {
+		return ServiceConfig{}, err
+	}
+	statementSignerURL, err := envconfig.OptionalHTTPURL(getenv, EnvStatementSignerURL)
+	if err != nil {
+		return ServiceConfig{}, err
+	}
 	return ServiceConfig{
-		ScrapeNATSURL:   scrapeNATSURL,
-		ProxyURL:        fetch.proxyURL,
-		ProxyDialMode:   fetch.proxyDialMode,
-		UserAgent:       envconfig.String(getenv, EnvUserAgent, DefaultUserAgent),
-		MaxBodyBytes:    fetch.maxBodyBytes,
-		FetchDeadline:   fetch.fetchDeadline,
-		MaxRedirectHops: fetch.maxRedirectHops,
+		ScrapeNATSURL:         scrapeNATSURL,
+		ScrapeNATSInboxPrefix: envconfig.String(getenv, EnvScrapeNATSInboxPrefix, ""),
+		ProxyURL:              fetch.proxyURL,
+		ProxyDialMode:         fetch.proxyDialMode,
+		UserAgent:             envconfig.String(getenv, EnvUserAgent, DefaultUserAgent),
+		MaxBodyBytes:          fetch.maxBodyBytes,
+		FetchDeadline:         fetch.fetchDeadline,
+		MaxRedirectHops:       fetch.maxRedirectHops,
 		ScrapeRequestDurable: envconfig.String(
 			getenv, EnvScrapeRequestDurable, DefaultScrapeRequestDurable,
 		),
@@ -129,6 +147,8 @@ func LoadServiceConfig(getenv func(string) string) (ServiceConfig, error) {
 		PageOfferMaxBytes:       streams.pageOfferMaxBytes,
 		ProvisionsStreams:       streams.provisionsStreams,
 		OpsAddr:                 envconfig.String(getenv, EnvOpsAddr, DefaultOpsAddr),
+		ConnectionChannel:       connectionChannel,
+		StatementSignerURL:      statementSignerURL,
 	}, nil
 }
 

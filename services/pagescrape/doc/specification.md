@@ -55,6 +55,8 @@ Scrape requests and page offers pass through NATS JetStream.
 
 ## Non-Functional Requirements
 
+* With a connection channel, the service SHALL open and accept connections only through it, and
+  SHALL stop when the other side closes it.
 * The service SHALL stop an origin fetch that goes past its deadline or its size limit.
 * The service SHALL limit how many requests it takes at the same time.
 * Pending and deferred requests SHALL stay after a service restart, within the configured
