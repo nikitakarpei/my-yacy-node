@@ -2,7 +2,9 @@ package pagerwiassembly_test
 
 import (
 	"context"
+	"errors"
 	"net"
+	"net/url"
 	"testing"
 	"time"
 
@@ -169,6 +171,23 @@ func TestRunServiceReturnsWhenThePageRWIBrokerIsUnreachable(t *testing.T) {
 	}
 	if health.Started() {
 		t.Error("health started although the broker is unreachable")
+	}
+}
+
+func TestRunServiceWithAStatementSignerButNoBuildFails(t *testing.T) {
+	cfg := serviceConfig("nats://127.0.0.1:1")
+	cfg.StatementSignerURL = &url.URL{Scheme: "http", Host: "signer"}
+	dial := (&net.Dialer{}).DialContext
+
+	err := pagerwi.RunService(
+		context.Background(), cfg, pagerwi.Listeners{}, dial,
+		jetstreamconnect.BrokerAccess{}, jetstreamconnect.BrokerAccess{},
+		pullintake.EveryItemAdmitted{}, cfg.StatementSignerOver(dial),
+		prometheus.NewRegistry(), &servicehealth.Health{},
+	)
+
+	if !errors.Is(err, pagerwi.ErrNoBuild) {
+		t.Errorf("run = %v, want %v", err, pagerwi.ErrNoBuild)
 	}
 }
 

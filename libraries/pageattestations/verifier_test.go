@@ -214,7 +214,7 @@ func statementOf(t *testing.T, row yacymodel.URLMetadata, address string) []byte
 		`","round":33667957,"signature":"` + roundSignature + `"}}`)
 
 	return pagerwicontract.MarshalPageRWIStatement(
-		pagerwicontract.PageRWIStatementOf(root, pageURL, pageURL, startedAfter, ""),
+		pagerwicontract.PageRWIStatementOf(root, pageURL, pageURL, startedAfter, "build"),
 	)
 }
 

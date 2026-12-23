@@ -52,7 +52,7 @@ type pageRWIPredicateWire struct {
 	PageURL      canonicalurl.CanonicalURL `json:"pageURL"`
 	LandedURL    canonicalurl.CanonicalURL `json:"landedURL,omitzero"`
 	StartedAfter json.RawMessage           `json:"startedAfter"`
-	PagerwiBuild string                    `json:"pagerwiBuild,omitzero"`
+	PagerwiBuild string                    `json:"pagerwiBuild"`
 }
 
 func MarshalPageRWIStatement(statement PageRWIStatement) []byte {
@@ -81,6 +81,9 @@ func UnmarshalPageRWIStatement(data []byte) (PageRWIStatement, error) {
 	var predicate pageRWIPredicateWire
 	if err := json.Unmarshal(statement.Predicate, &predicate); err != nil {
 		return PageRWIStatement{}, fmt.Errorf("%w: predicate: %w", ErrNotAPageRWIStatement, err)
+	}
+	if predicate.PagerwiBuild == "" {
+		return PageRWIStatement{}, fmt.Errorf("%w: no pagerwi build", ErrNotAPageRWIStatement)
 	}
 	landedURL := predicate.LandedURL
 	if landedURL == (canonicalurl.CanonicalURL{}) {

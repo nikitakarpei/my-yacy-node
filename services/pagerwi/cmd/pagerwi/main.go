@@ -17,7 +17,7 @@ import (
 	"github.com/nikitakarpei/yacy-rwi-node/serviceruntime/servicehealth"
 )
 
-var version string
+var version = "dev"
 
 func main() {
 	os.Exit(start())

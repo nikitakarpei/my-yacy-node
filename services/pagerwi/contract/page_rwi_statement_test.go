@@ -61,18 +61,6 @@ func TestPageRWIStatementLeavesOutALandedURLThatIsThePageURL(t *testing.T) {
 	}
 }
 
-func TestPageRWIStatementLeavesOutAnUnknownBuild(t *testing.T) {
-	pageURL := canonicalurltest.CanonicalURLOf(t, pageAddress)
-
-	data := pagerwicontract.MarshalPageRWIStatement(pagerwicontract.PageRWIStatementOf(
-		pageRWIRootOf(t), pageURL, pageURL, startedAfter, "",
-	))
-
-	if strings.Contains(string(data), "pagerwiBuild") {
-		t.Errorf("statement %s holds a build", data)
-	}
-}
-
 func TestPageRWIStatementSubjectIsThePageRWIRoot(t *testing.T) {
 	root := pageRWIRootOf(t)
 	data := string(pagerwicontract.MarshalPageRWIStatement(pagerwicontract.PageRWIStatementOf(
@@ -103,6 +91,7 @@ func TestUnmarshalPageRWIStatementRefusesOtherStatements(t *testing.T) {
 		"other subject": strings.Replace(statement, `"name":"pageRWIRoot"`, `"name":"body"`, 1),
 		"short digest":  strings.Replace(statement, `"sha256":"`, `"sha256":"00`, 1),
 		"no hex digest": strings.Replace(statement, `"sha256":"`, `"sha256":"x`, 1),
+		"no build":      strings.Replace(statement, pagerwiBuild, "", 1),
 	} {
 		if _, err := pagerwicontract.UnmarshalPageRWIStatement([]byte(data)); err == nil {
 			t.Errorf("%s: unmarshal accepted %s", name, data)
