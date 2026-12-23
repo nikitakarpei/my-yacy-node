@@ -59,6 +59,13 @@ func TestLoadServiceConfigDefaults(t *testing.T) {
 	if cfg.OpsAddr != pagescrape.DefaultOpsAddr {
 		t.Errorf("ops addr = %q", cfg.OpsAddr)
 	}
+	if cfg.ScrapeNATSInboxPrefix != "" || cfg.ConnectionChannel != 0 ||
+		cfg.StatementSignerURL != nil {
+		t.Errorf(
+			"inbox prefix/channel/signer = %q %d %v, want none",
+			cfg.ScrapeNATSInboxPrefix, cfg.ConnectionChannel, cfg.StatementSignerURL,
+		)
+	}
 }
 
 func TestLoadServiceConfigOverrides(t *testing.T) {
@@ -74,6 +81,9 @@ func TestLoadServiceConfigOverrides(t *testing.T) {
 	env[pagescrape.EnvScrapePageOfferMaxBytes] = "8MB"
 	env[pagescrape.EnvProvisionStreams] = "false"
 	env[pagescrape.EnvOpsAddr] = "127.0.0.1:9099"
+	env[pagescrape.EnvScrapeNATSInboxPrefix] = "_INBOX.phone"
+	env[pagescrape.EnvConnectionChannel] = "3"
+	env[pagescrape.EnvStatementSignerURL] = "http://signer:80"
 
 	cfg, err := pagescrape.LoadServiceConfig(envFrom(env))
 	if err != nil {
@@ -108,6 +118,13 @@ func TestLoadServiceConfigOverrides(t *testing.T) {
 	if cfg.OpsAddr != "127.0.0.1:9099" {
 		t.Errorf("ops addr = %q", cfg.OpsAddr)
 	}
+	if cfg.ScrapeNATSInboxPrefix != "_INBOX.phone" || cfg.ConnectionChannel != 3 ||
+		cfg.StatementSignerURL.String() != "http://signer:80" {
+		t.Errorf(
+			"inbox prefix/channel/signer = %q %d %v",
+			cfg.ScrapeNATSInboxPrefix, cfg.ConnectionChannel, cfg.StatementSignerURL,
+		)
+	}
 }
 
 func TestLoadServiceConfigRejectsWhatItCannotRead(t *testing.T) {
@@ -121,6 +138,8 @@ func TestLoadServiceConfigRejectsWhatItCannotRead(t *testing.T) {
 		"proxy dial mode":    {pagescrape.EnvProxyDialMode: "carrier-pigeon"},
 		"proxy url":          {pagescrape.EnvProxyURL: "ftp://egress:3128"},
 		"provision streams":  {pagescrape.EnvProvisionStreams: "sometimes"},
+		"connection channel": {pagescrape.EnvConnectionChannel: "-1"},
+		"signer url":         {pagescrape.EnvStatementSignerURL: "ftp://signer"},
 	}
 	for name, overrides := range rejected {
 		env := requiredEnv()

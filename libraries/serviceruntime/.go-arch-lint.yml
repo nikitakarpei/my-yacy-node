@@ -44,6 +44,10 @@ components:
     in: processentrypoint/**
   servicehealth:
     in: servicehealth/**
+  connectionchannel:
+    in: connectionchannel/**
+  serviceconnections:
+    in: serviceconnections/**
 
 vendors:
   errgroup:
@@ -74,6 +78,10 @@ deps:
       - servergroup
     canUse:
       - prometheus
+  serviceconnections:
+    mayDependOn:
+      - connectionchannel
+      - servergroup
   servergroup:
     canUse:
       - errgroup

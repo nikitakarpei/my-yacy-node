@@ -45,6 +45,8 @@ pass through NATS JetStream.
 
 ## Non-Functional Requirements
 
+* With a connection channel, the service SHALL open and accept connections only through it, and
+  SHALL stop when the other side closes it.
 * The service SHALL hold no state of its own.
 * The service SHALL limit how many offered pages it works on at the same time.
 * Instances that share a durable consumer name SHALL divide the offered pages.

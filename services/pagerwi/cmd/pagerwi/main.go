@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"net"
 	"os"
 	"os/signal"
 	"syscall"
@@ -14,7 +13,7 @@ import (
 	"github.com/nikitakarpei/yacy-rwi-node/serviceruntime/jetstreamconnect"
 	"github.com/nikitakarpei/yacy-rwi-node/serviceruntime/opsmetrics"
 	"github.com/nikitakarpei/yacy-rwi-node/serviceruntime/pullintake"
-	"github.com/nikitakarpei/yacy-rwi-node/serviceruntime/servergroup"
+	"github.com/nikitakarpei/yacy-rwi-node/serviceruntime/serviceconnections"
 	"github.com/nikitakarpei/yacy-rwi-node/serviceruntime/servicehealth"
 )
 
@@ -52,27 +51,27 @@ func start() int {
 }
 
 func serve(ctx context.Context, cfg pagerwiassembly.ServiceConfig) error {
-	ops, err := servergroup.Listen(ctx, cfg.OpsAddr)
+	connections, err := serviceconnections.Open(ctx, cfg.ConnectionChannel, cfg.OpsAddr)
 	if err != nil {
 		return err
 	}
 	listeners, err := pagerwiassembly.ListenersFor(ctx, cfg)
 	if err != nil {
-		return errors.Join(err, ops.Close())
+		return errors.Join(err, connections.Ops.Close())
 	}
 	registry := opsmetrics.ProcessRegistry()
 	health := &servicehealth.Health{}
 	opsMux := opsmetrics.MuxFor(registry)
-	return opsmetrics.ServeAlongside(ctx, ops, opsMux, func(ctx context.Context) error {
+	return opsmetrics.ServeAlongside(ctx, connections.Ops, opsMux, func(ctx context.Context) error {
 		return pagerwiassembly.RunService(
 			ctx,
 			cfg,
 			listeners,
-			(&net.Dialer{}).DialContext,
-			jetstreamconnect.BrokerAccess{},
-			jetstreamconnect.BrokerAccess{},
+			connections.Dial,
+			jetstreamconnect.BrokerAccess{InboxPrefix: cfg.PageOfferNATSInboxPrefix},
+			jetstreamconnect.BrokerAccess{InboxPrefix: cfg.PageRWINATSInboxPrefix},
 			pullintake.EveryItemAdmitted{},
-			nil,
+			cfg.StatementSignerOver(connections.Dial),
 			registry,
 			health,
 		)
