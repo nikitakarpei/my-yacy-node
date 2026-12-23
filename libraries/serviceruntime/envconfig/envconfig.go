@@ -50,6 +50,18 @@ func OptionalHTTPURL(getenv func(string) string, key string) (*url.URL, error) {
 	return RequiredHTTPURL(getenv, key)
 }
 
+func OptionalTime(getenv func(string) string, key string) (time.Time, error) {
+	raw := String(getenv, key, "")
+	if raw == "" {
+		return time.Time{}, nil
+	}
+	parsed, err := time.Parse(time.RFC3339, raw)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("%s must be an RFC 3339 time: %w", key, err)
+	}
+	return parsed, nil
+}
+
 func List(getenv func(string) string, key string) []string {
 	raw := strings.TrimSpace(getenv(key))
 	if raw == "" {

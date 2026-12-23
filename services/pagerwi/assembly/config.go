@@ -23,6 +23,7 @@ const (
 	EnvOpsAddr                    = "PAGERWI_OPS_ADDR"
 	EnvConnectionChannel          = "PAGERWI_CONNECTION_CHANNEL"
 	EnvStatementSignerURL         = "PAGERWI_STATEMENT_SIGNER_URL"
+	EnvBuiltAt                    = "PAGERWI_BUILT_AT"
 
 	DefaultPageOfferDurable           = "pagerwi"
 	DefaultPageOfferIntakeConcurrency = 4
@@ -45,7 +46,7 @@ type ServiceConfig struct {
 	OpsAddr                    string
 	ConnectionChannel          int
 	StatementSignerURL         *url.URL
-	Build                      string
+	Program                    pagerwicontract.PagerwiProgram
 }
 
 func (c ServiceConfig) BrokerPermissions() natspermissions.Permissions {
@@ -100,6 +101,10 @@ func LoadServiceConfig(getenv func(string) string) (ServiceConfig, error) {
 	if err != nil {
 		return ServiceConfig{}, err
 	}
+	builtAt, err := envconfig.OptionalTime(getenv, EnvBuiltAt)
+	if err != nil {
+		return ServiceConfig{}, err
+	}
 	return ServiceConfig{
 		PageOfferNATSURL:         pageOfferNATSURL,
 		PageOfferNATSInboxPrefix: envconfig.String(getenv, EnvPageOfferNATSInboxPrefix, ""),
@@ -115,5 +120,6 @@ func LoadServiceConfig(getenv func(string) string) (ServiceConfig, error) {
 		OpsAddr:                    envconfig.String(getenv, EnvOpsAddr, DefaultOpsAddr),
 		ConnectionChannel:          connectionChannel,
 		StatementSignerURL:         statementSignerURL,
+		Program:                    pagerwicontract.PagerwiProgram{BuiltAt: builtAt},
 	}, nil
 }

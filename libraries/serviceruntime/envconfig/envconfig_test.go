@@ -256,6 +256,21 @@ func TestOptionalHTTPURL(t *testing.T) {
 	}
 }
 
+func TestOptionalTime(t *testing.T) {
+	getenv := fixedEnv(map[string]string{"BUILT": "2026-12-23T01:43:30Z", "BAD": "yesterday"})
+
+	want := time.Date(2026, time.December, 23, 1, 43, 30, 0, time.UTC)
+	if parsed, err := envconfig.OptionalTime(getenv, "BUILT"); err != nil || !parsed.Equal(want) {
+		t.Errorf("BUILT = %v, %v, want %v", parsed, err, want)
+	}
+	if parsed, err := envconfig.OptionalTime(getenv, "MISSING"); err != nil || !parsed.IsZero() {
+		t.Errorf("MISSING = %v, %v, want none", parsed, err)
+	}
+	if _, err := envconfig.OptionalTime(getenv, "BAD"); err == nil {
+		t.Error("BAD: expected error")
+	}
+}
+
 func TestByteSize(t *testing.T) {
 	units := []struct {
 		raw  string

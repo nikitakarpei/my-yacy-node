@@ -23,7 +23,7 @@ func StartedVerifier(
 	pageVerifier := pageattestations.New(
 		authority.Entry(),
 		oneTrustedRelease{},
-		noWithdrawnBuilds{},
+		noDenials{},
 		deviceTrustSource{device: device},
 		clock,
 		unexpectedVerificationEvents{t: t},
@@ -52,7 +52,7 @@ func (c *firstRenewalClock) Sleep(ctx context.Context, _ time.Duration) error {
 
 type oneTrustedRelease struct{}
 
-func (oneTrustedRelease) Refresh(context.Context, time.Time) {}
+func (oneTrustedRelease) Refresh(context.Context) {}
 
 func (oneTrustedRelease) Releases() []trustedappreleases.TrustedRelease {
 	return []trustedappreleases.TrustedRelease{{
@@ -62,19 +62,19 @@ func (oneTrustedRelease) Releases() []trustedappreleases.TrustedRelease {
 	}}
 }
 
-func (oneTrustedRelease) DenialsReadAt() time.Time {
-	return time.Now()
+type noDenials struct{}
+
+func (noDenials) Refresh(context.Context, time.Time) {}
+
+func (noDenials) AppReleaseDeniedFrom(string) (time.Time, bool) {
+	return time.Time{}, false
 }
 
-type noWithdrawnBuilds struct{}
-
-func (noWithdrawnBuilds) Refresh(context.Context, time.Time) {}
-
-func (noWithdrawnBuilds) Includes(string, string) bool {
+func (noDenials) DenyServiceProgram(string, time.Time) bool {
 	return false
 }
 
-func (noWithdrawnBuilds) ReadAt() time.Time {
+func (noDenials) ReadAt() time.Time {
 	return time.Now()
 }
 

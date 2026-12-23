@@ -9,8 +9,8 @@ require (
 	github.com/nikitakarpei/yacy-rwi-node/canonicalurl v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/companionapp v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/pagerwicontract v0.0.0
-	github.com/nikitakarpei/yacy-rwi-node/serviceprograms v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/trustedappreleases v0.0.0
+	github.com/nikitakarpei/yacy-rwi-node/trustedserviceprograms v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/yacymodel v0.0.0
 	github.com/transparency-dev/merkle v0.0.2
 )
@@ -18,6 +18,7 @@ require (
 require (
 	github.com/cloudflare/circl v1.6.5 // indirect
 	github.com/digitorus/pkcs7 v0.0.0-20260914070511-d678ea5ea03f // indirect
+	github.com/nikitakarpei/yacy-rwi-node/filereplacement v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/intotostatements v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/storedfields v0.0.0 // indirect
 	golang.org/x/crypto v0.58.1-0.20261009181718-2f1f834330b2 // indirect
@@ -40,4 +41,8 @@ replace github.com/nikitakarpei/yacy-rwi-node/trustedappreleases => ../trustedap
 
 replace github.com/nikitakarpei/yacy-rwi-node/companionapp => ../companionapp
 
-replace github.com/nikitakarpei/yacy-rwi-node/serviceprograms => ../serviceprograms
+replace github.com/nikitakarpei/yacy-rwi-node/trustedserviceprograms => ../trustedserviceprograms
+
+replace github.com/nikitakarpei/yacy-rwi-node/boundeddownload => ../boundeddownload
+
+replace github.com/nikitakarpei/yacy-rwi-node/filereplacement => ../filereplacement

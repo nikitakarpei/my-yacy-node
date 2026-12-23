@@ -1,0 +1,15 @@
+version: 3
+workdir: .
+
+allow:
+  depOnAnyVendor: false
+  deepScan: false
+
+components:
+  boundeddownload:
+    in: .
+
+excludeFiles:
+  - "_test\\.go"
+
+deps: {}

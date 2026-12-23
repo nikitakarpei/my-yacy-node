@@ -12,6 +12,7 @@ import (
 
 	"github.com/nikitakarpei/yacy-rwi-node/attestedstatements"
 	"github.com/nikitakarpei/yacy-rwi-node/pageattestations"
+	"github.com/nikitakarpei/yacy-rwi-node/pageattestations/pageattestationstest"
 	"github.com/nikitakarpei/yacy-rwi-node/trustedappreleases"
 	"github.com/nikitakarpei/yacy-rwi-node/yacymodel"
 )
@@ -42,9 +43,11 @@ func TestARenewalTrustsTheRefreshedReleases(t *testing.T) {
 	if !verdict.Attested {
 		t.Errorf("verdict = %+v, want attested", verdict)
 	}
-	if refreshes := renewal.trustedReleases.refreshTimes(); len(refreshes) != 1 ||
-		!refreshes[0].Equal(renewalEpoch) {
-		t.Errorf("refreshes = %v, want one at %v", refreshes, renewalEpoch)
+	if refreshes := renewal.trustedReleases.amountOfRefreshes(); refreshes != 1 {
+		t.Errorf("refreshes = %d, want one", refreshes)
+	}
+	if readAt := renewal.denials.ReadAt(); !readAt.Equal(renewalEpoch) {
+		t.Errorf("denials read at %v, want %v", readAt, renewalEpoch)
 	}
 }
 
@@ -68,9 +71,11 @@ func TestTheVerifierRenewsAfterAnHour(t *testing.T) {
 		t.Errorf("no signer reason = %v, want %v",
 			renewal.observer.noSignerReason(), pageattestations.ErrNoTrustedReleases)
 	}
-	if refreshes := renewal.trustedReleases.refreshTimes(); len(refreshes) != 2 ||
-		!refreshes[1].Equal(renewalEpoch.Add(time.Hour)) {
-		t.Errorf("refreshes = %v, want the second an hour after the first", refreshes)
+	if refreshes := renewal.trustedReleases.amountOfRefreshes(); refreshes != 2 {
+		t.Errorf("refreshes = %d, want two", refreshes)
+	}
+	if readAt := renewal.denials.ReadAt(); !readAt.Equal(renewalEpoch.Add(time.Hour)) {
+		t.Errorf("denials read at %v, want an hour after the first time", readAt)
 	}
 }
 
@@ -135,7 +140,7 @@ func TestDenialsUnreadForTwoDaysAttestNoRow(t *testing.T) {
 	renewal := newRenewingVerifier(t)
 	row := rootedRow(t)
 	renewal.start(t)
-	renewal.trustedReleases.failDenialReads()
+	renewal.denials.failReads()
 
 	renewal.clock.advanceBy(49 * time.Hour)
 	renewal.clock.wake()
@@ -144,43 +149,24 @@ func TestDenialsUnreadForTwoDaysAttestNoRow(t *testing.T) {
 	if verdict := renewal.verdictOn(t, row, renewal.attestationOf(t, row)); verdict.Attested {
 		t.Errorf("verdict = %+v, want not attested", verdict)
 	}
-	if !errors.Is(renewal.observer.noSignerReason(), pageattestations.ErrStaleReleaseDenials) {
+	if !errors.Is(renewal.observer.noSignerReason(), pageattestations.ErrStaleDenials) {
 		t.Errorf("no signer reason = %v, want %v",
-			renewal.observer.noSignerReason(), pageattestations.ErrStaleReleaseDenials)
+			renewal.observer.noSignerReason(), pageattestations.ErrStaleDenials)
 	}
 }
 
-func TestAStatementOfAWithdrawnPagerwiBuildAttestsNoRow(t *testing.T) {
+func TestAStatementOfADeniedPagerwiAttestsNoRow(t *testing.T) {
 	renewal := newRenewingVerifier(t)
 	row := rootedRow(t)
 	renewal.start(t)
-	renewal.withdrawnBuilds.withdraw(pagerwiBuild)
+	renewal.denials.denyPagerwiBuiltAt(pagerwiProgram.BuiltAt)
 
 	verdict := renewal.verdictOn(t, row, renewal.attestationOf(t, row))
 
 	if verdict.Attested ||
-		!errors.Is(renewal.observer.rowReason(), pageattestations.ErrWithdrawnBuild) {
+		!errors.Is(renewal.observer.rowReason(), pageattestations.ErrDeniedPagerwi) {
 		t.Errorf("verdict = %+v, row reason = %v, want not attested for %v",
-			verdict, renewal.observer.rowReason(), pageattestations.ErrWithdrawnBuild)
-	}
-}
-
-func TestWithdrawnBuildsUnreadForTwoDaysAttestNoRow(t *testing.T) {
-	renewal := newRenewingVerifier(t)
-	row := rootedRow(t)
-	renewal.start(t)
-	renewal.withdrawnBuilds.failReads()
-
-	renewal.clock.advanceBy(49 * time.Hour)
-	renewal.clock.wake()
-	renewal.clock.sleepAfterRenewal()
-
-	if verdict := renewal.verdictOn(t, row, renewal.attestationOf(t, row)); verdict.Attested {
-		t.Errorf("verdict = %+v, want not attested", verdict)
-	}
-	if !errors.Is(renewal.observer.noSignerReason(), pageattestations.ErrStaleWithdrawnBuilds) {
-		t.Errorf("no signer reason = %v, want %v",
-			renewal.observer.noSignerReason(), pageattestations.ErrStaleWithdrawnBuilds)
+			verdict, renewal.observer.rowReason(), pageattestations.ErrDeniedPagerwi)
 	}
 }
 
@@ -198,7 +184,7 @@ type renewingVerifier struct {
 	pageVerifier       *pageattestations.Verifier
 	clock              *fakeClock
 	trustedReleases    *fakeTrustedReleases
-	withdrawnBuilds    *fakeWithdrawnBuilds
+	denials            *fakeDenials
 	androidTrustSource *fakeAndroidTrustSource
 	observer           *verificationEvents
 	stop               context.CancelFunc
@@ -225,7 +211,7 @@ func (s setup) renewingVerifierOf(
 			wakes:  make(chan struct{}),
 		},
 		trustedReleases:    &fakeTrustedReleases{releases: releases},
-		withdrawnBuilds:    &fakeWithdrawnBuilds{},
+		denials:            &fakeDenials{},
 		androidTrustSource: &fakeAndroidTrustSource{androidTrust: s.device.Trust()},
 		observer:           &verificationEvents{},
 		stopped:            make(chan struct{}),
@@ -233,7 +219,7 @@ func (s setup) renewingVerifierOf(
 	renewal.pageVerifier = pageattestations.New(
 		s.authority.Entry(),
 		renewal.trustedReleases,
-		renewal.withdrawnBuilds,
+		renewal.denials,
 		renewal.androidTrustSource,
 		renewal.clock,
 		renewal.observer,
@@ -309,21 +295,16 @@ func (c *fakeClock) wake() {
 }
 
 type fakeTrustedReleases struct {
-	guard         sync.Mutex
-	releases      []trustedappreleases.TrustedRelease
-	refreshes     []time.Time
-	denialsReadAt time.Time
-	denialsUnread bool
+	guard     sync.Mutex
+	releases  []trustedappreleases.TrustedRelease
+	refreshes int
 }
 
-func (r *fakeTrustedReleases) Refresh(_ context.Context, now time.Time) {
+func (r *fakeTrustedReleases) Refresh(context.Context) {
 	r.guard.Lock()
 	defer r.guard.Unlock()
 
-	r.refreshes = append(r.refreshes, now)
-	if !r.denialsUnread {
-		r.denialsReadAt = now
-	}
+	r.refreshes++
 }
 
 func (r *fakeTrustedReleases) Releases() []trustedappreleases.TrustedRelease {
@@ -333,28 +314,6 @@ func (r *fakeTrustedReleases) Releases() []trustedappreleases.TrustedRelease {
 	return r.releases
 }
 
-func (r *fakeTrustedReleases) DenialsReadAt() time.Time {
-	r.guard.Lock()
-	defer r.guard.Unlock()
-
-	return r.denialsReadAt
-}
-
-func (r *fakeTrustedReleases) failDenialReads() {
-	r.guard.Lock()
-	defer r.guard.Unlock()
-
-	r.denialsUnread = true
-}
-
-func (r *fakeTrustedReleases) failDenialReadsSince(age time.Duration) {
-	r.guard.Lock()
-	defer r.guard.Unlock()
-
-	r.denialsUnread = true
-	r.denialsReadAt = renewalEpoch.Add(-age)
-}
-
 func (r *fakeTrustedReleases) set(releases []trustedappreleases.TrustedRelease) {
 	r.guard.Lock()
 	defer r.guard.Unlock()
@@ -362,55 +321,79 @@ func (r *fakeTrustedReleases) set(releases []trustedappreleases.TrustedRelease) 
 	r.releases = releases
 }
 
-func (r *fakeTrustedReleases) refreshTimes() []time.Time {
+func (r *fakeTrustedReleases) amountOfRefreshes() int {
 	r.guard.Lock()
 	defer r.guard.Unlock()
 
-	return append([]time.Time(nil), r.refreshes...)
+	return r.refreshes
 }
 
-type fakeWithdrawnBuilds struct {
-	guard   sync.Mutex
-	pagerwi string
-	readAt  time.Time
-	unread  bool
+type fakeDenials struct {
+	guard          sync.Mutex
+	readAt         time.Time
+	appDeniedFrom  time.Time
+	pagerwiBuiltAt time.Time
+	unread         bool
 }
 
-func (b *fakeWithdrawnBuilds) Refresh(_ context.Context, now time.Time) {
-	b.guard.Lock()
-	defer b.guard.Unlock()
+func (d *fakeDenials) Refresh(_ context.Context, now time.Time) {
+	d.guard.Lock()
+	defer d.guard.Unlock()
 
-	if !b.unread {
-		b.readAt = now
+	if !d.unread {
+		d.readAt = now
 	}
 }
 
-func (b *fakeWithdrawnBuilds) Includes(service, commit string) bool {
-	b.guard.Lock()
-	defer b.guard.Unlock()
+func (d *fakeDenials) ReadAt() time.Time {
+	d.guard.Lock()
+	defer d.guard.Unlock()
 
-	return service == "pagerwi" && commit == b.pagerwi
+	return d.readAt
 }
 
-func (b *fakeWithdrawnBuilds) ReadAt() time.Time {
-	b.guard.Lock()
-	defer b.guard.Unlock()
+func (d *fakeDenials) AppReleaseDeniedFrom(signingCertificate string) (time.Time, bool) {
+	d.guard.Lock()
+	defer d.guard.Unlock()
 
-	return b.readAt
+	return d.appDeniedFrom, !d.appDeniedFrom.IsZero() &&
+		signingCertificate == pageattestationstest.AppSigningCertificate
 }
 
-func (b *fakeWithdrawnBuilds) withdraw(pagerwiCommit string) {
-	b.guard.Lock()
-	defer b.guard.Unlock()
+func (d *fakeDenials) DenyServiceProgram(service string, builtAt time.Time) bool {
+	d.guard.Lock()
+	defer d.guard.Unlock()
 
-	b.pagerwi = pagerwiCommit
+	return service == "pagerwi" && builtAt.Equal(d.pagerwiBuiltAt)
 }
 
-func (b *fakeWithdrawnBuilds) failReads() {
-	b.guard.Lock()
-	defer b.guard.Unlock()
+func (d *fakeDenials) denyPagerwiBuiltAt(builtAt time.Time) {
+	d.guard.Lock()
+	defer d.guard.Unlock()
 
-	b.unread = true
+	d.pagerwiBuiltAt = builtAt
+}
+
+func (d *fakeDenials) denyAppFrom(deniedFrom time.Time) {
+	d.guard.Lock()
+	defer d.guard.Unlock()
+
+	d.appDeniedFrom = deniedFrom
+}
+
+func (d *fakeDenials) failReads() {
+	d.guard.Lock()
+	defer d.guard.Unlock()
+
+	d.unread = true
+}
+
+func (d *fakeDenials) failReadsSince(age time.Duration) {
+	d.guard.Lock()
+	defer d.guard.Unlock()
+
+	d.unread = true
+	d.readAt = renewalEpoch.Add(-age)
 }
 
 type fakeAndroidTrustSource struct {

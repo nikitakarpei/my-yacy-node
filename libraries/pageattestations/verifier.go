@@ -16,16 +16,15 @@ import (
 	"github.com/nikitakarpei/yacy-rwi-node/attestedstatements"
 	"github.com/nikitakarpei/yacy-rwi-node/companionapp"
 	"github.com/nikitakarpei/yacy-rwi-node/pagerwicontract"
-	"github.com/nikitakarpei/yacy-rwi-node/serviceprograms"
 	"github.com/nikitakarpei/yacy-rwi-node/trustedappreleases"
+	"github.com/nikitakarpei/yacy-rwi-node/trustedserviceprograms"
 	"github.com/nikitakarpei/yacy-rwi-node/yacymodel"
 )
 
 const (
-	drandChain            = "quicknet"
-	maxReleaseDenialsAge  = 48 * time.Hour
-	maxWithdrawnBuildsAge = 48 * time.Hour
-	renewalInterval       = time.Hour
+	drandChain      = "quicknet"
+	maxDenialsAge   = 48 * time.Hour
+	renewalInterval = time.Hour
 )
 
 var (
@@ -35,15 +34,10 @@ var (
 	ErrHashOfOtherAddress = errors.New(
 		"the URL hash of the row is not the hash of its address",
 	)
-	ErrNoTrustedReleases   = errors.New("no app release is trusted")
-	ErrStaleReleaseDenials = errors.New(
-		"the release denials are older than their maximum age",
-	)
-	ErrStaleWithdrawnBuilds = errors.New(
-		"the withdrawn builds are older than their maximum age",
-	)
-	ErrWithdrawnBuild = errors.New("the pagerwi build of the statement is withdrawn")
-	ErrNoAndroidTrust = errors.New("the Android trust is not loaded")
+	ErrNoTrustedReleases = errors.New("no app release is trusted")
+	ErrStaleDenials      = errors.New("the denials are older than their maximum age")
+	ErrDeniedPagerwi     = errors.New("the pagerwi program of the statement is denied")
+	ErrNoAndroidTrust    = errors.New("the Android trust is not loaded")
 )
 
 type Clock interface {
@@ -56,14 +50,14 @@ type AndroidTrustSource interface {
 }
 
 type TrustedReleases interface {
-	Refresh(ctx context.Context, now time.Time)
+	Refresh(ctx context.Context)
 	Releases() []trustedappreleases.TrustedRelease
-	DenialsReadAt() time.Time
 }
 
-type WithdrawnBuilds interface {
+type Denials interface {
 	Refresh(ctx context.Context, now time.Time)
-	Includes(service, commit string) bool
+	AppReleaseDeniedFrom(signingCertificate string) (from time.Time, denied bool)
+	DenyServiceProgram(service string, builtAt time.Time) bool
 	ReadAt() time.Time
 }
 
@@ -72,7 +66,7 @@ type Verifier struct {
 	androidTrust       *android.Trust
 	timeStampAuthority verifier.TSAEntry
 	trustedReleases    TrustedReleases
-	withdrawnBuilds    WithdrawnBuilds
+	denials            Denials
 	androidTrustSource AndroidTrustSource
 	clock              Clock
 	observer           VerificationObserver
@@ -86,7 +80,7 @@ type Verdict struct {
 func New( //nolint:revive // argument-limit: each argument is one collaborator of the verifier.
 	timeStampAuthority verifier.TSAEntry,
 	trustedReleases TrustedReleases,
-	withdrawnBuilds WithdrawnBuilds,
+	denials Denials,
 	androidTrustSource AndroidTrustSource,
 	clock Clock,
 	observer VerificationObserver,
@@ -94,7 +88,7 @@ func New( //nolint:revive // argument-limit: each argument is one collaborator o
 	return &Verifier{
 		timeStampAuthority: timeStampAuthority,
 		trustedReleases:    trustedReleases,
-		withdrawnBuilds:    withdrawnBuilds,
+		denials:            denials,
 		androidTrustSource: androidTrustSource,
 		clock:              clock,
 		observer:           observer,
@@ -113,8 +107,8 @@ func (v *Verifier) Run(ctx context.Context) {
 func (v *Verifier) renew(ctx context.Context) {
 	now := v.clock.Now()
 	v.loadAndroidTrust(ctx)
-	v.trustedReleases.Refresh(ctx, now)
-	v.withdrawnBuilds.Refresh(ctx, now)
+	v.trustedReleases.Refresh(ctx)
+	v.denials.Refresh(ctx, now)
 	statementVerifier, err := v.statementVerifierAt(now)
 	if err != nil {
 		v.observer.NoSignerTrusted(ctx, err)
@@ -133,24 +127,19 @@ func (v *Verifier) loadAndroidTrust(ctx context.Context) {
 }
 
 func (v *Verifier) statementVerifierAt(now time.Time) (*verifier.Verifier, error) {
-	releases, denialsReadAt := v.trustedReleases.Releases(), v.trustedReleases.DenialsReadAt()
+	releases, denialsReadAt := v.trustedReleases.Releases(), v.denials.ReadAt()
 	switch {
 	case v.androidTrust == nil:
 		return nil, ErrNoAndroidTrust
 	case len(releases) == 0:
 		return nil, ErrNoTrustedReleases
-	case now.Sub(denialsReadAt) > maxReleaseDenialsAge:
+	case now.Sub(denialsReadAt) > maxDenialsAge:
 		return nil, fmt.Errorf(
-			"%w: read at %s", ErrStaleReleaseDenials, denialsReadAt.Format(time.RFC3339),
-		)
-	case now.Sub(v.withdrawnBuilds.ReadAt()) > maxWithdrawnBuildsAge:
-		return nil, fmt.Errorf(
-			"%w: read at %s",
-			ErrStaleWithdrawnBuilds, v.withdrawnBuilds.ReadAt().Format(time.RFC3339),
+			"%w: read at %s", ErrStaleDenials, denialsReadAt.Format(time.RFC3339),
 		)
 	}
 	statementVerifier, err := verifier.New(
-		policyFor(v.timeStampAuthority, releases), android.New(v.androidTrust),
+		v.policyFor(releases), android.New(v.androidTrust),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("make the statement verifier: %w", err)
@@ -159,17 +148,16 @@ func (v *Verifier) statementVerifierAt(now time.Time) (*verifier.Verifier, error
 	return statementVerifier, nil
 }
 
-func policyFor(
-	timeStampAuthority verifier.TSAEntry,
+func (v *Verifier) policyFor(
 	releases []trustedappreleases.TrustedRelease,
 ) *verifier.Policy {
 	return &verifier.Policy{
 		Policy:               verifier.PolicyVersion,
-		TimestampAuthorities: []verifier.TSAEntry{timeStampAuthority},
+		TimestampAuthorities: []verifier.TSAEntry{v.timeStampAuthority},
 		DrandChains:          []string{drandChain},
 		PredicateTypes: map[string]verifier.PredicatePolicy{
 			pagerwicontract.PageRWIPredicateType: {
-				TrustedSigners:      signersFor(releases),
+				TrustedSigners:      v.signersFor(releases),
 				RequireTimestamp:    true,
 				RequireStartedAfter: true,
 			},
@@ -177,7 +165,7 @@ func policyFor(
 	}
 }
 
-func signersFor(releases []trustedappreleases.TrustedRelease) []jsontext.Value {
+func (v *Verifier) signersFor(releases []trustedappreleases.TrustedRelease) []jsontext.Value {
 	signers := make([]jsontext.Value, 0, len(releases))
 	for _, release := range releases {
 		signer := android.Signer{
@@ -186,8 +174,10 @@ func signersFor(releases []trustedappreleases.TrustedRelease) []jsontext.Value {
 			SigningCertificates: []string{release.SigningCertificate},
 			VersionCodes:        []int64{release.VersionCode},
 		}
-		if !release.DeniedFrom.IsZero() {
-			endTime := release.DeniedFrom.Unix()
+		if deniedFrom, denied := v.denials.AppReleaseDeniedFrom(
+			release.SigningCertificate,
+		); denied {
+			endTime := deniedFrom.Unix()
 			signer.VersionEndTimes = []android.VersionEndTime{
 				{VersionCode: &release.VersionCode, EndTime: &endTime},
 			}
@@ -234,8 +224,8 @@ func (v *Verifier) fetchTimeOf(
 	if err := reasonAgainstRow(row, statement); err != nil {
 		return time.Time{}, err
 	}
-	if v.withdrawnBuilds.Includes(serviceprograms.Pagerwi, statement.PagerwiBuild) {
-		return time.Time{}, ErrWithdrawnBuild
+	if v.denials.DenyServiceProgram(trustedserviceprograms.Pagerwi, statement.Pagerwi.BuiltAt) {
+		return time.Time{}, ErrDeniedPagerwi
 	}
 	result, err := statementVerifier.Verify(bundle)
 	if err != nil {

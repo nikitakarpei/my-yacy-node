@@ -1,0 +1,15 @@
+version: 3
+workdir: .
+
+allow:
+  depOnAnyVendor: false
+  deepScan: false
+
+components:
+  filereplacement:
+    in: .
+
+excludeFiles:
+  - "_test\\.go"
+
+deps: {}

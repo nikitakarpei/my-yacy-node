@@ -42,7 +42,7 @@ func start() int {
 		)
 		return 2
 	}
-	cfg.Build = version
+	cfg.Program.Commit = version
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
