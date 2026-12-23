@@ -25,12 +25,14 @@ root from the row that it has.
   "predicateType": "<the predicate type>",
   "predicate": {
     "pageURL": "https://example.org/a", "landedURL": "https://example.org/b",
-    "startedAfter": { "drand": { "chain": "…", "round": 1, "signature": "…" } } } }
+    "startedAfter": { "drand": { "chain": "…", "round": 1, "signature": "…" } },
+    "pagerwiBuild": "<commit>" } }
 ```
 
 - `pageURL` is the page URL of the RWI.
 - `landedURL` is the URL that the fetch landed at. It is absent when that is the page URL.
 - `startedAfter` is the drand round of the page offer.
+- `pagerwiBuild` is the commit that the pagerwi was built from.
 - The bundle has an RFC 3161 time-stamp.
 - The statement lists no inputs. pagerwi signs only the page offers that its own device key
   attested.

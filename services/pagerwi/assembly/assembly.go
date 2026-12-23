@@ -2,6 +2,7 @@ package pagerwiassembly
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -77,7 +78,7 @@ func RunService(
 	if err != nil {
 		return err
 	}
-	rwiAttester, err := rwiAttesterFor(statementSigner)
+	rwiAttester, err := rwiAttesterFor(statementSigner, cfg.Build)
 	if err != nil {
 		return err
 	}
@@ -262,9 +263,14 @@ func openPageOfferConsumer(
 
 type StatementSigner = rwiattestersattested.StatementSigner
 
-func rwiAttesterFor(statementSigner StatementSigner) (pageintake.RWIAttester, error) {
+var ErrNoBuild = errors.New("a pagerwi with a statement signer has no build to name")
+
+func rwiAttesterFor(statementSigner StatementSigner, build string) (pageintake.RWIAttester, error) {
 	if statementSigner == nil {
 		return rwiattestersunattested.RWIAttester{}, nil
+	}
+	if build == "" {
+		return nil, ErrNoBuild
 	}
 	drandChain, err := verifier.DrandQuicknet()
 	if err != nil {
@@ -272,6 +278,6 @@ func rwiAttesterFor(statementSigner StatementSigner) (pageintake.RWIAttester, er
 	}
 
 	return rwiattestersattested.New(
-		statementSigner, drandChain, rwiattestationobserversapplog.RWIAttestationLog{},
+		statementSigner, drandChain, rwiattestationobserversapplog.RWIAttestationLog{}, build,
 	), nil
 }

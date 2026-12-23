@@ -17,6 +17,7 @@ export PATH="$tools:$GOROOT/bin:${JAVA_HOME:+$JAVA_HOME/bin:}$PATH"
 go build -o "$tools/" golang.org/x/mobile/cmd/gomobile golang.org/x/mobile/cmd/gobind
 packages=""
 for package in "$@"; do packages="$packages ./$package"; done
+commit_flag="-X=$(go list -m)/pageservices.commit=$(git rev-parse HEAD)"
 # shellcheck disable=SC2086
-gomobile bind -target=android/arm64 -androidapi "$android_api" -trimpath "-ldflags=-X=runtime.modinfo= -buildid=" \
+gomobile bind -target=android/arm64 -androidapi "$android_api" -trimpath "-ldflags=-X=runtime.modinfo= -buildid= $commit_flag" \
 	-o "$library" $packages

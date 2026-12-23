@@ -45,17 +45,24 @@ type RWIAttestationObserver interface {
 }
 
 type RWIAttester struct {
-	signer     StatementSigner
-	drandChain verifier.DrandChain
-	observer   RWIAttestationObserver
+	signer       StatementSigner
+	drandChain   verifier.DrandChain
+	observer     RWIAttestationObserver
+	pagerwiBuild string
 }
 
 func New(
 	signer StatementSigner,
 	drandChain verifier.DrandChain,
 	observer RWIAttestationObserver,
+	pagerwiBuild string,
 ) RWIAttester {
-	return RWIAttester{signer: signer, drandChain: drandChain, observer: observer}
+	return RWIAttester{
+		signer:       signer,
+		drandChain:   drandChain,
+		observer:     observer,
+		pagerwiBuild: pagerwiBuild,
+	}
 }
 
 func (a RWIAttester) Attest(
@@ -73,7 +80,11 @@ func (a RWIAttester) Attest(
 
 	return a.signer.Sign(ctx, pagerwicontract.MarshalPageRWIStatement(
 		pagerwicontract.PageRWIStatementOf(
-			attestable.root, pageRWI.PageURL, page.LandedURL, attestable.startedAfter,
+			attestable.root,
+			pageRWI.PageURL,
+			page.LandedURL,
+			attestable.startedAfter,
+			a.pagerwiBuild,
 		),
 	), attestedstatements.TimeStamped)
 }

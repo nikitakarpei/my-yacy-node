@@ -17,6 +17,8 @@ import (
 	"github.com/nikitakarpei/yacy-rwi-node/serviceruntime/servicehealth"
 )
 
+var version = "dev"
+
 func main() {
 	os.Exit(start())
 }
@@ -40,6 +42,7 @@ func start() int {
 		)
 		return 2
 	}
+	cfg.Build = version
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 

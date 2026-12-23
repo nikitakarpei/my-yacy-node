@@ -9,6 +9,7 @@ permissions:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}/pagerwi
+  RELEASES_KEPT: 3
 
 jobs:
   build-and-sign:
@@ -65,3 +66,89 @@ jobs:
           subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
+
+  build-programs:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned Go
+        run: ./tools/install go
+
+      - name: Build
+        run: |
+          . .toolchain/activate
+          mkdir out
+          for goarch in amd64 arm64; do
+            tools/build-service-program pagerwi "$goarch" "out/pagerwi-linux-$goarch"
+          done
+
+      - name: Attest build provenance
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: out/pagerwi-linux-*
+
+      - name: Add the attestation to the programs
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: cp "$BUNDLE" out/pagerwi.sigstore.json
+
+      - name: Upload programs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pagerwi-programs
+          path: out
+          if-no-files-found: error
+
+  release-programs:
+    needs: build-programs
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pagerwi-release
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - name: Download programs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pagerwi-programs
+          path: out
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="pagerwi-${GITHUB_SHA:0:12}"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "::notice::$tag is already released"
+            exit 0
+          fi
+          gh release create "$tag" out/* \
+            --draft \
+            --target "$GITHUB_SHA" \
+            --title "$tag" \
+            --notes "pagerwi built from $GITHUB_SHA."
+          gh release edit "$tag" --draft=false --latest=false
+
+      - name: Delete older releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release list --limit 1000 --json tagName,isDraft,createdAt \
+            --jq "[.[] | select((.tagName | test(\"^pagerwi-[0-9a-f]{12}$\")) and (.isDraft | not))]
+              | sort_by(.createdAt) | reverse | .[$RELEASES_KEPT:][] | .tagName" |
+            while read -r tag; do
+              gh release delete "$tag" --cleanup-tag --yes
+            done

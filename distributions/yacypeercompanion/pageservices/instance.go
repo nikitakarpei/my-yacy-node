@@ -34,6 +34,8 @@ import (
 	"github.com/nikitakarpei/yacy-rwi-node/yacypeercompanion/pairingrequests"
 )
 
+var commit = "dev"
+
 const shutdownLimit = 15 * time.Second
 
 type Observer interface {
@@ -197,6 +199,7 @@ func pageServiceConfigsFor(
 	if err != nil {
 		return pageServiceConfigs{}, err
 	}
+	pagerwiConfig.Build = commit
 	return pageServiceConfigs{pagescrape: pagescrapeConfig, pagerwi: pagerwiConfig}, nil
 }
 
