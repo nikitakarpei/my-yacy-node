@@ -1,0 +1,36 @@
+name: yacypeer-off-linux
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  yacypeer-off-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Restore Go modules
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .toolchain/gomodcache
+          key: go-modules-yacypeer-${{ runner.os }}-${{ hashFiles('distributions/yacypeer/go.sum') }}
+          restore-keys: go-modules-yacypeer-${{ runner.os }}-
+
+      - name: Install the pinned Go
+        run: ./tools/install go
+
+      - name: Build for Windows and macOS
+        run: |
+          . .toolchain/activate
+          mkdir out
+          for goos in windows darwin; do
+            for goarch in amd64 arm64; do
+              distributions/yacypeer/release/build "$goos" "$goarch" "out/yacypeer-$goos-$goarch"
+            done
+          done
