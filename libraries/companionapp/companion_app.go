@@ -10,6 +10,4 @@ const (
 	ReleaseWorkflowPath    = ".github/workflows/release-companion-app.yml"
 	ReleaseTagPattern      = "yacypeercompanion-v*"
 	ReleaseBranch          = "main"
-	ReleaseDenialsAddress  = "https://raw.githubusercontent.com/nikitakarpei/my-yacy-node/main/" +
-		"distributions/yacypeercompanion/release-denials.json"
 )

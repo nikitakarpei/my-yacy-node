@@ -174,7 +174,7 @@ func TestRunServiceReturnsWhenThePageRWIBrokerIsUnreachable(t *testing.T) {
 	}
 }
 
-func TestRunServiceWithAStatementSignerButNoBuildFails(t *testing.T) {
+func TestRunServiceWithAStatementSignerButNoNamedProgramFails(t *testing.T) {
 	cfg := serviceConfig("nats://127.0.0.1:1")
 	cfg.StatementSignerURL = &url.URL{Scheme: "http", Host: "signer"}
 	dial := (&net.Dialer{}).DialContext
@@ -186,8 +186,8 @@ func TestRunServiceWithAStatementSignerButNoBuildFails(t *testing.T) {
 		prometheus.NewRegistry(), &servicehealth.Health{},
 	)
 
-	if !errors.Is(err, pagerwi.ErrNoBuild) {
-		t.Errorf("run = %v, want %v", err, pagerwi.ErrNoBuild)
+	if !errors.Is(err, pagerwi.ErrUnnamedProgram) {
+		t.Errorf("run = %v, want %v", err, pagerwi.ErrUnnamedProgram)
 	}
 }
 

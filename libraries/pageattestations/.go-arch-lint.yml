@@ -28,6 +28,8 @@ vendors:
     in: github.com/nikitakarpei/yacy-rwi-node/yacymodel
   trustedappreleases:
     in: github.com/nikitakarpei/yacy-rwi-node/trustedappreleases
+  trustedserviceprograms:
+    in: github.com/nikitakarpei/yacy-rwi-node/trustedserviceprograms
   companionapp:
     in: github.com/nikitakarpei/yacy-rwi-node/companionapp
   timestamp:
@@ -43,6 +45,7 @@ deps:
       - pagerwicontract
       - yacymodel
       - trustedappreleases
+      - trustedserviceprograms
       - companionapp
   pageattestationstest:
     mayDependOn:

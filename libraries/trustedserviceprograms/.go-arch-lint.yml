@@ -1,0 +1,42 @@
+version: 3
+workdir: .
+
+allow:
+  depOnAnyVendor: false
+  deepScan: false
+
+components:
+  trustedserviceprograms:
+    in: .
+  programsourcesgithub:
+    in: programsources/github/**
+  renewalobserversapplog:
+    in: renewalobservers/applog/**
+
+vendors:
+  trustedappreleases:
+    in: github.com/nikitakarpei/yacy-rwi-node/trustedappreleases
+  companionapp:
+    in: github.com/nikitakarpei/yacy-rwi-node/companionapp
+  boundeddownload:
+    in: github.com/nikitakarpei/yacy-rwi-node/boundeddownload
+  filereplacement:
+    in: github.com/nikitakarpei/yacy-rwi-node/filereplacement
+
+deps:
+  trustedserviceprograms:
+    canUse:
+      - trustedappreleases
+      - companionapp
+      - filereplacement
+  programsourcesgithub:
+    mayDependOn:
+      - trustedserviceprograms
+    canUse:
+      - boundeddownload
+  renewalobserversapplog:
+    mayDependOn:
+      - trustedserviceprograms
+
+excludeFiles:
+  - "_test\\.go"

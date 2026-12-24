@@ -34,7 +34,10 @@ import (
 	"github.com/nikitakarpei/yacy-rwi-node/yacypeercompanion/pairingrequests"
 )
 
-var commit = "dev"
+var (
+	commit     = "dev"
+	commitTime = "1970-01-01T00:00:00Z"
+)
 
 const shutdownLimit = 15 * time.Second
 
@@ -199,7 +202,7 @@ func pageServiceConfigsFor(
 	if err != nil {
 		return pageServiceConfigs{}, err
 	}
-	pagerwiConfig.Build = commit
+	pagerwiConfig.Program.Commit = commit
 	return pageServiceConfigs{pagescrape: pagescrapeConfig, pagerwi: pagerwiConfig}, nil
 }
 
@@ -219,6 +222,7 @@ func environmentFor(
 			uint64(partitionExponent),
 			10,
 		),
+		pagerwiassembly.EnvBuiltAt:          commitTime,
 		pagerwiassembly.EnvProvisionStreams: strconv.FormatBool(false),
 	}
 }
