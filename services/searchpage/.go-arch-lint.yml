@@ -6,6 +6,10 @@ allow:
   deepScan: false
 
 components:
+  sourceendpoints:
+    in: internal/sourceendpoints/**
+  sourceendpointobserversapplog:
+    in: internal/sourceendpointobservers/applog/**
   pluginprograms:
     in: internal/pluginprograms/**
   pluginprogramobserversapplog:
@@ -54,8 +58,14 @@ vendors:
       - github.com/nikitakarpei/yacy-rwi-node/serviceruntime/applog
       - github.com/nikitakarpei/yacy-rwi-node/serviceruntime/opsmetrics
       - github.com/nikitakarpei/yacy-rwi-node/serviceruntime/servergroup
+  sourcecontract:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract
 
 deps:
+  sourceendpoints:
+    canUse:
+      - sourcecontract
   pluginprograms:
     canUse:
       - wazero
