@@ -1,26 +1,29 @@
-// Command compileplugins fills a plugin cache directory with the compiled plugins that searchpage
-// ships, so that the next start with this cache does not compile them.
+// Command compileplugins fills a plugin cache directory with the compiled plugins of a plugin
+// directory, so that the next start with this cache does not compile them:
+// compileplugins <plugin directory> <cache directory>.
 package main
 
 import (
 	"context"
 	"fmt"
+	"io/fs"
 	"os"
+	"path"
+	"strings"
 
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/installedplugins"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginprogramobservers/applog"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginprograms"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/shippedplugins"
 )
 
 func main() {
-	if err := compileInto(context.Background(), os.Args[1]); err != nil {
+	if err := compile(context.Background(), os.DirFS(os.Args[1]), os.Args[2]); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func compileInto(ctx context.Context, cacheDirectory string) error {
+func compile(ctx context.Context, directory fs.FS, cacheDirectory string) error {
 	runtime, err := pluginprograms.New(
 		ctx,
 		pluginprograms.RunLimits{MemoryMebibytes: 64},
@@ -31,9 +34,13 @@ func compileInto(ctx context.Context, cacheDirectory string) error {
 		return err
 	}
 	defer func() { _ = runtime.Close(ctx) }()
-	plugins := installedplugins.In("", runtime)
-	for _, name := range shippedplugins.Names() {
-		if _, err := plugins.ProgramOf(ctx, name); err != nil {
+	files, err := fs.Glob(directory, "*.wasm")
+	if err != nil {
+		return fmt.Errorf("list the plugins: %w", err)
+	}
+	plugins := installedplugins.In(runtime, directory)
+	for _, file := range files {
+		if _, err := plugins.ProgramOf(ctx, strings.TrimSuffix(file, path.Ext(file))); err != nil {
 			return err
 		}
 	}
