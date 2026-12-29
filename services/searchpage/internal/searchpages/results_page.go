@@ -32,8 +32,8 @@ type resultsPage struct {
 	observer       PageObserver
 	tabBar         template.HTML
 	template       *template.Template
-	resultLists    ResultLists
-	offeredSources []OfferedSource
+	sourceSearch   SourceSearch
+	offeredSources []searchqueries.OfferedSource
 }
 
 type pageView struct {
@@ -55,24 +55,24 @@ type operatorView struct {
 }
 
 type resultView struct {
-	Title        string
-	Link         string
-	ShownAddress string
-	Snippet      template.HTML
+	Title    string
+	Link     string
+	ShownURL string
+	Snippet  template.HTML
 }
 
 func newResultsPage(
-	offeredSources []OfferedSource,
-	resultLists ResultLists,
+	offeredSources []searchqueries.OfferedSource,
+	sourceSearch SourceSearch,
 	resultLinks ResultLinks,
 	tabBar webuistyle.TabBar,
 	observer PageObserver,
 ) resultsPage {
 	return resultsPage{
-		resultLists: resultLists,
-		resultLinks: resultLinks,
-		observer:    observer,
-		tabBar:      tabBar.HTML(),
+		sourceSearch: sourceSearch,
+		resultLinks:  resultLinks,
+		observer:     observer,
+		tabBar:       tabBar.HTML(),
 		template: template.Must(
 			template.New("page.html").ParseFS(templateFiles, "templates/page.html"),
 		),
@@ -82,19 +82,8 @@ func newResultsPage(
 
 func (p resultsPage) show(w http.ResponseWriter, r *http.Request) {
 	query := strings.TrimSpace(r.URL.Query().Get(queryParam))
-	search := searchqueries.SearchFrom(query, r.URL.Query().Get(pageParam), p.sourceChoices())
+	search := searchqueries.SearchFrom(query, r.URL.Query().Get(pageParam), p.offeredSources)
 	p.render(w, r, p.viewFor(r.Context(), query, search))
-}
-
-func (p resultsPage) sourceChoices() []searchqueries.OfferedSource {
-	choices := make([]searchqueries.OfferedSource, 0, len(p.offeredSources))
-	for _, source := range p.offeredSources {
-		choices = append(choices, searchqueries.OfferedSource{
-			Source:   searchqueries.Source(source.Shortcut),
-			Explicit: source.Explicit,
-		})
-	}
-	return choices
 }
 
 func (p resultsPage) viewFor(
@@ -111,7 +100,7 @@ func (p resultsPage) viewFor(
 	if !search.HasWords() {
 		return view
 	}
-	resultList := p.resultLists.ListFor(ctx, search)
+	resultList := p.sourceSearch.ResultListFor(ctx, search)
 	page := resultList.PageAt(search.PageNumber)
 	view.Searched = true
 	view.PageNumber = search.PageNumber
@@ -121,7 +110,7 @@ func (p resultsPage) viewFor(
 	return view
 }
 
-func operatorViewsOf(offeredSources []OfferedSource) []operatorView {
+func operatorViewsOf(offeredSources []searchqueries.OfferedSource) []operatorView {
 	views := make([]operatorView, 0, len(offeredSources))
 	for _, source := range offeredSources {
 		views = append(views, operatorView{
@@ -155,17 +144,17 @@ func (p resultsPage) resultViewsOf(
 	views := make([]resultView, 0, len(results))
 	for _, result := range results {
 		views = append(views, resultView{
-			Title:        result.Title,
-			Link:         p.resultLinks.LinkFor(result.Address),
-			ShownAddress: shownAddressOf(result.Address),
-			Snippet:      highlightedIn(result.Snippet, wordPattern),
+			Title:    result.Title,
+			Link:     p.resultLinks.LinkFor(result.URL),
+			ShownURL: shownURLOf(result.URL),
+			Snippet:  highlightedIn(result.Snippet, wordPattern),
 		})
 	}
 	return views
 }
 
-func shownAddressOf(address string) string {
-	shown := address
+func shownURLOf(resultURL string) string {
+	shown := resultURL
 	for _, prefix := range []string{"https://", "http://", "www."} {
 		shown = strings.TrimPrefix(shown, prefix)
 	}

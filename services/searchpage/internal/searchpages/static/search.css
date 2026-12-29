@@ -85,7 +85,7 @@ main {
   margin: 0;
   line-height: 1.35;
 }
-.result .address {
+.result .url {
   display: block;
   font-size: var(--webui-text-sm);
   color: var(--webui-positive-ink);

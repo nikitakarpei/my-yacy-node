@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/url"
 	"slices"
 	"strings"
@@ -36,8 +37,9 @@ const (
 )
 
 var (
-	errNoSource         = errors.New("set at least one source that is not disabled")
-	errHalfOfVisitCrawl = errors.New("set both or neither")
+	errNoSource          = errors.New("set at least one source that is not disabled")
+	errTextAfterOrdering = errors.New("there is text after the ordering")
+	errHalfOfVisitCrawl  = errors.New("set both or neither")
 )
 
 func LoadServiceConfig(getenv func(string) string) (ServiceConfig, error) {
@@ -93,6 +95,9 @@ func orderingConfigFrom(getenv func(string) string) (OrderingConfig, error) {
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&ordering); err != nil {
 		return OrderingConfig{}, fmt.Errorf("%s: %w", EnvOrdering, err)
+	}
+	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
+		return OrderingConfig{}, fmt.Errorf("%s: %w", EnvOrdering, errTextAfterOrdering)
 	}
 	return ordering, nil
 }

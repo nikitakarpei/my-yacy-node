@@ -9,8 +9,8 @@ import (
 )
 
 const bothSources = `[{"shortcut":"ct","name":"your crawled pages","plugin":"corpustext",` +
-	`"address":"http://corpustext:8096"},{"shortcut":"ya","name":"the YaCy network",` +
-	`"plugin":"yacysearch","address":"http://yacydhtsearch:8080"}]`
+	`"url":"http://corpustext:8096"},{"shortcut":"ya","name":"the YaCy network",` +
+	`"plugin":"yacysearch","url":"http://yacydhtsearch:8080"}]`
 
 func everySetting() map[string]string {
 	return map[string]string{
@@ -90,6 +90,17 @@ func TestLoadServiceConfigReadsTheOrdering(t *testing.T) {
 	if err != nil || cfg.Ordering.Plugin != searchpage.DefaultOrderingPlugin ||
 		string(cfg.Ordering.Settings) != `{"weights":{"ct":2}}` {
 		t.Errorf("ordering = %+v, %v, want the weights of the default plugin", cfg.Ordering, err)
+	}
+}
+
+func TestLoadServiceConfigRefusesTextAfterTheOrdering(t *testing.T) {
+	settings := everySetting()
+	settings[searchpage.EnvOrdering] = `{} {}`
+
+	_, err := searchpage.LoadServiceConfig(getenvFrom(settings))
+
+	if err == nil || !strings.Contains(err.Error(), searchpage.EnvOrdering) {
+		t.Errorf("LoadServiceConfig = %v, want %s named", err, searchpage.EnvOrdering)
 	}
 }
 

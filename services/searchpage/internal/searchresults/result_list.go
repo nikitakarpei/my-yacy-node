@@ -3,7 +3,7 @@ package searchresults
 const ResultsPerPage = 10
 
 type ResultList struct {
-	SourceReports   map[string]SourceReport
+	SourceReports   []SourceReport
 	Results         []MergedResult
 	OrderingFailure bool
 }

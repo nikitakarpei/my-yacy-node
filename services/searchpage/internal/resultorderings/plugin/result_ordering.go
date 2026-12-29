@@ -1,7 +1,7 @@
-// Package pluginorderings puts the merged results of a search in the order that an ordering plugin
+// Package plugin puts the merged results of a search in the order that an ordering plugin
 // gives. An answer that does not name each result exactly once is no order, and the results stay
 // as they were.
-package pluginorderings
+package plugin
 
 import (
 	"context"
@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginacceptance"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchresults"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/orderingcontract"
@@ -20,37 +19,29 @@ var (
 	errResultIndex     = errors.New("the order repeats a result or names an unknown one")
 )
 
+type PluginProgram interface {
+	Run(ctx context.Context, command string, input any, output any) bool
+}
+
 type Observer interface {
 	OrderRefused(ctx context.Context, err error)
 }
 
-type PluginOrdering struct {
-	program  pluginacceptance.PluginProgram
+type ResultOrdering struct {
+	program  PluginProgram
 	observer Observer
 	settings json.RawMessage
 }
 
 func New(
-	program pluginacceptance.PluginProgram,
+	program PluginProgram,
 	settings json.RawMessage,
 	observer Observer,
-) *PluginOrdering {
-	return &PluginOrdering{program: program, settings: settings, observer: observer}
+) *ResultOrdering {
+	return &ResultOrdering{program: program, settings: settings, observer: observer}
 }
 
-func (o *PluginOrdering) AcceptPlugin(ctx context.Context, sources []string) error {
-	return pluginacceptance.Accept(
-		ctx,
-		o.program,
-		pluginacceptance.Contract{
-			Kind:     orderingcontract.Kind,
-			Versions: []int{orderingcontract.Version},
-		},
-		orderingcontract.Configuration{Settings: o.settings, Sources: sources},
-	)
-}
-
-func (o *PluginOrdering) OrderedResultsFor(
+func (o *ResultOrdering) OrderedResultsFor(
 	ctx context.Context,
 	search searchqueries.Search,
 	mergedResults []searchresults.MergedResult,
@@ -59,7 +50,7 @@ func (o *PluginOrdering) OrderedResultsFor(
 		return mergedResults, true
 	}
 	var resultOrder orderingcontract.ResultOrder
-	if !o.program.Run(ctx, orderingcontract.OrderResultsCommand, orderingcontract.SearchResults{
+	if !o.program.Run(ctx, orderingcontract.OrderResultsCommand, orderingcontract.MergedResults{
 		Settings: o.settings,
 		Search:   orderingcontract.Search{Words: search.Words, Language: search.Language},
 		Results:  contractResultsFrom(mergedResults),
@@ -77,7 +68,7 @@ func (o *PluginOrdering) OrderedResultsFor(
 func contractResultsFrom(mergedResults []searchresults.MergedResult) []orderingcontract.Result {
 	results := make([]orderingcontract.Result, 0, len(mergedResults))
 	for _, mergedResult := range mergedResults {
-		result := orderingcontract.Result{Address: mergedResult.Address}
+		result := orderingcontract.Result{URL: mergedResult.URL}
 		for _, placement := range mergedResult.Placements {
 			result.Placements = append(result.Placements, orderingcontract.Placement{
 				Source:          placement.Source,

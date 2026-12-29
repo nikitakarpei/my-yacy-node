@@ -5,15 +5,19 @@ import (
 	"fmt"
 
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/installedplugins"
-	pluginorderingobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginorderingobservers/applog"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginorderings"
-	pluginsourceobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginsourceobservers/applog"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginsources"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultlists"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginacceptance"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginprograms"
+	resultorderingobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultorderingobservers/applog"
+	resultorderingsplugin "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultorderings/plugin"
+	resultsourceobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultsourceobservers/applog"
+	resultsourcesplugin "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultsources/plugin"
 	sourceendpointobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpointobservers/applog"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpoints"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceentries"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourcepauses"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourcesearch"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/orderingcontract"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract"
 	"github.com/nikitakarpei/yacy-rwi-node/wallclock"
 )
 
@@ -22,87 +26,120 @@ func resultListsFor(
 	cfg ServiceConfig,
 	plugins *installedplugins.InstalledPlugins,
 	dial Dial,
-) (*resultlists.ResultLists, error) {
-	sources, err := searchedSourcesFor(ctx, cfg.Sources, plugins, dial)
+) (*sourcesearch.SourceSearch, error) {
+	sources, err := offeredSourcesFor(ctx, cfg.Sources, plugins, dial)
 	if err != nil {
 		return nil, err
 	}
-	ordering, err := pluginOrderingFor(ctx, cfg, plugins)
+	ordering, err := resultOrderingFor(ctx, cfg, plugins)
 	if err != nil {
 		return nil, fmt.Errorf("ordering: %w", err)
 	}
-	return resultlists.New(sources, ordering), nil
+	return sourcesearch.New(sources, ordering), nil
 }
 
-func searchedSourcesFor(
+func offeredSourcesFor(
 	ctx context.Context,
 	entries []sourceentries.SourceEntry,
 	plugins *installedplugins.InstalledPlugins,
 	dial Dial,
-) ([]resultlists.SearchedSource, error) {
-	sources := make([]resultlists.SearchedSource, 0, len(entries))
+) ([]sourcesearch.OfferedSource, error) {
+	sources := make([]sourcesearch.OfferedSource, 0, len(entries))
 	for _, entry := range entries {
 		if entry.Disabled {
 			continue
 		}
-		source, err := pluginSourceFor(ctx, entry, plugins, dial)
+		source, err := resultSourceFor(ctx, entry, plugins, dial)
 		if err != nil {
 			return nil, fmt.Errorf("source %q: %w", entry.Shortcut, err)
 		}
-		sources = append(sources, resultlists.SearchedSource{
+		sources = append(sources, sourcesearch.OfferedSource{
 			ResultSource: source,
-			Source:       searchqueries.Source(entry.Shortcut),
+			Shortcut:     entry.Shortcut,
 		})
 	}
 	return sources, nil
 }
 
-func pluginSourceFor(
+func resultSourceFor(
 	ctx context.Context,
 	entry sourceentries.SourceEntry,
 	plugins *installedplugins.InstalledPlugins,
 	dial Dial,
-) (*pluginsources.PluginSource, error) {
-	program, err := plugins.ProgramOf(ctx, entry.Plugin)
+) (*resultsourcesplugin.ResultSource, error) {
+	program, err := acceptedProgramOf(
+		ctx,
+		entry.Plugin,
+		pluginacceptance.Contract{
+			Kind:     sourcecontract.Kind,
+			Versions: []int{sourcecontract.Version},
+		},
+		sourcecontract.Configuration{
+			URL:             entry.URL.String(),
+			Settings:        entry.Settings,
+			CredentialNames: entry.Credentials.Names(),
+		},
+		plugins,
+	)
 	if err != nil {
 		return nil, err
 	}
-	source := pluginsources.New(
+	return resultsourcesplugin.New(
 		program,
 		sourceendpoints.New(
-			entry.Address,
+			entry.URL,
 			entry.Credentials,
 			dial,
 			sourceendpointobserversapplog.For(entry.Shortcut),
 		),
-		pluginsources.Configuration{
-			Address:         entry.Address.String(),
-			Settings:        entry.Settings,
-			CredentialNames: entry.Credentials.Names(),
-			Depth:           entry.Depth,
-			Deadline:        entry.Deadline,
+		resultsourcesplugin.Configuration{
+			URL:         entry.URL.String(),
+			Settings:    entry.Settings,
+			ResultLimit: entry.ResultLimit,
+			Deadline:    entry.Deadline,
 		},
-		wallclock.Clock{},
-		pluginsourceobserversapplog.For(entry.Shortcut),
-	)
-	return source, source.AcceptPlugin(ctx)
+		sourcepauses.New(wallclock.Clock{}),
+		resultsourceobserversapplog.For(entry.Shortcut),
+	), nil
 }
 
-func pluginOrderingFor(
+func acceptedProgramOf(
 	ctx context.Context,
-	cfg ServiceConfig,
+	plugin string,
+	contract pluginacceptance.Contract,
+	configuration any,
 	plugins *installedplugins.InstalledPlugins,
-) (*pluginorderings.PluginOrdering, error) {
-	program, err := plugins.ProgramOf(ctx, cfg.Ordering.Plugin)
+) (*pluginprograms.Program, error) {
+	program, err := plugins.ProgramOf(ctx, plugin)
 	if err != nil {
 		return nil, err
 	}
-	ordering := pluginorderings.New(
-		program, cfg.Ordering.Settings, pluginorderingobserversapplog.PluginOrderingLog{},
-	)
+	return program, pluginacceptance.RefusalOf(ctx, program, contract, configuration)
+}
+
+func resultOrderingFor(
+	ctx context.Context,
+	cfg ServiceConfig,
+	plugins *installedplugins.InstalledPlugins,
+) (*resultorderingsplugin.ResultOrdering, error) {
 	shortcuts := make([]string, 0, len(cfg.Sources))
 	for _, entry := range cfg.Sources {
 		shortcuts = append(shortcuts, entry.Shortcut)
 	}
-	return ordering, ordering.AcceptPlugin(ctx, shortcuts)
+	program, err := acceptedProgramOf(
+		ctx,
+		cfg.Ordering.Plugin,
+		pluginacceptance.Contract{
+			Kind:     orderingcontract.Kind,
+			Versions: []int{orderingcontract.Version},
+		},
+		orderingcontract.Configuration{Settings: cfg.Ordering.Settings, Sources: shortcuts},
+		plugins,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return resultorderingsplugin.New(
+		program, cfg.Ordering.Settings, resultorderingobserversapplog.ResultOrderingLog{},
+	), nil
 }

@@ -22,14 +22,8 @@ const (
 	openSearchDescriptionPath = "/opensearch.xml"
 )
 
-type ResultLists interface {
-	ListFor(ctx context.Context, search searchqueries.Search) searchresults.ResultList
-}
-
-type OfferedSource struct {
-	Shortcut string
-	Name     string
-	Explicit bool
+type SourceSearch interface {
+	ResultListFor(ctx context.Context, search searchqueries.Search) searchresults.ResultList
 }
 
 type ResultLinks interface {
@@ -41,13 +35,13 @@ type PageObserver interface {
 }
 
 func New(
-	offeredSources []OfferedSource,
-	resultLists ResultLists,
+	offeredSources []searchqueries.OfferedSource,
+	sourceSearch SourceSearch,
 	resultLinks ResultLinks,
 	tabBar webuistyle.TabBar,
 	observer PageObserver,
 ) http.Handler {
-	page := newResultsPage(offeredSources, resultLists, resultLinks, tabBar, observer)
+	page := newResultsPage(offeredSources, sourceSearch, resultLinks, tabBar, observer)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", page.show)
 	mux.HandleFunc("GET "+searchPath, page.show)

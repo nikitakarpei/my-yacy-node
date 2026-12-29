@@ -15,7 +15,7 @@ func TestEachPageContinuesTheListOfThePageBefore(t *testing.T) {
 	secondPage := list.PageAt(2)
 
 	shown := append(slices.Clone(firstPage.Results), secondPage.Results...)
-	if got, want := mergedAddressesOf(shown), mergedAddressesOf(list.Results); len(
+	if got, want := mergedURLsOf(shown), mergedURLsOf(list.Results); len(
 		firstPage.Results,
 	) != searchresults.ResultsPerPage || !slices.Equal(got, want) {
 		t.Errorf("pages show %v, want %v", got, want)
@@ -47,7 +47,7 @@ func listOf(amountOfResults int) searchresults.ResultList {
 	var list searchresults.ResultList
 	for position := range amountOfResults {
 		list.Results = append(list.Results, searchresults.MergedResult{
-			Address: fmt.Sprintf("http://a.example/%d", position),
+			URL: fmt.Sprintf("http://a.example/%d", position),
 		})
 	}
 	return list
