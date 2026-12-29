@@ -17,9 +17,10 @@ const (
 )
 
 type Result struct {
-	Title   string
-	Address string
-	Snippet string
+	Title           string
+	Address         string
+	Snippet         string
+	PublicationDate string
 }
 
 type SourceRanking []Result

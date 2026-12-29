@@ -18,6 +18,10 @@ components:
     in: internal/sourceplugins/corpustext/**
   sourcepluginsyacysearch:
     in: internal/sourceplugins/yacysearch/**
+  pluginacceptance:
+    in: internal/pluginacceptance/**
+  sourceentries:
+    in: internal/sourceentries/**
   sourceendpoints:
     in: internal/sourceendpoints/**
   sourceendpointobserversapplog:
@@ -76,6 +80,12 @@ vendors:
       - github.com/nikitakarpei/yacy-rwi-node/serviceruntime/servergroup
 
 deps:
+  pluginacceptance:
+    mayDependOn:
+      - plugincontract
+  sourceentries:
+    mayDependOn:
+      - sourceendpoints
   sourceendpoints:
     mayDependOn:
       - sourcecontract
