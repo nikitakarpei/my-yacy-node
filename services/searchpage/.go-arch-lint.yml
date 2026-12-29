@@ -14,6 +14,8 @@ components:
     in: internal/sourcecontract/**
   sourceprogram:
     in: internal/sourceprogram/**
+  sourcepluginsbrave:
+    in: internal/sourceplugins/brave/**
   sourcepluginscorpustext:
     in: internal/sourceplugins/corpustext/**
   sourcepluginsyacysearch:
@@ -131,6 +133,9 @@ deps:
       - plugincommands
       - plugincontract
       - sourcecontract
+  sourcepluginsbrave:
+    mayDependOn:
+      - sourcecontract
   sourcepluginscorpustext:
     mayDependOn:
       - sourcecontract
@@ -149,6 +154,7 @@ deps:
       - orderingcontract
   searchpageplugins:
     mayDependOn:
+      - sourcepluginsbrave
       - orderingpluginsreciprocalrank
       - orderingprogram
       - sourcepluginsyacysearch

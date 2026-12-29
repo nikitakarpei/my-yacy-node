@@ -6,7 +6,7 @@
 |---|---|---|
 | `shortcut` | none | Lowercase letters and digits. `!ct` limits a search to the source `ct`. |
 | `name` | none | What the page calls the source, such as `your crawled pages`. |
-| `plugin` | none | `corpustext`, `yacysearch`, or the name of a `.wasm` file in the plugin directory. |
+| `plugin` | none | `corpustext`, `yacysearch`, `brave`, or the name of a `.wasm` file in the plugin directory. |
 | `address` | none | HTTP URL of the source. |
 | `depth` | `50` | Largest number of results that the page uses from the source. |
 | `deadline` | `12s` | Longest time that a search waits for the source. |
@@ -34,6 +34,23 @@ fields that change. For example, this entry disables the YaCy network:
 SEARCHPAGE_SOURCES='[{"shortcut":"ya","disabled":true}]'
 ```
 
+## Brave Search
+
+`brave` searches the web through the Brave Search API and needs a key. Brave can charge for each
+request, and one request gives at most 20 results. Thus a `depth` of 20 makes one request for each
+search. The `settings` can have a `country`, such as `DE`, and `safe_search`: `off`, `moderate` or
+`strict`.
+
+```sh
+SEARCHPAGE_SOURCES='[
+  {"shortcut":"ya","disabled":true},
+  {"shortcut":"br","name":"Brave Search","plugin":"brave","address":"https://api.search.brave.com",
+   "depth":20,"credentials":{"headers":{"X-Subscription-Token":"<your key>"}}}
+]'
+```
+
+In `yacypeer`, this list adds Brave Search and disables the YaCy network.
+
 ## Order of the results
 
 `reciprocalrank` puts a result higher when more sources give it and when its place in them is
@@ -42,3 +59,11 @@ higher. Its `weights` change how much a source counts, where `1` is the default.
 ```sh
 SEARCHPAGE_ORDERING='{"settings":{"weights":{"ct":2}}}'
 ```
+
+## Your own plugins
+
+A plugin is a WebAssembly program for WASI preview 1. Put its `.wasm` file in
+`SEARCHPAGE_PLUGIN_DIRECTORY`. These records give the commands that it must answer:
+[how a plugin runs](adr/0001-run-source-and-ordering-plugins-with-wazero.md),
+[source plugins](adr/0002-let-source-plugins-describe-requests-in-steps.md), and
+[ordering plugins](adr/0003-order-results-with-one-ordering-plugin.md).
