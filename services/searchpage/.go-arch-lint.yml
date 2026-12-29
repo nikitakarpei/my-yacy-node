@@ -36,8 +36,8 @@ components:
     in: internal/searchresults/**
   keptresultlists:
     in: internal/keptresultlists/**
-  resultlists:
-    in: internal/resultlists/**
+  sourcesearch:
+    in: internal/sourcesearch/**
   resultlinksvisitcrawl:
     in: internal/resultlinks/visitcrawl/**
   resultlinksdirect:
@@ -120,7 +120,7 @@ deps:
     mayDependOn:
       - searchqueries
       - searchresults
-  resultlists:
+  sourcesearch:
     mayDependOn:
       - searchqueries
       - searchresults

@@ -15,8 +15,8 @@ import (
 
 const keySeparator = "\x00"
 
-type ResultLists interface {
-	ListFor(
+type SourceSearch interface {
+	ResultListFor(
 		ctx context.Context,
 		search searchqueries.Search,
 		earlierReports map[string]searchresults.SourceReport,
@@ -28,12 +28,12 @@ type Clock interface {
 }
 
 type KeptResultLists struct {
-	resultLists ResultLists
-	clock       Clock
-	lists       map[string]*keptList
-	lifetime    time.Duration
-	listLimit   int
-	mutex       sync.Mutex
+	sourceSearch SourceSearch
+	clock        Clock
+	lists        map[string]*keptList
+	lifetime     time.Duration
+	listLimit    int
+	mutex        sync.Mutex
 }
 
 type keptList struct {
@@ -43,17 +43,17 @@ type keptList struct {
 }
 
 func New(
-	resultLists ResultLists,
+	sourceSearch SourceSearch,
 	lifetime time.Duration,
 	listLimit int,
 	clock Clock,
 ) *KeptResultLists {
 	return &KeptResultLists{
-		resultLists: resultLists,
-		clock:       clock,
-		lists:       map[string]*keptList{},
-		lifetime:    lifetime,
-		listLimit:   listLimit,
+		sourceSearch: sourceSearch,
+		clock:        clock,
+		lists:        map[string]*keptList{},
+		lifetime:     lifetime,
+		listLimit:    listLimit,
 	}
 }
 
@@ -93,7 +93,11 @@ func (l *KeptResultLists) startedListFor(
 	l.lists[key] = newList
 	go func() {
 		defer close(newList.listMade)
-		newList.list = l.resultLists.ListFor(context.WithoutCancel(ctx), search, earlierReports)
+		newList.list = l.sourceSearch.ResultListFor(
+			context.WithoutCancel(ctx),
+			search,
+			earlierReports,
+		)
 	}()
 	return newList
 }

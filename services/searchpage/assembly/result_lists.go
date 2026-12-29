@@ -8,7 +8,6 @@ import (
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/keptresultlists"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginacceptance"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginprograms"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultlists"
 	resultorderingobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultorderingobservers/applog"
 	resultorderingsplugin "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultorderings/plugin"
 	resultsourceobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultsourceobservers/applog"
@@ -18,6 +17,7 @@ import (
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpoints"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceentries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourcepauses"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourcesearch"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/orderingcontract"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract"
 	"github.com/nikitakarpei/yacy-rwi-node/wallclock"
@@ -40,7 +40,7 @@ func resultListsFor(
 		return nil, fmt.Errorf("ordering: %w", err)
 	}
 	return keptresultlists.New(
-		resultlists.New(sources, ordering),
+		sourcesearch.New(sources, ordering),
 		cfg.ResultListLifetime,
 		keptResultListLimit,
 		wallclock.Clock{},
@@ -52,8 +52,8 @@ func offeredSourcesFor(
 	entries []sourceentries.SourceEntry,
 	plugins *installedplugins.InstalledPlugins,
 	dial Dial,
-) ([]resultlists.OfferedSource, error) {
-	sources := make([]resultlists.OfferedSource, 0, len(entries))
+) ([]sourcesearch.OfferedSource, error) {
+	sources := make([]sourcesearch.OfferedSource, 0, len(entries))
 	for _, entry := range entries {
 		if entry.Disabled {
 			continue
@@ -62,7 +62,7 @@ func offeredSourcesFor(
 		if err != nil {
 			return nil, fmt.Errorf("source %q: %w", entry.Shortcut, err)
 		}
-		sources = append(sources, resultlists.OfferedSource{
+		sources = append(sources, sourcesearch.OfferedSource{
 			ResultSource: source,
 			Shortcut:     searchqueries.Shortcut(entry.Shortcut),
 		})
