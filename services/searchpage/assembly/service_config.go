@@ -4,27 +4,22 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceentries"
 	"github.com/nikitakarpei/yacy-rwi-node/webuistyle"
 )
 
-const corpusTextCallDeadline = 5 * time.Second
-
 type ServiceConfig struct {
-	CorpusTextURL          *url.URL
-	YaCySearchURL          *url.URL
-	VisitCrawl             *VisitCrawlConfig
-	TabBar                 webuistyle.TabBar
-	ListenAddr             string
-	OpsAddr                string
-	YaCySearchCallDeadline time.Duration
+	Sources              []sourceentries.SourceEntry
+	VisitCrawl           *VisitCrawlConfig
+	TabBar               webuistyle.TabBar
+	ListenAddr           string
+	OpsAddr              string
+	PluginDirectory      string
+	PluginCacheDirectory string
 }
 
 type VisitCrawlConfig struct {
 	URL          *url.URL
 	LinkSecret   string
 	LinkLifetime time.Duration
-}
-
-func (ServiceConfig) CorpusTextCallDeadline() time.Duration {
-	return corpusTextCallDeadline
 }

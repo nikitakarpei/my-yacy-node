@@ -29,6 +29,7 @@ import (
 	yacydhtsearchassembly "github.com/nikitakarpei/yacy-rwi-node/yacydhtsearch/assembly"
 	"github.com/nikitakarpei/yacy-rwi-node/yacymodel"
 	yacynodeassembly "github.com/nikitakarpei/yacy-rwi-node/yacynode/assembly"
+	"github.com/nikitakarpei/yacy-rwi-node/yacypeer/internal/bundledplugins"
 	"github.com/nikitakarpei/yacy-rwi-node/yacypeer/internal/processnetwork"
 	"github.com/nikitakarpei/yacy-rwi-node/yacypeer/internal/serviceenvironment"
 	"github.com/nikitakarpei/yacy-rwi-node/yacypeer/internal/webuitabs"
@@ -389,18 +390,29 @@ func (p peer) downstreamServiceAssembliesWith(
 		listeningServiceAssemblyFrom(
 			searchpageService,
 			serviceenvironment.Wiring{
-				searchpageassembly.EnvYaCySearchURL:   upstreamURLs[yacydhtsearchService].String(),
-				searchpageassembly.EnvCorpusTextURL:   upstreamURLs[corpustextService].String(),
+				searchpageassembly.EnvBuiltInSources:  searchSourcesSettingFor(upstreamURLs),
 				searchpageassembly.EnvVisitCrawlURL:   upstreamURLs[visitcrawlService].String(),
 				searchpageassembly.EnvVisitLinkSecret: p.visitLinkSecret,
 				searchpageassembly.EnvTabBar:          p.webUILinks.SettingFor(webuitabs.Search),
 			},
 			searchpageassembly.LoadServiceConfig,
-			searchpageassembly.RunService,
+			runSearchpage,
 			func(listener net.Listener) searchpageassembly.Listeners {
 				return searchpageassembly.Listeners{Page: listener}
 			},
 			p.network,
 		),
 	}
+}
+
+func runSearchpage(
+	ctx context.Context,
+	cfg searchpageassembly.ServiceConfig,
+	listeners searchpageassembly.Listeners,
+	dial dial,
+	registry *prometheus.Registry,
+) error {
+	return searchpageassembly.RunService(
+		ctx, cfg, listeners, dial, bundledplugins.Files(), registry,
+	)
 }

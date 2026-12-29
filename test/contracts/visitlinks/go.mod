@@ -44,7 +44,7 @@ require (
 	github.com/nats-io/nkeys v0.4.17 // indirect
 	github.com/nats-io/nuid v1.0.1 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/canonicalurl v0.0.0 // indirect
-	github.com/nikitakarpei/yacy-rwi-node/searchdocument v0.0.0 // indirect
+	github.com/nikitakarpei/yacy-rwi-node/searchpagecontract v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/serviceruntime v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/wallclock v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/webuistyle v0.0.0 // indirect
@@ -52,6 +52,7 @@ require (
 	github.com/prometheus/client_model v0.6.2 // indirect
 	github.com/prometheus/common v0.66.1 // indirect
 	github.com/prometheus/procfs v0.16.1 // indirect
+	github.com/tetratelabs/wazero v1.12.0 // indirect
 	go.yaml.in/yaml/v2 v2.4.2 // indirect
 	golang.org/x/crypto v0.58.1-0.20261009181718-2f1f834330b2 // indirect
 	golang.org/x/sync v0.21.0 // indirect

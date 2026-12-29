@@ -21,12 +21,10 @@ SEARCHPAGE_TAB_BAR='{"tabs":[{"title":"Search","url":"http://127.0.0.1:8097","cu
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `SEARCHPAGE_CORPUSTEXT_URL` | none | HTTP URL of the search of `corpustext`, the address set in `CORPUSTEXT_SEARCH_ADDR`. |
-| `SEARCHPAGE_YACYSEARCH_URL` | none | HTTP URL of a server of `/yacysearch.json`, such as `yacydhtsearch`. |
-| `SEARCHPAGE_YACYSEARCH_CALL_DEADLINE` | `12s` | Longest time that a search waits for the YaCy network. Set it above `YACYDHTSEARCH_QUERY_BUDGET`. |
-
-The page searches only the sources that you set. Set at least one, or the service does not
-start.
+| `SEARCHPAGE_SOURCES` | none | JSON list of the [sources](sources.md) that the page searches. |
+| `SEARCHPAGE_PLUGIN_DIRECTORY` | none | Directory with the plugins, one `.wasm` file for each. The container image sets it to `/usr/local/share/searchpage/plugins`, which has the plugins of this repository. |
+| `SEARCHPAGE_PLUGIN_CACHE_DIRECTORY` | none | Directory that keeps the compiled plugins, so that the next start is faster. Only the service must be able to write to it. |
+| `SEARCHPAGE_BUILT_IN_SOURCES` | none | JSON list of sources that a program around searchpage sets, such as `yacypeer`. |
 
 ## Visit links
 

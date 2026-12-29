@@ -2,14 +2,12 @@
 
 ## Context
 
-`searchpage` is a search page for a person who tries the peer. It searches the YaCy network
-through `yacydhtsearch`, the crawled pages through `corpustext`, or both, and it shows the
-results on one page that the server renders. A person who wants more sources or settings uses
-SearXNG.
+`searchpage` is a search page for a person who tries the peer or runs a home server. It searches
+the sources that the operator sets, such as the YaCy network and the crawled pages, and it shows
+the results on one page that the server renders. A plugin knows how to search one kind of source.
 
 ## Non-Goals
 
-* Searching sources other than the YaCy network and the crawled pages.
 * Settings that a person keeps, or a login.
 * Images, news, maps, filters by date, or suggestions while a person types.
 * Running JavaScript in the browser.
@@ -25,19 +23,25 @@ SearXNG.
   parameter. A page number that is not a positive number SHALL mean the first page.
 * The service SHALL search only the sources that the operator sets, and SHALL NOT start
   without one.
-* The operator `!ct` SHALL limit a search to the crawled pages, and `!ya` to the YaCy network.
-  A query without these operators SHALL search every source that the operator sets.
+* A `!` and the shortcut of a source SHALL limit a search to that source, and more than one to
+  those sources. A query without one SHALL search every source that is not explicit.
+* The service SHALL say so when a query without a shortcut finds only explicit sources.
+* A disabled source SHALL NOT be searched, and its shortcut SHALL stay a query word.
 * The operator `:xx` SHALL limit a search to pages in the language `xx`. A query without it
   SHALL search all languages.
 * A word that starts with `!` and names no source that the operator sets SHALL stay a query word.
 * The service SHALL show the results of the chosen sources in one list. Without a shared
-  address, the list SHALL alternate the sources by position, the crawled pages first.
+  address, the list SHALL alternate the sources by position, in the order that they are set.
 * Each page SHALL continue the list of the pages before it, so that a page SHALL NOT repeat
-  an address that an earlier page of the same search shows.
-* The list SHALL show an address that both sources give once, no lower than the higher of its
-  two places in the alternating list.
-* The service SHALL show a notice for each chosen source that failed, above the results of the
-  other source.
+  a URL that an earlier page of the same search shows.
+* The list SHALL show a URL that more than one source gives once, no lower than the higher of its
+  places in the alternating list.
+* The service SHALL show a notice above the results for each chosen source that failed, gave only
+  a part of its results, or is paused.
+* A source that asks for a pause SHALL NOT be asked again before the pause ends.
+* The service SHALL send the credentials of a source only to the URL of that source, and
+  SHALL NOT give them to the plugin or to the log.
+* The service SHALL NOT start when a plugin is missing or rejects its configuration.
 * The service SHALL say that there are no results only when every chosen source answered and
   none gave a result.
 * The service SHALL show the query words in a snippet in bold.
@@ -59,8 +63,8 @@ SearXNG.
 
 * There is no login. Anyone who reaches the page can search. With `visitcrawl`, they can also
   make the crawler visit the pages of the results.
-* A search that asks the YaCy network waits for it, up to the time that the operator sets.
+* A search waits for its slowest source, up to the deadline that the operator sets.
 * The YaCy network gives at most the results that one ranking of `yacydhtsearch` holds.
 * A search has a fixed number of pages. A page past the last one shows no results.
-* The page shows the titles that the YaCy network gives as they are.
+* The page shows the titles that the sources give as they are.
 * When the operator sets `visitcrawl` and it does not answer, a result link does not open.

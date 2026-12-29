@@ -4,54 +4,41 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceentries"
 	"github.com/nikitakarpei/yacy-rwi-node/serviceruntime/envconfig"
 	"github.com/nikitakarpei/yacy-rwi-node/webuistyle"
 )
 
 const (
-	EnvListenAddr             = "SEARCHPAGE_LISTEN_ADDR"
-	EnvCorpusTextURL          = "SEARCHPAGE_CORPUSTEXT_URL"
-	EnvYaCySearchURL          = "SEARCHPAGE_YACYSEARCH_URL"
-	EnvYaCySearchCallDeadline = "SEARCHPAGE_YACYSEARCH_CALL_DEADLINE"
-	EnvVisitCrawlURL          = "SEARCHPAGE_VISITCRAWL_URL"
-	EnvVisitLinkSecret        = "VISITCRAWL_LINK_SECRET"
-	EnvVisitLinkLifetime      = "SEARCHPAGE_VISIT_LINK_LIFETIME"
-	EnvTabBar                 = "SEARCHPAGE_TAB_BAR"
-	EnvOpsAddr                = "SEARCHPAGE_OPS_ADDR"
+	EnvListenAddr           = "SEARCHPAGE_LISTEN_ADDR"
+	EnvSources              = "SEARCHPAGE_SOURCES"
+	EnvBuiltInSources       = "SEARCHPAGE_BUILT_IN_SOURCES"
+	EnvPluginDirectory      = "SEARCHPAGE_PLUGIN_DIRECTORY"
+	EnvPluginCacheDirectory = "SEARCHPAGE_PLUGIN_CACHE_DIRECTORY"
+	EnvVisitCrawlURL        = "SEARCHPAGE_VISITCRAWL_URL"
+	EnvVisitLinkSecret      = "VISITCRAWL_LINK_SECRET"
+	EnvVisitLinkLifetime    = "SEARCHPAGE_VISIT_LINK_LIFETIME"
+	EnvTabBar               = "SEARCHPAGE_TAB_BAR"
+	EnvOpsAddr              = "SEARCHPAGE_OPS_ADDR"
 )
 
 const (
-	DefaultListenAddr             = ":8097"
-	DefaultYaCySearchCallDeadline = 12 * time.Second
-	DefaultVisitLinkLifetime      = 24 * time.Hour
-	DefaultOpsAddr                = ":9090"
+	DefaultListenAddr        = ":8097"
+	DefaultVisitLinkLifetime = 24 * time.Hour
+	DefaultOpsAddr           = ":9090"
 )
 
 var (
-	errNoSource         = errors.New("set at least one of them")
+	errNoSource         = errors.New("set at least one source that is not disabled")
 	errHalfOfVisitCrawl = errors.New("set both or neither")
 )
 
 func LoadServiceConfig(getenv func(string) string) (ServiceConfig, error) {
-	corpusTextURL, err := optionalHTTPURL(getenv, EnvCorpusTextURL)
-	if err != nil {
-		return ServiceConfig{}, err
-	}
-	yacySearchURL, err := optionalHTTPURL(getenv, EnvYaCySearchURL)
-	if err != nil {
-		return ServiceConfig{}, err
-	}
-	if corpusTextURL == nil && yacySearchURL == nil {
-		return ServiceConfig{}, fmt.Errorf(
-			"%s, %s: %w", EnvCorpusTextURL, EnvYaCySearchURL, errNoSource,
-		)
-	}
-	yacySearchCallDeadline, err := envconfig.Duration(
-		getenv, EnvYaCySearchCallDeadline, DefaultYaCySearchCallDeadline,
-	)
+	sources, err := sourcesFrom(getenv)
 	if err != nil {
 		return ServiceConfig{}, err
 	}
@@ -65,14 +52,27 @@ func LoadServiceConfig(getenv func(string) string) (ServiceConfig, error) {
 	}
 
 	return ServiceConfig{
-		CorpusTextURL:          corpusTextURL,
-		YaCySearchURL:          yacySearchURL,
-		VisitCrawl:             visitCrawl,
-		TabBar:                 tabBar,
-		ListenAddr:             envconfig.String(getenv, EnvListenAddr, DefaultListenAddr),
-		OpsAddr:                envconfig.String(getenv, EnvOpsAddr, DefaultOpsAddr),
-		YaCySearchCallDeadline: yacySearchCallDeadline,
+		Sources:              sources,
+		VisitCrawl:           visitCrawl,
+		TabBar:               tabBar,
+		ListenAddr:           envconfig.String(getenv, EnvListenAddr, DefaultListenAddr),
+		OpsAddr:              envconfig.String(getenv, EnvOpsAddr, DefaultOpsAddr),
+		PluginDirectory:      envconfig.String(getenv, EnvPluginDirectory, ""),
+		PluginCacheDirectory: envconfig.String(getenv, EnvPluginCacheDirectory, ""),
 	}, nil
+}
+
+func sourcesFrom(getenv func(string) string) ([]sourceentries.SourceEntry, error) {
+	sources, err := sourceentries.EntriesFrom(getenv(EnvBuiltInSources), getenv(EnvSources))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", EnvSources, err)
+	}
+	if !slices.ContainsFunc(sources, func(source sourceentries.SourceEntry) bool {
+		return !source.Disabled
+	}) {
+		return nil, fmt.Errorf("%s: %w", EnvSources, errNoSource)
+	}
+	return sources, nil
 }
 
 func optionalHTTPURL(getenv func(string) string, key string) (*url.URL, error) {
