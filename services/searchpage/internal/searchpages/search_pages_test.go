@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchpages"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
@@ -17,19 +18,32 @@ import (
 )
 
 type fakeSource struct {
-	asked    *[]searchqueries.Search
-	ranking  searchresults.SourceRanking
-	answered bool
+	asked  *[]searchqueries.Search
+	report searchresults.SourceReport
 }
 
-func (s fakeSource) RankingFor(
+func (s fakeSource) ReportFor(
 	_ context.Context,
 	search searchqueries.Search,
-) (searchresults.SourceRanking, bool) {
+) searchresults.SourceReport {
 	if s.asked != nil {
 		*s.asked = append(*s.asked, search)
 	}
-	return s.ranking, s.answered
+	return s.report
+}
+
+var failedSource = fakeSource{
+	report: searchresults.SourceReport{State: searchresults.SourceFailure},
+}
+
+func reportOf(results ...searchresults.Result) searchresults.SourceReport {
+	return searchresults.SourceReport{Results: results}
+}
+
+func networkFrom(source fakeSource) searchpages.OfferedSource {
+	return searchpages.OfferedSource{
+		Shortcut: "ya", Name: "the YaCy network", ResultSource: source,
+	}
 }
 
 type prefixedResultLinks struct{}
@@ -52,8 +66,8 @@ func (o *recordingObserver) PageRenderFailed(_ context.Context, err error) {
 func TestTheFrontPageShowsOnlyTheSearchBoxAndItsOperators(t *testing.T) {
 	var asked []searchqueries.Search
 	handler := searchPagesWith(
-		fakeSource{asked: &asked, answered: true},
-		fakeSource{asked: &asked, answered: true},
+		fakeSource{asked: &asked},
+		fakeSource{asked: &asked},
 	)
 
 	page := bodyOf(t, handler, "/")
@@ -76,10 +90,10 @@ func TestTheFrontPageShowsOnlyTheSearchBoxAndItsOperators(t *testing.T) {
 
 func TestAResultOpensItsPageInANewTab(t *testing.T) {
 	handler := searchPagesWith(
-		fakeSource{answered: true, ranking: searchresults.SourceRanking{{
+		fakeSource{report: reportOf(searchresults.Result{
 			Title: "Crawled", Address: "https://www.crawled.example/", Snippet: "about yacy",
-		}}},
-		fakeSource{answered: true},
+		})},
+		fakeSource{},
 	)
 
 	page := bodyOf(t, handler, "/search?q=yacy")
@@ -94,12 +108,12 @@ func TestAResultOpensItsPageInANewTab(t *testing.T) {
 
 func TestTheResultsPageMergesTheSourcesThroughTheResultLinks(t *testing.T) {
 	handler := searchPagesWith(
-		fakeSource{answered: true, ranking: searchresults.SourceRanking{{
+		fakeSource{report: reportOf(searchresults.Result{
 			Title: "Crawled", Address: "https://www.crawled.example/", Snippet: "about yacy",
-		}}},
-		fakeSource{answered: true, ranking: searchresults.SourceRanking{{
+		})},
+		fakeSource{report: reportOf(searchresults.Result{
 			Title: "Network", Address: "https://network.example/page", Snippet: "YaCy & peers",
-		}}},
+		})},
 	)
 
 	page := bodyOf(t, handler, "/search?q=yacy")
@@ -121,8 +135,8 @@ func TestTheResultsPageMergesTheSourcesThroughTheResultLinks(t *testing.T) {
 func TestTheSearchAsksOnlyTheSourcesOfItsOperators(t *testing.T) {
 	var crawledAsks, networkAsks []searchqueries.Search
 	handler := searchPagesWith(
-		fakeSource{asked: &crawledAsks, answered: true},
-		fakeSource{asked: &networkAsks, answered: true},
+		fakeSource{asked: &crawledAsks},
+		fakeSource{asked: &networkAsks},
 	)
 
 	bodyOf(t, handler, "/search?q=!ct+yacy")
@@ -134,17 +148,17 @@ func TestTheSearchAsksOnlyTheSourcesOfItsOperators(t *testing.T) {
 }
 
 func TestASearchWithoutResultsSaysSo(t *testing.T) {
-	handler := searchPagesWith(fakeSource{answered: true}, fakeSource{answered: true})
+	handler := searchPagesWith(fakeSource{}, fakeSource{})
 
 	assertContains(t, bodyOf(t, handler, "/search?q=nothing"), "No results.")
 }
 
 func TestASourceThatFailedHasANoticeAboveTheOtherResults(t *testing.T) {
 	handler := searchPagesWith(
-		fakeSource{answered: true, ranking: searchresults.SourceRanking{{
+		fakeSource{report: reportOf(searchresults.Result{
 			Title: "Crawled", Address: "https://crawled.example/",
-		}}},
-		fakeSource{answered: false},
+		})},
+		failedSource,
 	)
 
 	page := bodyOf(t, handler, "/search?q=yacy")
@@ -154,7 +168,7 @@ func TestASourceThatFailedHasANoticeAboveTheOtherResults(t *testing.T) {
 }
 
 func TestASearchWhoseSourcesAllFailedShowsOnlyTheNotices(t *testing.T) {
-	handler := searchPagesWith(fakeSource{answered: false}, fakeSource{answered: false})
+	handler := searchPagesWith(failedSource, failedSource)
 
 	page := bodyOf(t, handler, "/search?q=yacy")
 
@@ -163,14 +177,53 @@ func TestASearchWhoseSourcesAllFailedShowsOnlyTheNotices(t *testing.T) {
 	assertLacks(t, page, "No results.")
 }
 
+func TestASourceThatIsIncompleteOrPausedHasANotice(t *testing.T) {
+	handler := searchPagesWith(
+		fakeSource{report: searchresults.SourceReport{
+			State:   searchresults.PartOfResults,
+			Results: []searchresults.Result{{Title: "Crawled", Address: "https://a.example/"}},
+		}},
+		fakeSource{report: searchresults.SourceReport{
+			State:    searchresults.SourcePause,
+			PauseEnd: time.Date(2026, 5, 4, 15, 4, 0, 0, time.UTC),
+		}},
+	)
+
+	assertContains(t, bodyOf(t, handler, "/search?q=yacy"),
+		"Got only a part of the results of your crawled pages.", "Crawled",
+		"Search of the YaCy network is paused until 2026-05-04 15:04 UTC.",
+	)
+}
+
+func TestAnExplicitSourceSaysSoAndIsNotAskedWithoutItsOperator(t *testing.T) {
+	var asked []searchqueries.Search
+	handler := searchpages.New(
+		[]searchpages.OfferedSource{{
+			Shortcut: "br", Name: "Brave", Explicit: true, ResultSource: fakeSource{asked: &asked},
+		}},
+		prefixedResultLinks{},
+		webuistyle.TabBar{},
+		&recordingObserver{},
+	)
+
+	page := bodyOf(t, handler, "/search?q=yacy")
+
+	assertContains(t, page, "only Brave, which no search without this operator asks",
+		"No source searches without its operator.")
+	assertLacks(t, page, "No results.")
+	if len(asked) != 0 {
+		t.Errorf("asked %v, want no search", asked)
+	}
+}
+
 func TestASourceThatFillsThePageLinksTheNextPageAndALaterPageThePreviousOne(t *testing.T) {
-	fullRanking := make(searchresults.SourceRanking, 0, searchresults.SourceRankingDepth)
+	fullRanking := make([]searchresults.Result, 0, searchresults.SourceRankingDepth)
 	for position := range searchresults.SourceRankingDepth {
 		fullRanking = append(fullRanking, searchresults.Result{
 			Address: fmt.Sprintf("https://example.org/%d", position),
 		})
 	}
-	handler := searchPagesWith(fakeSource{answered: true, ranking: fullRanking}, fakeSource{})
+	handler := searchPagesWith(fakeSource{report: reportOf(fullRanking...)}, fakeSource{})
 
 	firstPage := bodyOf(t, handler, "/search?q=!ct+yacy")
 	secondPage := bodyOf(t, handler, "/search?q=!ct+yacy&page=2")
@@ -187,10 +240,10 @@ func TestASourceThatFillsThePageLinksTheNextPageAndALaterPageThePreviousOne(t *t
 
 func TestAShortWordIsNotHighlighted(t *testing.T) {
 	handler := searchPagesWith(
-		fakeSource{answered: true, ranking: searchresults.SourceRanking{{
+		fakeSource{report: reportOf(searchresults.Result{
 			Address: "https://example.org/", Snippet: "a yacy peer",
-		}}},
-		fakeSource{answered: true},
+		})},
+		fakeSource{},
 	)
 
 	assertContains(t, bodyOf(t, handler, "/search?q=a+yacy"), "a <b>yacy</b> peer")
@@ -199,9 +252,7 @@ func TestAShortWordIsNotHighlighted(t *testing.T) {
 func TestASourceThatIsNotOfferedHasNoOperatorAndItsShortcutIsAQueryWord(t *testing.T) {
 	var asked []searchqueries.Search
 	handler := searchpages.New(
-		map[searchqueries.Source]searchpages.ResultSource{
-			searchqueries.YaCyNetwork: fakeSource{asked: &asked, answered: true},
-		},
+		[]searchpages.OfferedSource{networkFrom(fakeSource{asked: &asked})},
 		prefixedResultLinks{},
 		webuistyle.TabBar{},
 		&recordingObserver{},
@@ -258,9 +309,7 @@ func TestThePageLinksTheWebUIStylesheetAndServesIt(t *testing.T) {
 
 func TestEveryPageShowsTheTabBar(t *testing.T) {
 	handler := searchpages.New(
-		map[searchqueries.Source]searchpages.ResultSource{
-			searchqueries.YaCyNetwork: fakeSource{answered: true},
-		},
+		[]searchpages.OfferedSource{networkFrom(fakeSource{})},
 		prefixedResultLinks{},
 		webuistyle.TabBar{Tabs: []webuistyle.Tab{
 			{Title: "Search", URL: "http://search.example", Current: true},
@@ -285,9 +334,9 @@ func TestAPageWithoutATabBarShowsNone(t *testing.T) {
 
 func searchPagesWith(crawledPages, yacyNetwork fakeSource) http.Handler {
 	return searchpages.New(
-		map[searchqueries.Source]searchpages.ResultSource{
-			searchqueries.CrawledPages: crawledPages,
-			searchqueries.YaCyNetwork:  yacyNetwork,
+		[]searchpages.OfferedSource{
+			{Shortcut: "ct", Name: "your crawled pages", ResultSource: crawledPages},
+			networkFrom(yacyNetwork),
 		},
 		prefixedResultLinks{},
 		webuistyle.TabBar{},

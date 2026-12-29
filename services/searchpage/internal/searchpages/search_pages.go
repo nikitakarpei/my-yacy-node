@@ -1,7 +1,7 @@
 // Package searchpages serves the search page as HTML that the server renders: the search box, the
 // operators of the offered sources, and one page of results that merges every source the search
-// asks, with a notice for each source that failed. It also serves the OpenSearch description that lets a browser add the
-// page as a search engine.
+// asks, with a notice for each source that did not give all its results. It also serves the OpenSearch
+// description that lets a browser add the page as a search engine.
 package searchpages
 
 import (
@@ -23,7 +23,14 @@ const (
 )
 
 type ResultSource interface {
-	RankingFor(ctx context.Context, search searchqueries.Search) (searchresults.SourceRanking, bool)
+	ReportFor(ctx context.Context, search searchqueries.Search) searchresults.SourceReport
+}
+
+type OfferedSource struct {
+	ResultSource ResultSource
+	Shortcut     string
+	Name         string
+	Explicit     bool
 }
 
 type ResultLinks interface {
@@ -35,12 +42,12 @@ type PageObserver interface {
 }
 
 func New(
-	sources map[searchqueries.Source]ResultSource,
+	offeredSources []OfferedSource,
 	resultLinks ResultLinks,
 	tabBar webuistyle.TabBar,
 	observer PageObserver,
 ) http.Handler {
-	page := newResultsPage(sources, resultLinks, tabBar, observer)
+	page := newResultsPage(offeredSources, resultLinks, tabBar, observer)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", page.show)
 	mux.HandleFunc("GET "+searchPath, page.show)

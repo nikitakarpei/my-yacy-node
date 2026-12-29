@@ -45,19 +45,19 @@ func TestTheRankingHoldsTheMatchesOfTheSearch(t *testing.T) {
 		observer,
 	)
 
-	ranking, answered := source.RankingFor(
+	report := source.ReportFor(
 		t.Context(),
-		searchqueries.SearchFrom("example :de", "3", searchqueries.Sources()),
+		searchqueries.SearchFrom("example :de", "3", nil),
 	)
 
-	if !answered {
+	if report.State != searchresults.AllResults {
 		t.Fatalf("answered = false, failures %v", observer.failures)
 	}
 	want := searchresults.SourceRanking{
 		{Title: "Example", Address: "https://example.org/", Snippet: "An example page"},
 	}
-	if len(ranking) != 1 || ranking[0] != want[0] {
-		t.Errorf("ranking = %+v, want %+v", ranking, want)
+	if len(report.Results) != 1 || report.Results[0] != want[0] {
+		t.Errorf("ranking = %+v, want %+v", report.Results, want)
 	}
 	for name, value := range map[string]string{
 		"query": "example", "language": "de", "offset": "", "limit": "50",
@@ -103,13 +103,17 @@ func assertNoRanking(t *testing.T, serverURL string) {
 		observer,
 	)
 
-	ranking, answered := source.RankingFor(
+	report := source.ReportFor(
 		t.Context(),
-		searchqueries.SearchFrom("example", "", searchqueries.Sources()),
+		searchqueries.SearchFrom("example", "", nil),
 	)
 
-	if answered || ranking != nil {
-		t.Errorf("ranking = %v, answered = %t, want no ranking", ranking, answered)
+	if report.State == searchresults.AllResults || report.Results != nil {
+		t.Errorf(
+			"ranking = %v, answered = %t, want no ranking",
+			report.Results,
+			report.State == searchresults.AllResults,
+		)
 	}
 	if len(observer.failures) != 1 {
 		t.Errorf("failures = %v, want one", observer.failures)

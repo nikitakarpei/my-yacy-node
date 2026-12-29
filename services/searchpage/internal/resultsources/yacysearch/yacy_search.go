@@ -67,16 +67,16 @@ func New(
 	}
 }
 
-func (y *YaCySearch) RankingFor(
+func (y *YaCySearch) ReportFor(
 	ctx context.Context,
 	search searchqueries.Search,
-) (searchresults.SourceRanking, bool) {
+) searchresults.SourceReport {
 	wireForm, err := y.searchPageFor(ctx, search)
 	if err != nil {
 		y.observer.SearchFailed(ctx, err)
-		return nil, false
+		return searchresults.SourceReport{State: searchresults.SourceFailure}
 	}
-	return sourceRankingOf(wireForm), true
+	return searchresults.SourceReport{Results: sourceRankingOf(wireForm)}
 }
 
 func (y *YaCySearch) searchPageFor(

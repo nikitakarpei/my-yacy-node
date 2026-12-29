@@ -1,6 +1,7 @@
 // Package searchqueries reads a search from the query that a person types and the page that they
 // ask for. Operators in the query choose among the offered sources and the language of the
-// search; every other word is a query word.
+// search; every other word is a query word. A query without a source operator searches every offered
+// source that is not explicit.
 package searchqueries
 
 import (
@@ -10,10 +11,10 @@ import (
 
 type Source string
 
-const (
-	CrawledPages Source = "ct"
-	YaCyNetwork  Source = "ya"
-)
+type OfferedSource struct {
+	Source   Source
+	Explicit bool
+}
 
 const (
 	sourceOperator   = "!"
@@ -29,11 +30,7 @@ type Search struct {
 	PageNumber int
 }
 
-func Sources() []Source {
-	return []Source{CrawledPages, YaCyNetwork}
-}
-
-func SearchFrom(query string, pageNumber string, offeredSources []Source) Search {
+func SearchFrom(query string, pageNumber string, offeredSources []OfferedSource) Search {
 	search := Search{PageNumber: pageNumberFrom(pageNumber)}
 	chosenSources := map[Source]bool{}
 	for _, word := range strings.Fields(query) {
@@ -59,14 +56,14 @@ func pageNumberFrom(pageNumber string) int {
 	return number
 }
 
-func sourceOf(word string, offeredSources []Source) (Source, bool) {
+func sourceOf(word string, offeredSources []OfferedSource) (Source, bool) {
 	shortcut, isOperator := strings.CutPrefix(word, sourceOperator)
 	if !isOperator {
 		return "", false
 	}
-	for _, source := range offeredSources {
-		if string(source) == shortcut {
-			return source, true
+	for _, offeredSource := range offeredSources {
+		if string(offeredSource.Source) == shortcut {
+			return offeredSource.Source, true
 		}
 	}
 	return "", false
@@ -86,14 +83,12 @@ func languageOf(word string) (string, bool) {
 	return code, true
 }
 
-func sourcesFrom(chosenSources map[Source]bool, offeredSources []Source) []Source {
-	if len(chosenSources) == 0 {
-		return offeredSources
-	}
-	sources := make([]Source, 0, len(chosenSources))
-	for _, source := range offeredSources {
-		if chosenSources[source] {
-			sources = append(sources, source)
+func sourcesFrom(chosenSources map[Source]bool, offeredSources []OfferedSource) []Source {
+	var sources []Source
+	for _, offeredSource := range offeredSources {
+		if chosenSources[offeredSource.Source] ||
+			(len(chosenSources) == 0 && !offeredSource.Explicit) {
+			sources = append(sources, offeredSource.Source)
 		}
 	}
 	return sources

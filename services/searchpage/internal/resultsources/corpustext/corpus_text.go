@@ -51,16 +51,16 @@ func New(
 	}
 }
 
-func (c *CorpusText) RankingFor(
+func (c *CorpusText) ReportFor(
 	ctx context.Context,
 	search searchqueries.Search,
-) (searchresults.SourceRanking, bool) {
+) searchresults.SourceReport {
 	matches, err := c.matchesFor(ctx, search)
 	if err != nil {
 		c.observer.SearchFailed(ctx, err)
-		return nil, false
+		return searchresults.SourceReport{State: searchresults.SourceFailure}
 	}
-	return sourceRankingOf(matches), true
+	return searchresults.SourceReport{Results: sourceRankingOf(matches)}
 }
 
 func (c *CorpusText) matchesFor(

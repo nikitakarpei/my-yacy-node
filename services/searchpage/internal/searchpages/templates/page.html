@@ -30,7 +30,7 @@
 </div></header>
 <main>
 {{if .Searched}}
-  {{range .Failures}}<p class="failure" role="status">{{.}}</p>{{end}}
+  {{range .Notices}}<p class="notice" role="status">{{.}}</p>{{end}}
   {{if .Results}}
   <ol class="results">
     {{range .Results}}
@@ -47,7 +47,7 @@
     {{with .NextPage}}<a class="button" href="{{.}}" rel="next">Next</a>{{end}}
   </nav>
   {{end}}
-  {{else if not .Failures}}
+  {{else if not .Notices}}
   <p class="none">No results.</p>
   {{end}}
 {{end}}

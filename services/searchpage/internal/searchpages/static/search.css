@@ -106,7 +106,7 @@ main {
   gap: var(--webui-space-3);
   margin-top: var(--webui-space-2);
 }
-.failure {
+.notice {
   margin: 0 0 var(--webui-space-4);
   padding: var(--webui-space-2) var(--webui-space-3);
   font-size: var(--webui-text-sm);
