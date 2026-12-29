@@ -6,6 +6,10 @@ allow:
   deepScan: false
 
 components:
+  pluginprograms:
+    in: internal/pluginprograms/**
+  pluginprogramobserversapplog:
+    in: internal/pluginprogramobservers/applog/**
   searchqueries:
     in: internal/searchqueries/**
   searchresults:
@@ -34,6 +38,10 @@ components:
     in: cmd/searchpage/**
 
 vendors:
+  wazero:
+    in:
+      - github.com/tetratelabs/wazero
+      - github.com/tetratelabs/wazero/**
   webuistyle:
     in:
       - github.com/nikitakarpei/yacy-rwi-node/webuistyle
@@ -48,6 +56,9 @@ vendors:
       - github.com/nikitakarpei/yacy-rwi-node/serviceruntime/servergroup
 
 deps:
+  pluginprograms:
+    canUse:
+      - wazero
   resultsourcescorpustext:
     mayDependOn:
       - searchqueries
