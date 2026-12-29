@@ -18,6 +18,10 @@ components:
     in: internal/sourceplugins/corpustext/**
   sourcepluginsyacysearch:
     in: internal/sourceplugins/yacysearch/**
+  sourceendpoints:
+    in: internal/sourceendpoints/**
+  sourceendpointobserversapplog:
+    in: internal/sourceendpointobservers/applog/**
   shippedplugins:
     in: internal/shippedplugins/**
   searchpageplugins:
@@ -72,6 +76,9 @@ vendors:
       - github.com/nikitakarpei/yacy-rwi-node/serviceruntime/servergroup
 
 deps:
+  sourceendpoints:
+    mayDependOn:
+      - sourcecontract
   sourceprogram:
     mayDependOn:
       - plugincommands
