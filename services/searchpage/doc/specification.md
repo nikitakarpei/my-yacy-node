@@ -33,13 +33,13 @@ the results on one page that the server renders. A plugin knows how to search on
 * The service SHALL show the results of the chosen sources in one list. Without a shared
   address, the list SHALL alternate the sources by position, in the order that they are set.
 * Each page SHALL continue the list of the pages before it, so that a page SHALL NOT repeat
-  an address that an earlier page of the same search shows.
-* The list SHALL show an address that more than one source gives once, no lower than the higher of its
+  a URL that an earlier page of the same search shows.
+* The list SHALL show a URL that more than one source gives once, no lower than the higher of its
   places in the alternating list.
 * The service SHALL show a notice above the results for each chosen source that failed, gave only
   a part of its results, or is paused.
 * A source that asks for a pause SHALL NOT be asked again before the pause ends.
-* The service SHALL send the credentials of a source only to the address of that source, and
+* The service SHALL send the credentials of a source only to the URL of that source, and
   SHALL NOT give them to the plugin or to the log.
 * The service SHALL NOT start when a plugin is missing or rejects its configuration.
 * The service SHALL say that there are no results only when every chosen source answered and

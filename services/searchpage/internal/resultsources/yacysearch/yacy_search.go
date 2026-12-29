@@ -74,7 +74,7 @@ func (y *YaCySearch) ReportFor(
 	wireForm, err := y.searchPageFor(ctx, search)
 	if err != nil {
 		y.observer.SearchFailed(ctx, err)
-		return searchresults.SourceReport{State: searchresults.SourceFailure}
+		return searchresults.SourceReport{State: searchresults.SourceFailed}
 	}
 	return searchresults.SourceReport{Results: sourceRankingOf(wireForm)}
 }
@@ -124,7 +124,7 @@ func sourceRankingOf(wireForm searchPageWireForm) searchresults.SourceRanking {
 		for _, item := range channel.Items {
 			ranking = append(ranking, searchresults.Result{
 				Title:   item.Title,
-				Address: item.Link,
+				URL:     item.Link,
 				Snippet: item.Description,
 			})
 		}

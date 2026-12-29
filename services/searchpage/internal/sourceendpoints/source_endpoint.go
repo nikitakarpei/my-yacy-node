@@ -1,5 +1,5 @@
-// Package sourceendpoints sends the requests that a source plugin plans to the address of the
-// source. Every request and redirect stays at the scheme, host and port of that address. The
+// Package sourceendpoints sends the requests that a source plugin plans to the URL of the
+// source. Every request and redirect stays at the scheme, host and port of that URL. The
 // credentials are added after the plugin planned the request, so the plugin never holds them. A
 // request without an answer is reported to the observer and gives the plugin the reason.
 package sourceendpoints
@@ -43,25 +43,25 @@ func (c Credentials) Names() sourcecontract.CredentialNames {
 type SourceEndpoint struct {
 	observer    Observer
 	client      *http.Client
-	address     *url.URL
+	sourceURL   *url.URL
 	credentials Credentials
 }
 
 func New(
-	address *url.URL,
+	sourceURL *url.URL,
 	credentials Credentials,
 	dial Dial,
 	observer Observer,
 ) *SourceEndpoint {
 	return &SourceEndpoint{
 		observer:    observer,
-		address:     address,
+		sourceURL:   sourceURL,
 		credentials: credentials,
 		client: &http.Client{
 			Transport: &http.Transport{DialContext: dial},
 			CheckRedirect: func(redirect *http.Request, earlier []*http.Request) error {
 				if len(earlier) >= redirectLimit ||
-					redirect.URL.Scheme != address.Scheme || redirect.URL.Host != address.Host {
+					redirect.URL.Scheme != sourceURL.Scheme || redirect.URL.Host != sourceURL.Host {
 					return http.ErrUseLastResponse
 				}
 				return nil
@@ -84,7 +84,7 @@ func (e *SourceEndpoint) AnswerTo(
 	}
 	response, err := e.client.Do(request)
 	if err != nil {
-		return e.noAnswerFor(ctx, withoutAddress(err))
+		return e.noAnswerFor(ctx, withoutURL(err))
 	}
 	defer func() { _ = response.Body.Close() }()
 	body, err := io.ReadAll(allowance.limitedReaderOf(response.Body))
@@ -103,12 +103,12 @@ func (e *SourceEndpoint) requestFrom(
 	plannedRequest sourcecontract.Request,
 ) (*http.Request, error) {
 	request, err := http.NewRequestWithContext(
-		ctx, plannedRequest.Method, e.address.String(), strings.NewReader(plannedRequest.Body),
+		ctx, plannedRequest.Method, e.sourceURL.String(), strings.NewReader(plannedRequest.Body),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("build the request: %w", withoutAddress(err))
+		return nil, fmt.Errorf("build the request: %w", withoutURL(err))
 	}
-	request.URL.Path = strings.TrimSuffix(e.address.Path, "/") + plannedRequest.Path
+	request.URL.Path = strings.TrimSuffix(e.sourceURL.Path, "/") + plannedRequest.Path
 	request.URL.RawPath = ""
 	request.URL.RawQuery = e.queryFrom(plannedRequest).Encode()
 	request.Header = e.headersFrom(plannedRequest)
@@ -116,7 +116,7 @@ func (e *SourceEndpoint) requestFrom(
 }
 
 func (e *SourceEndpoint) queryFrom(plannedRequest sourcecontract.Request) url.Values {
-	query := e.address.Query()
+	query := e.sourceURL.Query()
 	maps.Copy(query, plannedRequest.Query)
 	for name, value := range e.credentials.Query {
 		query.Set(name, value)
@@ -167,10 +167,10 @@ func noAnswerReasonOf(err error) string {
 	}
 }
 
-func withoutAddress(err error) error {
-	var addressError *url.Error
-	if errors.As(err, &addressError) {
-		return addressError.Err
+func withoutURL(err error) error {
+	var urlError *url.Error
+	if errors.As(err, &urlError) {
+		return urlError.Err
 	}
 	return err
 }
