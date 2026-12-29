@@ -18,12 +18,13 @@ A source plugin describes requests and reads answers. searchpage sends the reque
 
 `check` gets `{address, settings, credential_names: {headers, query}}`.
 
-`step` gets `{address, settings, search: {words, language}, depth, answers, last}`, and gives one of:
+`step` gets `{address, settings, search: {words, language}, depth, answers, is_last_step}`, and
+gives one of:
 
 - `{requests: [{method, path, query, headers, body}]}`. searchpage sends them at the same time, adds
   one list of answers to `answers`, and runs `step` again.
-- `{ranking: [{title, address, snippet, published}], incomplete}`, best result first. `incomplete` is
-  optional, and says why results are missing.
+- `{ranking: [{title, address, snippet, publication_date}], missing_results_reason}`, best result
+  first. `missing_results_reason` is optional. A source that gives it is incomplete.
 - `{failure, retry_after}`. `retry_after` is optional, and is a number of seconds.
 
 ### Requests
@@ -39,16 +40,16 @@ A source plugin describes requests and reads answers. searchpage sends the reque
 ### Answers
 
 - An answer is `{status, headers, body}`, with a list of values for each header and `body` in
-  base64, or `{unanswered}` with `timeout`, `unreachable`, `too large` or `limit`.
+  base64, or `{no_answer_reason}` with `timeout`, `connection_failure`, `size_limit` or `request_limit`.
 - A plugin can rely on 10 steps, 20 requests and 8 MiB of answers for each search.
-- At a limit or at the deadline of the source, searchpage runs `step` once more with `last: true`.
-  It tells the plugin to give the results that it has. Requests are then a failed run.
+- At a limit or at the deadline of the source, searchpage runs `step` once more with
+  `is_last_step: true`. It tells the plugin to give the results that it has. Requests are then a failed run.
 
 ### Results
 
 - `words` is a list of strings. `language` is two lowercase letters or empty.
-- `title` and `snippet` are plain text, and searchpage cuts long ones. `published` is
-  the optional date of the page in RFC 3339, for an ordering by date.
+- `title` and `snippet` are plain text, and searchpage cuts long ones. `publication_date`
+  is the optional date of the page in RFC 3339, for an ordering by date.
 - searchpage drops a result without an absolute HTTP or HTTPS address, keeps the best position of
   an address that comes twice, and uses at most `depth` results.
 - `retry_after` pauses the source for all searches, until that time or a restart. A paused source

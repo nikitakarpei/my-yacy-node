@@ -18,12 +18,12 @@ that have the same address in canonical form.
 
 `check` gets `{settings, sources}`, with the shortcuts of the sources.
 
-`order` gets `{settings, search, found: [{address, from: [{source, position, title, snippet, published}]}]}`
-and gives `{order: [index]}`.
+`order` gets `{settings, search, results}` and gives `{order: [index]}`. A result is
+`{address, placements: [{source, position, title, snippet, publication_date}]}`.
 
-- `found` holds each address once, with what each source said about it. `source` is the shortcut of
+- `results` holds each address once, with a placement for each source that gave it. `source` is the shortcut of
   the source, and `position` starts at 1.
-- `order` names each index of `found` exactly once.
+- `order` names each index of `results` exactly once.
 - When the run fails, searchpage alternates the sources by position, and the page says that the
   ordering failed.
 
@@ -33,7 +33,7 @@ Its settings can give each source a weight.
 ## Consequences
 
 - An ordering plugin cannot hide, add or repeat a result.
-- An order by date works only for sources that give `published`.
+- An order by date works only for sources that give `publication_date`.
 - Relevance signals that sources share later are new optional fields of a result.
 - Each result shows the title and the first snippet of the first source that found it, whatever the
   order says.
