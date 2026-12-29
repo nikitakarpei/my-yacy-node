@@ -164,8 +164,8 @@ func TestASearchWhoseSourcesAllFailedShowsOnlyTheNotices(t *testing.T) {
 }
 
 func TestASourceThatFillsThePageLinksTheNextPageAndALaterPageThePreviousOne(t *testing.T) {
-	fullRanking := make(searchresults.SourceRanking, 0, searchresults.DepthOf(3))
-	for position := range searchresults.DepthOf(3) {
+	fullRanking := make(searchresults.SourceRanking, 0, searchresults.SourceRankingDepth)
+	for position := range searchresults.SourceRankingDepth {
 		fullRanking = append(fullRanking, searchresults.Result{
 			Address: fmt.Sprintf("https://example.org/%d", position),
 		})

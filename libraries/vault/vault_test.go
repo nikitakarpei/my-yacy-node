@@ -2,6 +2,8 @@ package vault_test
 
 import (
 	"context"
+	"runtime"
+	"sync/atomic"
 	"testing"
 
 	"github.com/nikitakarpei/yacy-rwi-node/vault"
@@ -55,5 +57,47 @@ func TestClosedVaultRejectsOperations(t *testing.T) {
 	}
 	if err := v.Close(); err != nil {
 		t.Fatalf("second Close: %v", err)
+	}
+}
+
+type closeRecordingEngine struct {
+	*doubleEngine
+	closed atomic.Bool
+}
+
+func (e *closeRecordingEngine) Close() error {
+	e.closed.Store(true)
+
+	return e.doubleEngine.Close()
+}
+
+func TestCloseWaitsForTheRunningReadAndRefusesNewOnes(t *testing.T) {
+	ctx := context.Background()
+	engine := &closeRecordingEngine{doubleEngine: newDoubleEngine()}
+	v, err := vault.New(engine, nil, nil, newFakeClock(testEpoch))
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	closeOutcome := make(chan error, 1)
+
+	if err := v.View(ctx, func(*vault.Txn) error {
+		go func() { closeOutcome <- v.Close() }()
+		for v.View(ctx, func(*vault.Txn) error { return nil }) == nil {
+			runtime.Gosched()
+		}
+		if engine.closed.Load() {
+			t.Error("engine closed during a read, want it open until the read ends")
+		}
+
+		return nil
+	}); err != nil {
+		t.Fatalf("View: %v", err)
+	}
+
+	if err := <-closeOutcome; err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+	if !engine.closed.Load() {
+		t.Error("engine still open after Close, want it closed")
 	}
 }

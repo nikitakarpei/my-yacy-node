@@ -41,8 +41,8 @@ SearXNG.
 * The service SHALL say that there are no results only when every chosen source answered and
   none gave a result.
 * The service SHALL show the query words in a snippet in bold.
-* The service SHALL link the next page while the list or a chosen source has results past
-  the page, up to the last page, and the previous page after the first page.
+* The service SHALL link the next page while the list has results past the page, up to the
+  last page, and the previous page after the first page.
 * When the operator sets `visitcrawl`, a result that a person opens SHALL go through
   `visitcrawl` to the result page, and a person SHALL need to reach only the search page.
 * When the operator does not set `visitcrawl`, a result SHALL link straight to its page.

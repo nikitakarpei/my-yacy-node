@@ -45,9 +45,10 @@ func (t *Txn) pendingWorkFor[W pendingWork](owner any, newWork func() W) W {
 }
 
 func (v *Vault) Update(ctx context.Context, fn func(*Txn) error) error {
-	if v == nil || v.engine == nil {
+	if v == nil || !v.operations.begin() {
 		return errVaultClosed
 	}
+	defer v.operations.end()
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("context: %w", err)
 	}
@@ -129,9 +130,10 @@ func (t *Txn) finishPendingWork() error {
 }
 
 func (v *Vault) View(ctx context.Context, fn func(*Txn) error) error {
-	if v == nil || v.engine == nil {
+	if v == nil || !v.operations.begin() {
 		return errVaultClosed
 	}
+	defer v.operations.end()
 
 	v.transactionObserver.ObserveReadBegan()
 	defer v.transactionObserver.ObserveReadEnded()

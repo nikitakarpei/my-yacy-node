@@ -60,7 +60,7 @@ func TestTheRankingHoldsTheMatchesOfTheSearch(t *testing.T) {
 		t.Errorf("ranking = %+v, want %+v", ranking, want)
 	}
 	for name, value := range map[string]string{
-		"query": "example", "language": "de", "offset": "", "limit": "30",
+		"query": "example", "language": "de", "offset": "", "limit": "50",
 	} {
 		if asked.Get(name) != value {
 			t.Errorf("%s = %q, want %q", name, asked.Get(name), value)
