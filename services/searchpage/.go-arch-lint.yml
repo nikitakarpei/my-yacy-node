@@ -26,6 +26,10 @@ components:
     in: internal/orderingplugins/reciprocalrank/**
   pluginacceptance:
     in: internal/pluginacceptance/**
+  pluginorderings:
+    in: internal/pluginorderings/**
+  pluginorderingobserversapplog:
+    in: internal/pluginorderingobservers/applog/**
   pluginsources:
     in: internal/pluginsources/**
   pluginsourceobserversapplog:
@@ -68,6 +72,9 @@ components:
     in: cmd/searchpage/**
 
 vendors:
+  canonicalurl:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/canonicalurl
   wazero:
     in:
       - github.com/tetratelabs/wazero
@@ -86,6 +93,15 @@ vendors:
       - github.com/nikitakarpei/yacy-rwi-node/serviceruntime/servergroup
 
 deps:
+  searchresults:
+    canUse:
+      - canonicalurl
+  pluginorderings:
+    mayDependOn:
+      - orderingcontract
+      - pluginacceptance
+      - searchqueries
+      - searchresults
   installedplugins:
     mayDependOn:
       - pluginprograms

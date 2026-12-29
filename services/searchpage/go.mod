@@ -2,6 +2,8 @@ module github.com/nikitakarpei/yacy-rwi-node/searchpage
 
 go 1.27
 
+replace github.com/nikitakarpei/yacy-rwi-node/canonicalurl => ../../libraries/canonicalurl
+
 replace github.com/nikitakarpei/yacy-rwi-node/serviceruntime => ../../libraries/serviceruntime
 
 replace github.com/nikitakarpei/yacy-rwi-node/searchdocument => ../corpustext/contract
@@ -11,6 +13,7 @@ replace github.com/nikitakarpei/yacy-rwi-node/wallclock => ../../libraries/wallc
 replace github.com/nikitakarpei/yacy-rwi-node/webuistyle => ../../libraries/webuistyle
 
 require (
+	github.com/nikitakarpei/yacy-rwi-node/canonicalurl v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/searchdocument v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/serviceruntime v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/wallclock v0.0.0
