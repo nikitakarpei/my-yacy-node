@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourcecontract"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract"
 )
 
 const (
