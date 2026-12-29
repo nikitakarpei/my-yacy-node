@@ -1,5 +1,5 @@
-// Package orderingprogram turns an ordering plugin that is written in Go into the commands of the
-// ordering contract.
+// Package orderingprogram runs an ordering plugin that is written in Go as a program that answers the
+// commands of the ordering contract.
 package orderingprogram
 
 import (
@@ -10,7 +10,11 @@ import (
 
 type OrderingPlugin interface {
 	ConfigurationFailureOf(configuration orderingcontract.Configuration) string
-	OrderOf(searchResults orderingcontract.SearchResults) []int
+	OrderOf(mergedResults orderingcontract.MergedResults) []int
+}
+
+func Run(plugin OrderingPlugin) {
+	plugincommands.RunProcess(CommandsOf(plugin))
 }
 
 func CommandsOf(plugin OrderingPlugin) map[string]plugincommands.Command {
@@ -31,8 +35,8 @@ func CommandsOf(plugin OrderingPlugin) map[string]plugincommands.Command {
 			},
 		),
 		orderingcontract.OrderResultsCommand: plugincommands.CommandFrom(
-			func(searchResults orderingcontract.SearchResults) orderingcontract.ResultOrder {
-				return orderingcontract.ResultOrder{Order: plugin.OrderOf(searchResults)}
+			func(mergedResults orderingcontract.MergedResults) orderingcontract.ResultOrder {
+				return orderingcontract.ResultOrder{Order: plugin.OrderOf(mergedResults)}
 			},
 		),
 	}

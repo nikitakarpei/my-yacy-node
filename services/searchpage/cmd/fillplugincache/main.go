@@ -1,6 +1,6 @@
-// Command compileplugins fills a plugin cache directory with the compiled plugins of a plugin
+// Command fillplugincache fills a plugin cache directory with the compiled plugins of a plugin
 // directory, so that the next start with this cache does not compile them:
-// compileplugins <plugin directory> <cache directory>.
+// fillplugincache <plugin directory> <cache directory>.
 package main
 
 import (
@@ -17,13 +17,13 @@ import (
 )
 
 func main() {
-	if err := compile(context.Background(), os.DirFS(os.Args[1]), os.Args[2]); err != nil {
+	if err := fillCache(context.Background(), os.DirFS(os.Args[1]), os.Args[2]); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func compile(ctx context.Context, directory fs.FS, cacheDirectory string) error {
+func fillCache(ctx context.Context, directory fs.FS, cacheDirectory string) error {
 	runtime, err := pluginprograms.New(
 		ctx,
 		pluginprograms.RunLimits{MemoryMebibytes: 64},

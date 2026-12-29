@@ -17,31 +17,31 @@ type PluginProgramLog struct{}
 
 func (PluginProgramLog) RunFailed(
 	ctx context.Context,
-	program string,
+	plugin string,
 	command string,
 	err error,
 ) {
 	slog.WarnContext(ctx, msgRunFailed,
-		slog.String("plugin", program), slog.String("command", command), slog.Any("error", err))
+		slog.String("plugin", plugin), slog.String("command", command), slog.Any("error", err))
 }
 
 func (PluginProgramLog) DiagnosticsWritten(
 	ctx context.Context,
-	program string,
+	plugin string,
 	command string,
 	diagnostics string,
 ) {
 	slog.DebugContext(ctx, msgDiagnosticsWritten,
-		slog.String("plugin", program), slog.String("command", command),
+		slog.String("plugin", plugin), slog.String("command", command),
 		slog.String("diagnostics", diagnostics))
 }
 
 func (PluginProgramLog) UnknownFieldGiven(
 	ctx context.Context,
-	program string,
+	plugin string,
 	command string,
 	err error,
 ) {
 	slog.WarnContext(ctx, msgUnknownFieldGiven,
-		slog.String("plugin", program), slog.String("command", command), slog.Any("error", err))
+		slog.String("plugin", plugin), slog.String("command", command), slog.Any("error", err))
 }

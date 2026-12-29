@@ -25,11 +25,11 @@ func limitAnswerWith(code string) sourcecontract.Answer {
 	}
 }
 
-func progressWith(depth int, answers ...sourcecontract.Answer) sourcecontract.SearchProgress {
+func progressWith(resultLimit int, answers ...sourcecontract.Answer) sourcecontract.SearchProgress {
 	progress := sourcecontract.SearchProgress{
-		Search:   sourcecontract.Search{Words: []string{"free", "software"}, Language: "ja"},
-		Settings: []byte(`{"country":"DE","safe_search":"off"}`),
-		Depth:    depth,
+		Search:      sourcecontract.Search{Words: []string{"free", "software"}, Language: "ja"},
+		Settings:    []byte(`{"country":"DE","safe_search":"off"}`),
+		ResultLimit: resultLimit,
 	}
 	for _, answer := range answers {
 		progress.Answers = append(progress.Answers, []sourcecontract.Answer{answer})
@@ -37,8 +37,8 @@ func progressWith(depth int, answers ...sourcecontract.Answer) sourcecontract.Se
 	return progress
 }
 
-func TestRequestsForAsksForTheFirstPage(t *testing.T) {
-	requests := plugin.RequestsFor(progressWith(15))
+func TestNextRequestsForAsksForTheFirstPage(t *testing.T) {
+	requests := plugin.NextRequestsFor(progressWith(15))
 
 	want := []sourcecontract.Request{{
 		Method:  "GET",
@@ -55,7 +55,7 @@ func TestRequestsForAsksForTheFirstPage(t *testing.T) {
 	}
 }
 
-func TestRequestsForAsksForAFurtherPageOnlyWhenItNeedsOne(t *testing.T) {
+func TestNextRequestsForAsksForAFurtherPageOnlyWhenItNeedsOne(t *testing.T) {
 	more := pageOf("true", "")
 	tenPages := make([]sourcecontract.Answer, 10)
 	for index := range tenPages {
@@ -65,15 +65,15 @@ func TestRequestsForAsksForAFurtherPageOnlyWhenItNeedsOne(t *testing.T) {
 		progress sourcecontract.SearchProgress
 		offset   string
 	}{
-		"depth not reached": {progressWith(50, more, more), "2"},
-		"depth reached":     {progressWith(40, more, more), ""},
+		"limit not reached": {progressWith(50, more, more), "2"},
+		"limit reached":     {progressWith(40, more, more), ""},
 		"no more results":   {progressWith(50, pageOf("false", "")), ""},
 		"failed page":       {progressWith(50, limitAnswerWith("RATE_LIMITED")), ""},
 		"last page":         {progressWith(1000, tenPages...), ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var offset string
-			if requests := plugin.RequestsFor(step.progress); len(requests) == 1 {
+			if requests := plugin.NextRequestsFor(step.progress); len(requests) == 1 {
 				offset = requests[0].Query["offset"][0]
 			}
 			if offset != step.offset {
@@ -92,10 +92,10 @@ func TestFindingsFromJoinsThePagesAsPlainText(t *testing.T) {
 
 	want := sourcecontract.Findings{Results: []sourcecontract.Result{
 		{
-			Title: "Q&A", Address: "https://a.example/", Snippet: "it's",
+			Title: "Q&A", URL: "https://a.example/", Snippet: "it's",
 			PublicationDate: "2026-05-05T10:00:00Z",
 		},
-		{Title: "B", Address: "https://b.example/", Snippet: "second"},
+		{Title: "B", URL: "https://b.example/", Snippet: "second"},
 	}}
 	if !reflect.DeepEqual(findings, want) {
 		t.Errorf("findings = %+v, want %+v", findings, want)
@@ -104,9 +104,9 @@ func TestFindingsFromJoinsThePagesAsPlainText(t *testing.T) {
 
 func TestFindingsFromSaysWhatFailedAndWhenToTryAgain(t *testing.T) {
 	for name, failure := range map[string]struct {
-		answer     sourcecontract.Answer
-		text       string
-		retryAfter int
+		answer       sourcecontract.Answer
+		text         string
+		pauseSeconds int
 	}{
 		"rate limit": {limitAnswerWith("RATE_LIMITED"), "status 429 RATE_LIMITED", 1},
 		"quota":      {limitAnswerWith("QUOTA_LIMITED"), "status 429 QUOTA_LIMITED", 1419704},
@@ -119,7 +119,7 @@ func TestFindingsFromSaysWhatFailedAndWhenToTryAgain(t *testing.T) {
 			findings := plugin.FindingsFrom(progressWith(50,
 				pageOf("true", `{"url":"https://a.example/"}`), failure.answer))
 			if !strings.HasPrefix(findings.Failure, failure.text) ||
-				findings.RetryAfter != failure.retryAfter || len(findings.Results) != 1 {
+				findings.PauseSeconds != failure.pauseSeconds || len(findings.Results) != 1 {
 				t.Errorf("findings = %+v, want the first page and %q", findings, failure.text)
 			}
 		})

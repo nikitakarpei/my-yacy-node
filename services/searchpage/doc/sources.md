@@ -7,8 +7,8 @@
 | `shortcut` | none | Lowercase letters and digits. `!ct` limits a search to the source `ct`. |
 | `name` | none | What the page calls the source, such as `your crawled pages`. |
 | `plugin` | none | Name of the plugin. `brave` is the file `brave.wasm` in the plugin directory. `yacypeer` also has plugins of its own. |
-| `address` | none | HTTP URL of the source. |
-| `depth` | `50` | Largest number of results that the page uses from the source. |
+| `url` | none | HTTP URL of the source. |
+| `result_limit` | `50` | Largest number of results that the page uses from the source. |
 | `deadline` | `12s` | Longest time that a search waits for the source. |
 | `settings` | none | Settings of the plugin. See its documentation below. |
 | `credentials` | none | `headers` and `query` values that go with each request, such as a key. |
@@ -19,8 +19,8 @@ For example:
 
 ```sh
 SEARCHPAGE_SOURCES='[
-  {"shortcut":"ct","name":"your crawled pages","plugin":"corpustext","address":"http://corpustext:8096"},
-  {"shortcut":"ya","name":"the YaCy network","plugin":"yacysearch","address":"http://yacydhtsearch:8080"}
+  {"shortcut":"ct","name":"your crawled pages","plugin":"corpustext","url":"http://corpustext:8096"},
+  {"shortcut":"ya","name":"the YaCy network","plugin":"yacysearch","url":"http://yacydhtsearch:8080"}
 ]'
 ```
 

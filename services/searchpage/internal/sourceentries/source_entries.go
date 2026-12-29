@@ -20,8 +20,8 @@ import (
 )
 
 const (
-	defaultDepth    = 50
-	defaultDeadline = "12s"
+	defaultResultLimit = 50
+	defaultDeadline    = "12s"
 )
 
 var (
@@ -30,8 +30,8 @@ var (
 	errShortcut         = errors.New("shortcut must be lowercase letters and digits")
 	errNoName           = errors.New("name is empty")
 	errNoPlugin         = errors.New("plugin is empty")
-	errAddress          = errors.New("address must be an HTTP URL without user information")
-	errDepth            = errors.New("depth must be at least 1")
+	errURL              = errors.New("url must be an HTTP URL without user information")
+	errResultLimit      = errors.New("result_limit must be at least 1")
 	errDeadline         = errors.New("deadline must be a positive duration such as 12s")
 	errEmptyCredential  = errors.New("credential is empty")
 )
@@ -39,13 +39,13 @@ var (
 var shortcutPattern = regexp.MustCompile(`^[a-z0-9]+$`)
 
 type SourceEntry struct {
-	Address     *url.URL
+	URL         *url.URL
 	Credentials sourceendpoints.Credentials
 	Shortcut    string
 	Name        string
 	Plugin      string
 	Settings    json.RawMessage
-	Depth       int
+	ResultLimit int
 	Deadline    time.Duration
 	Explicit    bool
 	Disabled    bool
@@ -56,10 +56,10 @@ type entryWireForm struct {
 	Shortcut    string                      `json:"shortcut"`
 	Name        string                      `json:"name"`
 	Plugin      string                      `json:"plugin"`
-	Address     string                      `json:"address"`
+	URL         string                      `json:"url"`
 	Deadline    string                      `json:"deadline"`
 	Settings    json.RawMessage             `json:"settings"`
-	Depth       int                         `json:"depth"`
+	ResultLimit int                         `json:"result_limit"`
 	Explicit    bool                        `json:"explicit"`
 	Disabled    bool                        `json:"disabled"`
 }
@@ -73,7 +73,7 @@ func EntriesFrom(builtInList string, operatorList string) ([]SourceEntry, error)
 	if err != nil {
 		return nil, err
 	}
-	forms := mergedFrom(builtInForms, operatorForms)
+	forms := mergedFormsFrom(builtInForms, operatorForms)
 	entries := make([]SourceEntry, 0, len(forms))
 	for _, form := range forms {
 		entry, err := entryFrom(form)
@@ -108,7 +108,7 @@ func wireFormsFrom(list string, builtInForms []entryWireForm) ([]entryWireForm, 
 }
 
 func wireFormFrom(document []byte, builtInForms []entryWireForm) (entryWireForm, error) {
-	form := entryWireForm{Depth: defaultDepth, Deadline: defaultDeadline}
+	form := entryWireForm{ResultLimit: defaultResultLimit, Deadline: defaultDeadline}
 	if err := decodeStrictly(document, &form); err != nil {
 		return entryWireForm{}, err
 	}
@@ -136,7 +136,7 @@ func (f entryWireForm) sharesShortcutWith(other entryWireForm) bool {
 	return f.Shortcut == other.Shortcut
 }
 
-func mergedFrom(builtInForms []entryWireForm, operatorForms []entryWireForm) []entryWireForm {
+func mergedFormsFrom(builtInForms []entryWireForm, operatorForms []entryWireForm) []entryWireForm {
 	forms := slices.Clone(builtInForms)
 	for _, form := range operatorForms {
 		if index := slices.IndexFunc(forms, form.sharesShortcutWith); index >= 0 {
@@ -149,7 +149,7 @@ func mergedFrom(builtInForms []entryWireForm, operatorForms []entryWireForm) []e
 }
 
 func entryFrom(form entryWireForm) (SourceEntry, error) {
-	address, addressErr := url.Parse(form.Address)
+	sourceURL, urlErr := url.Parse(form.URL)
 	deadline, deadlineErr := time.ParseDuration(form.Deadline)
 	switch {
 	case !shortcutPattern.MatchString(form.Shortcut):
@@ -158,10 +158,10 @@ func entryFrom(form entryWireForm) (SourceEntry, error) {
 		return SourceEntry{}, errNoName
 	case form.Plugin == "":
 		return SourceEntry{}, errNoPlugin
-	case addressErr != nil || !isHTTPAddress(address):
-		return SourceEntry{}, errAddress
-	case form.Depth < 1:
-		return SourceEntry{}, errDepth
+	case urlErr != nil || !isHTTPURL(sourceURL):
+		return SourceEntry{}, errURL
+	case form.ResultLimit < 1:
+		return SourceEntry{}, errResultLimit
 	case deadlineErr != nil || deadline <= 0:
 		return SourceEntry{}, errDeadline
 	case hasEmptyValue(form.Credentials.Headers) || hasEmptyValue(form.Credentials.Query):
@@ -171,8 +171,8 @@ func entryFrom(form entryWireForm) (SourceEntry, error) {
 		Shortcut:    form.Shortcut,
 		Name:        form.Name,
 		Plugin:      form.Plugin,
-		Address:     address,
-		Depth:       form.Depth,
+		URL:         sourceURL,
+		ResultLimit: form.ResultLimit,
 		Deadline:    deadline,
 		Settings:    form.Settings,
 		Credentials: form.Credentials,
@@ -181,9 +181,9 @@ func entryFrom(form entryWireForm) (SourceEntry, error) {
 	}, nil
 }
 
-func isHTTPAddress(address *url.URL) bool {
-	return (address.Scheme == "http" || address.Scheme == "https") &&
-		address.Host != "" && address.User == nil
+func isHTTPURL(sourceURL *url.URL) bool {
+	return (sourceURL.Scheme == "http" || sourceURL.Scheme == "https") &&
+		sourceURL.Host != "" && sourceURL.User == nil
 }
 
 func hasEmptyValue(credentials map[string]string) bool {

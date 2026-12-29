@@ -17,19 +17,19 @@ func (p scriptedProgram) Run(_ context.Context, command string, _ any, output an
 
 var contract = pluginacceptance.Contract{Kind: "source", Versions: []int{1, 2}}
 
-func TestAcceptTakesEachKnownVersionOfTheContract(t *testing.T) {
+func TestRefusalOfIsNoneForEachKnownVersionOfTheContract(t *testing.T) {
 	for _, version := range []string{"1", "2"} {
 		program := scriptedProgram{
 			"describe":            `{"kind":"source","contract_version":` + version + `}`,
 			"check_configuration": `{}`,
 		}
-		if err := pluginacceptance.Accept(t.Context(), program, contract, nil); err != nil {
-			t.Errorf("Accept version %s = %v, want it taken", version, err)
+		if err := pluginacceptance.RefusalOf(t.Context(), program, contract, nil); err != nil {
+			t.Errorf("RefusalOf version %s = %v, want none", version, err)
 		}
 	}
 }
 
-func TestAcceptRefusesAPluginThatSearchpageCannotUse(t *testing.T) {
+func TestRefusalOfSaysWhyAPluginCannotBeUsed(t *testing.T) {
 	known := `{"kind":"source","contract_version":1}`
 	for name, refusal := range map[string]struct {
 		program scriptedProgram
@@ -45,9 +45,9 @@ func TestAcceptRefusesAPluginThatSearchpageCannotUse(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			err := pluginacceptance.Accept(t.Context(), refusal.program, contract, nil)
+			err := pluginacceptance.RefusalOf(t.Context(), refusal.program, contract, nil)
 			if err == nil || !strings.Contains(err.Error(), refusal.text) {
-				t.Errorf("Accept = %v, want a refusal with %q", err, refusal.text)
+				t.Errorf("RefusalOf = %v, want a refusal with %q", err, refusal.text)
 			}
 		})
 	}

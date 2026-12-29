@@ -17,9 +17,9 @@ func (reversingPlugin) ConfigurationFailureOf(
 	return "refused " + strings.Join(configuration.Sources, " and ")
 }
 
-func (reversingPlugin) OrderOf(searchResults orderingcontract.SearchResults) []int {
+func (reversingPlugin) OrderOf(mergedResults orderingcontract.MergedResults) []int {
 	var order []int
-	for index := len(searchResults.Results) - 1; index >= 0; index-- {
+	for index := len(mergedResults.Results) - 1; index >= 0; index-- {
 		order = append(order, index)
 	}
 	return order
@@ -34,7 +34,7 @@ func TestCommandsOfAnswerTheOrderingContract(t *testing.T) {
 			`{"sources":["ct","ya"]}`, `{"failure":"refused ct and ya"}`,
 		},
 		"order_results": {
-			`{"results":[{"address":"http://a"},{"address":"http://b"}]}`, `{"order":[1,0]}`,
+			`{"results":[{"url":"http://a"},{"url":"http://b"}]}`, `{"order":[1,0]}`,
 		},
 	} {
 		t.Run(command, func(t *testing.T) {

@@ -9,8 +9,8 @@ import (
 )
 
 const bothSources = `[{"shortcut":"ct","name":"your crawled pages","plugin":"corpustext",` +
-	`"address":"http://corpustext:8096"},{"shortcut":"ya","name":"the YaCy network",` +
-	`"plugin":"yacysearch","address":"http://yacydhtsearch:8080"}]`
+	`"url":"http://corpustext:8096"},{"shortcut":"ya","name":"the YaCy network",` +
+	`"plugin":"yacysearch","url":"http://yacydhtsearch:8080"}]`
 
 func everySetting() map[string]string {
 	return map[string]string{

@@ -9,7 +9,7 @@ type SourceResults struct {
 
 type MergedResult struct {
 	Title      string
-	Address    string
+	URL        string
 	Snippet    string
 	Placements []Placement
 }
@@ -22,12 +22,12 @@ type Placement struct {
 
 func MergedResultsFrom(resultsOfSources []SourceResults) []MergedResult {
 	var mergedResults []MergedResult
-	indexesByAddress := map[string]int{}
+	indexesByURL := map[string]int{}
 	for _, placement := range alternatingPlacementsIn(resultsOfSources) {
-		address := comparableAddressOf(placement.Result)
-		index, merged := indexesByAddress[address]
+		comparableURL := comparableURLOf(placement.Result)
+		index, merged := indexesByURL[comparableURL]
 		if !merged {
-			indexesByAddress[address] = len(mergedResults)
+			indexesByURL[comparableURL] = len(mergedResults)
 			mergedResults = append(mergedResults, mergedResultFrom(placement))
 			continue
 		}
@@ -54,10 +54,10 @@ func alternatingPlacementsIn(resultsOfSources []SourceResults) []Placement {
 	return placements
 }
 
-func comparableAddressOf(result Result) string {
-	canonicalURL, err := canonicalurl.CanonicalURLOf(result.Address)
+func comparableURLOf(result Result) string {
+	canonicalURL, err := canonicalurl.CanonicalURLOf(result.URL)
 	if err != nil {
-		return result.Address
+		return result.URL
 	}
 	return canonicalURL.String()
 }
@@ -65,7 +65,7 @@ func comparableAddressOf(result Result) string {
 func mergedResultFrom(placement Placement) MergedResult {
 	return MergedResult{
 		Title:      placement.Result.Title,
-		Address:    placement.Result.Address,
+		URL:        placement.Result.URL,
 		Snippet:    placement.Result.Snippet,
 		Placements: []Placement{placement},
 	}

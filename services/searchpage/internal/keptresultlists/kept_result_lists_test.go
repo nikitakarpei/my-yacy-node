@@ -1,4 +1,4 @@
-package heldresultlists_test
+package keptresultlists_test
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/heldresultlists"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/keptresultlists"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchresults"
 	"github.com/nikitakarpei/yacy-rwi-node/wallclock"
@@ -45,19 +45,19 @@ func (l *countingLists) ListFor(
 	}
 	return searchresults.ResultList{
 		Results: []searchresults.MergedResult{
-			{Address: fmt.Sprintf("http://list/%d", len(l.earlierReports))},
+			{URL: fmt.Sprintf("http://list/%d", len(l.earlierReports))},
 		},
 		SourceReports: map[string]searchresults.SourceReport{"ct": report},
 	}
 }
 
-func heldListsOver(lists *countingLists) *heldresultlists.HeldResultLists {
-	return heldresultlists.New(lists, lifetime, listLimit, wallclock.Clock{})
+func heldListsOver(lists *countingLists) *keptresultlists.KeptResultLists {
+	return keptresultlists.New(lists, lifetime, listLimit, wallclock.Clock{})
 }
 
 func searchOf(query string, pageNumber string) searchqueries.Search {
 	return searchqueries.SearchFrom(
-		query, pageNumber, []searchqueries.OfferedSource{{Source: "ct"}, {Source: "ya"}},
+		query, pageNumber, []searchqueries.OfferedSource{{Shortcut: "ct"}, {Shortcut: "ya"}},
 	)
 }
 
@@ -91,7 +91,7 @@ func TestEveryPageOfASearchComesFromOneListUntilItExpires(t *testing.T) {
 
 func TestSearchesThatDifferShareNoList(t *testing.T) {
 	lists := &countingLists{}
-	heldLists := heldresultlists.New(lists, lifetime, 10, wallclock.Clock{})
+	heldLists := keptresultlists.New(lists, lifetime, 10, wallclock.Clock{})
 	queries := []string{"yacy", "yacy :de", "!ct yacy", "yacy peer", "ct yacy"}
 
 	for _, query := range queries {
@@ -127,7 +127,7 @@ func TestEqualSearchesAtTheSameMomentShareAListThatOutlivesItsStarter(t *testing
 
 func TestOnlyTheFirstPageAsksAgainForWhatFailed(t *testing.T) {
 	lists := &countingLists{states: []searchresults.SourceState{
-		searchresults.SourceFailure, searchresults.PartOfResults,
+		searchresults.SourceFailed, searchresults.SourceIncomplete,
 	}}
 	heldLists := heldListsOver(lists)
 
@@ -139,7 +139,7 @@ func TestOnlyTheFirstPageAsksAgainForWhatFailed(t *testing.T) {
 	heldLists.ListFor(t.Context(), searchOf("yacy", "1"))
 	lists.assertMade(t, 2)
 
-	if earlier := lists.earlierReports[1]["ct"]; earlier.State != searchresults.SourceFailure {
+	if earlier := lists.earlierReports[1]["ct"]; earlier.State != searchresults.SourceFailed {
 		t.Errorf("earlier report = %+v, want the failure", earlier)
 	}
 }
