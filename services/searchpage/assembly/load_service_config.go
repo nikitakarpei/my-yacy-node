@@ -14,15 +14,16 @@ import (
 )
 
 const (
-	EnvListenAddr        = "SEARCHPAGE_LISTEN_ADDR"
-	EnvSources           = "SEARCHPAGE_SOURCES"
-	EnvBuiltInSources    = "SEARCHPAGE_BUILT_IN_SOURCES"
-	EnvPluginDirectory   = "SEARCHPAGE_PLUGIN_DIRECTORY"
-	EnvVisitCrawlURL     = "SEARCHPAGE_VISITCRAWL_URL"
-	EnvVisitLinkSecret   = "VISITCRAWL_LINK_SECRET"
-	EnvVisitLinkLifetime = "SEARCHPAGE_VISIT_LINK_LIFETIME"
-	EnvTabBar            = "SEARCHPAGE_TAB_BAR"
-	EnvOpsAddr           = "SEARCHPAGE_OPS_ADDR"
+	EnvListenAddr           = "SEARCHPAGE_LISTEN_ADDR"
+	EnvSources              = "SEARCHPAGE_SOURCES"
+	EnvBuiltInSources       = "SEARCHPAGE_BUILT_IN_SOURCES"
+	EnvPluginDirectory      = "SEARCHPAGE_PLUGIN_DIRECTORY"
+	EnvPluginCacheDirectory = "SEARCHPAGE_PLUGIN_CACHE_DIRECTORY"
+	EnvVisitCrawlURL        = "SEARCHPAGE_VISITCRAWL_URL"
+	EnvVisitLinkSecret      = "VISITCRAWL_LINK_SECRET"
+	EnvVisitLinkLifetime    = "SEARCHPAGE_VISIT_LINK_LIFETIME"
+	EnvTabBar               = "SEARCHPAGE_TAB_BAR"
+	EnvOpsAddr              = "SEARCHPAGE_OPS_ADDR"
 )
 
 const (
@@ -51,12 +52,13 @@ func LoadServiceConfig(getenv func(string) string) (ServiceConfig, error) {
 	}
 
 	return ServiceConfig{
-		Sources:         sources,
-		VisitCrawl:      visitCrawl,
-		TabBar:          tabBar,
-		ListenAddr:      envconfig.String(getenv, EnvListenAddr, DefaultListenAddr),
-		OpsAddr:         envconfig.String(getenv, EnvOpsAddr, DefaultOpsAddr),
-		PluginDirectory: envconfig.String(getenv, EnvPluginDirectory, ""),
+		Sources:              sources,
+		VisitCrawl:           visitCrawl,
+		TabBar:               tabBar,
+		ListenAddr:           envconfig.String(getenv, EnvListenAddr, DefaultListenAddr),
+		OpsAddr:              envconfig.String(getenv, EnvOpsAddr, DefaultOpsAddr),
+		PluginDirectory:      envconfig.String(getenv, EnvPluginDirectory, ""),
+		PluginCacheDirectory: envconfig.String(getenv, EnvPluginCacheDirectory, ""),
 	}, nil
 }
 
