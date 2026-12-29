@@ -16,6 +16,7 @@ require (
 	github.com/nikitakarpei/yacy-rwi-node/wallclock v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/webuistyle v0.0.0
 	github.com/prometheus/client_golang v1.23.2
+	github.com/tetratelabs/wazero v1.12.0
 )
 
 require (
