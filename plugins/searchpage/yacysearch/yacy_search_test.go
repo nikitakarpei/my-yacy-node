@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourcecontract"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceplugins/yacysearch"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpageplugins/yacysearch"
 )
 
 var plugin = yacysearch.YaCySearch{}

@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/plugincontract"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/plugincontract"
 )
 
 var (

@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/plugincommands"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceplugins/yacysearch"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceprogram"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/plugincommands"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourceprogram"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpageplugins/yacysearch"
 )
 
 func main() {
