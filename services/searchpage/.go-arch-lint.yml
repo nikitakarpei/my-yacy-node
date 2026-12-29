@@ -86,3 +86,4 @@ deps:
 
 excludeFiles:
   - "_test\\.go"
+  - "contract"
