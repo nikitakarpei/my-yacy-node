@@ -48,7 +48,7 @@ func TestAnswerToSendsThePlannedRequestWithTheCredentials(t *testing.T) {
 			"Accept-Encoding": {"br"},
 		},
 		Body: "payload",
-	}, sourceendpoints.SearchAllowanceOf(1, 100))
+	}, sourceendpoints.SearchAllowanceFrom(1, 100))
 
 	if answer.Status != http.StatusAccepted || string(answer.Body) != "found" ||
 		!reflect.DeepEqual(answer.Headers["X-Page"], []string{"1"}) {
@@ -83,7 +83,7 @@ func TestAnswerToFollowsARedirectOnlyWithinTheSource(t *testing.T) {
 		}
 	})
 	endpoint := endpointAt(t, sourceURL, &recordingObserver{})
-	allowance := sourceendpoints.SearchAllowanceOf(3, 1000)
+	allowance := sourceendpoints.SearchAllowanceFrom(3, 1000)
 
 	within := endpoint.AnswerTo(t.Context(), getRequestOf("/within"), allowance)
 	away := endpoint.AnswerTo(t.Context(), getRequestOf("/away"), allowance)
@@ -119,17 +119,17 @@ func TestAnswerToSaysWhyThereIsNoAnswer(t *testing.T) {
 		request   sourcecontract.Request
 	}{
 		"timeout": {
-			expired, sourceendpoints.SearchAllowanceOf(1, 1000), sourceURL, getRequestOf("/silent"),
+			expired, sourceendpoints.SearchAllowanceFrom(1, 1000), sourceURL, getRequestOf("/silent"),
 		},
 		"connection_failure": {
-			t.Context(), sourceendpoints.SearchAllowanceOf(1, 1000), closedServer.URL,
+			t.Context(), sourceendpoints.SearchAllowanceFrom(1, 1000), closedServer.URL,
 			getRequestOf("/"),
 		},
 		"size_limit": {
-			t.Context(), sourceendpoints.SearchAllowanceOf(1, 99), sourceURL, getRequestOf("/"),
+			t.Context(), sourceendpoints.SearchAllowanceFrom(1, 99), sourceURL, getRequestOf("/"),
 		},
 		"request_limit": {
-			t.Context(), sourceendpoints.SearchAllowanceOf(0, 1000), sourceURL, getRequestOf("/"),
+			t.Context(), sourceendpoints.SearchAllowanceFrom(0, 1000), sourceURL, getRequestOf("/"),
 		},
 	} {
 		t.Run(want, func(t *testing.T) {
@@ -155,7 +155,7 @@ func TestAnswerToRefusesARequestThatIsNotHTTP(t *testing.T) {
 	answer := endpointAt(t, "http://source.example", observer).AnswerTo(
 		t.Context(),
 		sourcecontract.Request{Method: "NO METHOD"},
-		sourceendpoints.SearchAllowanceOf(1, 1),
+		sourceendpoints.SearchAllowanceFrom(1, 1),
 	)
 	if answer.NoAnswerReason != sourcecontract.ConnectionFailureReason ||
 		len(observer.reasons) != 1 {

@@ -24,8 +24,8 @@ func searchProgress(
 	return progress
 }
 
-func TestRequestsForAsksOnceForAllResults(t *testing.T) {
-	requests := plugin.RequestsFor(searchProgress("de"))
+func TestNextRequestsForAsksOnceForAllResults(t *testing.T) {
+	requests := plugin.NextRequestsFor(searchProgress("de"))
 
 	want := []sourcecontract.Request{{
 		Method: "GET",
@@ -37,15 +37,15 @@ func TestRequestsForAsksOnceForAllResults(t *testing.T) {
 	if !reflect.DeepEqual(requests, want) {
 		t.Errorf("requests = %+v, want %+v", requests, want)
 	}
-	if later := plugin.RequestsFor(
+	if later := plugin.NextRequestsFor(
 		searchProgress("de", sourcecontract.Answer{Status: 200}),
 	); len(later) != 0 {
 		t.Errorf("requests after the answer = %+v, want none", later)
 	}
 }
 
-func TestRequestsForASearchInAllLanguagesNameNoLanguage(t *testing.T) {
-	if _, named := plugin.RequestsFor(searchProgress(""))[0].Query["lr"]; named {
+func TestNextRequestsForASearchInAllLanguagesNameNoLanguage(t *testing.T) {
+	if _, named := plugin.NextRequestsFor(searchProgress(""))[0].Query["lr"]; named {
 		t.Error("a search in all languages names a language")
 	}
 }

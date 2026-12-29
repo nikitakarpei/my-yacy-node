@@ -1,7 +1,7 @@
-// Package heldresultlists keeps the result list of a search for a while, so that every page comes
+// Package keptresultlists keeps the result list of a search for a while, so that every page comes
 // from the same list and only the first look at a search asks its sources. Equal searches at the
 // same moment share one list. The first page asks again for what failed before; later pages do not.
-package heldresultlists
+package keptresultlists
 
 import (
 	"context"
@@ -27,82 +27,82 @@ type Clock interface {
 	Now() time.Time
 }
 
-type HeldResultLists struct {
+type KeptResultLists struct {
 	resultLists ResultLists
 	clock       Clock
-	lists       map[string]*heldList
+	lists       map[string]*keptList
 	lifetime    time.Duration
-	limit       int
+	listLimit   int
 	mutex       sync.Mutex
 }
 
-type heldList struct {
-	expiry time.Time
-	made   chan struct{}
-	list   searchresults.ResultList
+type keptList struct {
+	expiry   time.Time
+	listMade chan struct{}
+	list     searchresults.ResultList
 }
 
 func New(
 	resultLists ResultLists,
 	lifetime time.Duration,
-	limit int,
+	listLimit int,
 	clock Clock,
-) *HeldResultLists {
-	return &HeldResultLists{
+) *KeptResultLists {
+	return &KeptResultLists{
 		resultLists: resultLists,
 		clock:       clock,
-		lists:       map[string]*heldList{},
+		lists:       map[string]*keptList{},
 		lifetime:    lifetime,
-		limit:       limit,
+		listLimit:   listLimit,
 	}
 }
 
-func (h *HeldResultLists) ListFor(
+func (l *KeptResultLists) ListFor(
 	ctx context.Context,
 	search searchqueries.Search,
 ) searchresults.ResultList {
-	held := h.heldListFor(ctx, search)
+	kept := l.startedListFor(ctx, search)
 	select {
-	case <-held.made:
-		return held.list
+	case <-kept.listMade:
+		return kept.list
 	case <-ctx.Done():
 		return searchresults.ResultList{}
 	}
 }
 
-func (h *HeldResultLists) heldListFor(
+func (l *KeptResultLists) startedListFor(
 	ctx context.Context,
 	search searchqueries.Search,
-) *heldList {
-	h.mutex.Lock()
-	defer h.mutex.Unlock()
-	h.dropExpiredLists()
+) *keptList {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	l.dropExpiredLists()
 	key := keyOf(search)
-	held, isHeld := h.lists[key]
-	if isHeld && (!search.IsFirstPage() || !held.hasFailure()) {
-		return held
+	kept, isKept := l.lists[key]
+	if isKept && (!search.IsFirstPage() || !kept.hasFailure()) {
+		return kept
 	}
-	newList := &heldList{made: make(chan struct{}), expiry: h.clock.Now().Add(h.lifetime)}
+	newList := &keptList{listMade: make(chan struct{}), expiry: l.clock.Now().Add(l.lifetime)}
 	var earlierReports map[string]searchresults.SourceReport
-	if isHeld {
-		newList.expiry = held.expiry
-		earlierReports = held.list.SourceReports
-	} else if len(h.lists) >= h.limit {
-		h.dropOldestList()
+	if isKept {
+		newList.expiry = kept.expiry
+		earlierReports = kept.list.SourceReports
+	} else if len(l.lists) >= l.listLimit {
+		l.dropOldestList()
 	}
-	h.lists[key] = newList
+	l.lists[key] = newList
 	go func() {
-		defer close(newList.made)
-		newList.list = h.resultLists.ListFor(context.WithoutCancel(ctx), search, earlierReports)
+		defer close(newList.listMade)
+		newList.list = l.resultLists.ListFor(context.WithoutCancel(ctx), search, earlierReports)
 	}()
 	return newList
 }
 
-func (h *HeldResultLists) dropExpiredLists() {
-	now := h.clock.Now()
-	for key, held := range h.lists {
-		if !now.Before(held.expiry) {
-			delete(h.lists, key)
+func (l *KeptResultLists) dropExpiredLists() {
+	now := l.clock.Now()
+	for key, kept := range l.lists {
+		if !now.Before(kept.expiry) {
+			delete(l.lists, key)
 		}
 	}
 }
@@ -115,22 +115,22 @@ func keyOf(search searchqueries.Search) string {
 	return strings.Join(append(append(parts, ""), search.Words...), keySeparator)
 }
 
-func (l *heldList) hasFailure() bool {
+func (l *keptList) hasFailure() bool {
 	select {
-	case <-l.made:
+	case <-l.listMade:
 		return l.list.HasFailure()
 	default:
 		return false
 	}
 }
 
-func (h *HeldResultLists) dropOldestList() {
+func (l *KeptResultLists) dropOldestList() {
 	var oldestKey string
 	var oldestExpiry time.Time
-	for key, held := range h.lists {
-		if oldestExpiry.IsZero() || held.expiry.Before(oldestExpiry) {
-			oldestKey, oldestExpiry = key, held.expiry
+	for key, kept := range l.lists {
+		if oldestExpiry.IsZero() || kept.expiry.Before(oldestExpiry) {
+			oldestKey, oldestExpiry = key, kept.expiry
 		}
 	}
-	delete(h.lists, oldestKey)
+	delete(l.lists, oldestKey)
 }

@@ -20,9 +20,9 @@ import (
 const memoryPagesPerMebibyte = 16
 
 type Observer interface {
-	RunFailed(ctx context.Context, program string, command string, err error)
-	DiagnosticsWritten(ctx context.Context, program string, command string, diagnostics string)
-	UnknownFieldGiven(ctx context.Context, program string, command string, err error)
+	RunFailed(ctx context.Context, plugin string, command string, err error)
+	DiagnosticsWritten(ctx context.Context, plugin string, command string, diagnostics string)
+	UnknownFieldGiven(ctx context.Context, plugin string, command string, err error)
 }
 
 type RunLimits struct {

@@ -50,7 +50,7 @@ func (o *ResultOrdering) OrderedResultsFor(
 		return mergedResults, true
 	}
 	var resultOrder orderingcontract.ResultOrder
-	if !o.program.Run(ctx, orderingcontract.OrderResultsCommand, orderingcontract.SearchResults{
+	if !o.program.Run(ctx, orderingcontract.OrderResultsCommand, orderingcontract.MergedResults{
 		Settings: o.settings,
 		Search:   orderingcontract.Search{Words: search.Words, Language: search.Language},
 		Results:  contractResultsFrom(mergedResults),

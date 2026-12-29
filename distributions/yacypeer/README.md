@@ -32,7 +32,7 @@ Go to `http://127.0.0.1:9090` in your browser. The tabs at the top take you to t
 Install Go. Then, from the repository root, run:
 
 ```sh
-plugins/searchpage/build distributions/yacypeer/internal/bundledplugins/modules
+plugins/searchpage/build distributions/yacypeer/internal/bundledplugins/files
 cd distributions/yacypeer
 go build ./cmd/yacypeer
 ./yacypeer

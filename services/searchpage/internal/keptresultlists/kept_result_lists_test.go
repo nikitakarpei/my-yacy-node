@@ -1,4 +1,4 @@
-package heldresultlists_test
+package keptresultlists_test
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/heldresultlists"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/keptresultlists"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchresults"
 	"github.com/nikitakarpei/yacy-rwi-node/wallclock"
@@ -51,8 +51,8 @@ func (l *countingLists) ListFor(
 	}
 }
 
-func heldListsOver(lists *countingLists) *heldresultlists.HeldResultLists {
-	return heldresultlists.New(lists, lifetime, listLimit, wallclock.Clock{})
+func heldListsOver(lists *countingLists) *keptresultlists.KeptResultLists {
+	return keptresultlists.New(lists, lifetime, listLimit, wallclock.Clock{})
 }
 
 func searchOf(query string, pageNumber string) searchqueries.Search {
@@ -91,7 +91,7 @@ func TestEveryPageOfASearchComesFromOneListUntilItExpires(t *testing.T) {
 
 func TestSearchesThatDifferShareNoList(t *testing.T) {
 	lists := &countingLists{}
-	heldLists := heldresultlists.New(lists, lifetime, 10, wallclock.Clock{})
+	heldLists := keptresultlists.New(lists, lifetime, 10, wallclock.Clock{})
 	queries := []string{"yacy", "yacy :de", "!ct yacy", "yacy peer", "ct yacy"}
 
 	for _, query := range queries {

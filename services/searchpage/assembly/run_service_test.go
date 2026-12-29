@@ -134,7 +134,7 @@ func TestRunServiceStopsOverAPluginThatItCannotUse(t *testing.T) {
 }
 
 const (
-	pluginDirectory      = "../../../plugins/searchpage/.modules"
+	pluginDirectory      = "../../../plugins/searchpage/.plugins"
 	pluginCacheDirectory = "../../../plugins/searchpage/.plugin-cache"
 )
 

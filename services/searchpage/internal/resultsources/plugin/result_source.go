@@ -38,7 +38,7 @@ type SourceEndpoint interface {
 type Observer interface {
 	SourceFailed(ctx context.Context, failure string)
 	SourceGaveOnlyPart(ctx context.Context, failure string)
-	ResultsDropped(ctx context.Context, count int)
+	ResultsDropped(ctx context.Context, amount int)
 }
 
 type Configuration struct {
@@ -96,7 +96,7 @@ func (s *ResultSource) progressAfterStepsOf(
 ) (sourcecontract.SearchProgress, bool) {
 	ctx, cancel := context.WithTimeout(ctx, s.configuration.Deadline)
 	defer cancel()
-	allowance := sourceendpoints.SearchAllowanceOf(requestLimit, answerByteLimit)
+	allowance := sourceendpoints.SearchAllowanceFrom(requestLimit, answerByteLimit)
 	progress := sourcecontract.SearchProgress{
 		URL:         s.configuration.URL,
 		Settings:    s.configuration.Settings,

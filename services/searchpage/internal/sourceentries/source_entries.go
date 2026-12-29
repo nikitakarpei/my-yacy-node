@@ -73,7 +73,7 @@ func EntriesFrom(builtInList string, operatorList string) ([]SourceEntry, error)
 	if err != nil {
 		return nil, err
 	}
-	forms := mergedFrom(builtInForms, operatorForms)
+	forms := mergedFormsFrom(builtInForms, operatorForms)
 	entries := make([]SourceEntry, 0, len(forms))
 	for _, form := range forms {
 		entry, err := entryFrom(form)
@@ -136,7 +136,7 @@ func (f entryWireForm) sharesShortcutWith(other entryWireForm) bool {
 	return f.Shortcut == other.Shortcut
 }
 
-func mergedFrom(builtInForms []entryWireForm, operatorForms []entryWireForm) []entryWireForm {
+func mergedFormsFrom(builtInForms []entryWireForm, operatorForms []entryWireForm) []entryWireForm {
 	forms := slices.Clone(builtInForms)
 	for _, form := range operatorForms {
 		if index := slices.IndexFunc(forms, form.sharesShortcutWith); index >= 0 {

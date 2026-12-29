@@ -31,7 +31,9 @@ func (p pagedPlugin) ConfigurationFailureOf(sourcecontract.Configuration) string
 	return p.rejection
 }
 
-func (p pagedPlugin) RequestsFor(progress sourcecontract.SearchProgress) []sourcecontract.Request {
+func (p pagedPlugin) NextRequestsFor(
+	progress sourcecontract.SearchProgress,
+) []sourcecontract.Request {
 	if len(progress.Answers) == len(p.pagesOfStep) {
 		return nil
 	}
@@ -108,8 +110,8 @@ func (o *recordingObserver) SourceGaveOnlyPart(_ context.Context, failure string
 	o.reports = append(o.reports, "part: "+failure)
 }
 
-func (o *recordingObserver) ResultsDropped(_ context.Context, count int) {
-	o.reports = append(o.reports, fmt.Sprintf("dropped: %d", count))
+func (o *recordingObserver) ResultsDropped(_ context.Context, amount int) {
+	o.reports = append(o.reports, fmt.Sprintf("dropped: %d", amount))
 }
 
 type sourceSetup struct {

@@ -1,4 +1,4 @@
-# 4. Cut search pages from one held result list
+# 4. Cut search pages from one kept result list
 
 Date: 2026-12-29
 
@@ -13,10 +13,10 @@ answers on the next, pages repeat and lose results.
 
 ## Decision
 
-searchpage holds one ordered result list in memory for each search, and cuts every page from it.
+searchpage keeps one ordered result list in memory for each search, and cuts every page from it.
 A search is the query words, the language and the chosen sources.
 
-- The operator sets how long a list is held. The number of lists has a limit.
+- The operator sets how long a list is kept. The number of lists has a limit.
 - Equal searches at the same moment share one list.
 - Opening the first page again asks only the failed sources again. Later pages ask none.
 

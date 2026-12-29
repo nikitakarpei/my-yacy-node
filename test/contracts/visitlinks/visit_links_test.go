@@ -73,7 +73,7 @@ func runSearchPage(t *testing.T, visitCrawlAddress string) string {
 	settings := map[string]string{
 		searchpage.EnvSources: `[{"shortcut":"ct","name":"your crawled pages",` +
 			`"plugin":"corpustext","url":"` + corpusText.URL + `"}]`,
-		searchpage.EnvPluginDirectory:      "../../../plugins/searchpage/.modules",
+		searchpage.EnvPluginDirectory:      "../../../plugins/searchpage/.plugins",
 		searchpage.EnvPluginCacheDirectory: "../../../plugins/searchpage/.plugin-cache",
 		searchpage.EnvVisitCrawlURL:        "http://" + visitCrawlAddress,
 		searchpage.EnvVisitLinkSecret:      linkSecret,

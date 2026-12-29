@@ -15,7 +15,7 @@ func (echoingPlugin) ConfigurationFailureOf(configuration sourcecontract.Configu
 	return "refused " + configuration.URL
 }
 
-func (echoingPlugin) RequestsFor(
+func (echoingPlugin) NextRequestsFor(
 	progress sourcecontract.SearchProgress,
 ) []sourcecontract.Request {
 	return []sourcecontract.Request{{Method: "GET", Path: "/" + progress.Search.Text()}}

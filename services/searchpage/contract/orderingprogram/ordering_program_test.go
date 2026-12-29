@@ -17,9 +17,9 @@ func (reversingPlugin) ConfigurationFailureOf(
 	return "refused " + strings.Join(configuration.Sources, " and ")
 }
 
-func (reversingPlugin) OrderOf(searchResults orderingcontract.SearchResults) []int {
+func (reversingPlugin) OrderOf(mergedResults orderingcontract.MergedResults) []int {
 	var order []int
-	for index := len(searchResults.Results) - 1; index >= 0; index-- {
+	for index := len(mergedResults.Results) - 1; index >= 0; index-- {
 		order = append(order, index)
 	}
 	return order

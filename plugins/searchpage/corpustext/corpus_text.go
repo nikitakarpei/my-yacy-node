@@ -19,7 +19,7 @@ func (CorpusText) ConfigurationFailureOf(configuration sourcecontract.Configurat
 	return ""
 }
 
-func (CorpusText) RequestsFor(progress sourcecontract.SearchProgress) []sourcecontract.Request {
+func (CorpusText) NextRequestsFor(progress sourcecontract.SearchProgress) []sourcecontract.Request {
 	if len(progress.Answers) > 0 {
 		return nil
 	}

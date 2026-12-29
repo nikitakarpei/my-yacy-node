@@ -21,8 +21,8 @@ func searchProgress(answers ...sourcecontract.Answer) sourcecontract.SearchProgr
 	return progress
 }
 
-func TestRequestsForAsksOnceForAllResults(t *testing.T) {
-	requests := plugin.RequestsFor(searchProgress())
+func TestNextRequestsForAsksOnceForAllResults(t *testing.T) {
+	requests := plugin.NextRequestsFor(searchProgress())
 
 	want := []sourcecontract.Request{{
 		Method: "GET",
@@ -34,7 +34,7 @@ func TestRequestsForAsksOnceForAllResults(t *testing.T) {
 	if !reflect.DeepEqual(requests, want) {
 		t.Errorf("requests = %+v, want %+v", requests, want)
 	}
-	if later := plugin.RequestsFor(
+	if later := plugin.NextRequestsFor(
 		searchProgress(sourcecontract.Answer{Status: 200}),
 	); len(later) != 0 {
 		t.Errorf("requests after the answer = %+v, want none", later)

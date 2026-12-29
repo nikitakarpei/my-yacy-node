@@ -37,8 +37,8 @@ func progressWith(resultLimit int, answers ...sourcecontract.Answer) sourcecontr
 	return progress
 }
 
-func TestRequestsForAsksForTheFirstPage(t *testing.T) {
-	requests := plugin.RequestsFor(progressWith(15))
+func TestNextRequestsForAsksForTheFirstPage(t *testing.T) {
+	requests := plugin.NextRequestsFor(progressWith(15))
 
 	want := []sourcecontract.Request{{
 		Method:  "GET",
@@ -55,7 +55,7 @@ func TestRequestsForAsksForTheFirstPage(t *testing.T) {
 	}
 }
 
-func TestRequestsForAsksForAFurtherPageOnlyWhenItNeedsOne(t *testing.T) {
+func TestNextRequestsForAsksForAFurtherPageOnlyWhenItNeedsOne(t *testing.T) {
 	more := pageOf("true", "")
 	tenPages := make([]sourcecontract.Answer, 10)
 	for index := range tenPages {
@@ -73,7 +73,7 @@ func TestRequestsForAsksForAFurtherPageOnlyWhenItNeedsOne(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			var offset string
-			if requests := plugin.RequestsFor(step.progress); len(requests) == 1 {
+			if requests := plugin.NextRequestsFor(step.progress); len(requests) == 1 {
 				offset = requests[0].Query["offset"][0]
 			}
 			if offset != step.offset {

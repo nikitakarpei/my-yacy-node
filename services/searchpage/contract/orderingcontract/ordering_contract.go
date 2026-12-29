@@ -16,7 +16,7 @@ type Configuration struct {
 	Sources  []string        `json:"sources"`
 }
 
-type SearchResults struct {
+type MergedResults struct {
 	Settings json.RawMessage `json:"settings,omitempty"`
 	Search   Search          `json:"search"`
 	Results  []Result        `json:"results"`

@@ -31,7 +31,7 @@ func (l ResultSourceLog) SourceGaveOnlyPart(ctx context.Context, failure string)
 		slog.String("source", l.source), slog.String("failure", failure))
 }
 
-func (l ResultSourceLog) ResultsDropped(ctx context.Context, count int) {
+func (l ResultSourceLog) ResultsDropped(ctx context.Context, amount int) {
 	slog.WarnContext(ctx, msgResultsDropped,
-		slog.String("source", l.source), slog.Int("count", count))
+		slog.String("source", l.source), slog.Int("amount", amount))
 }
