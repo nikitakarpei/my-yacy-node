@@ -69,7 +69,7 @@ func RunService(
 		Duration:        pluginRunLimit,
 		MemoryMebibytes: pluginMemoryMebibytes,
 		OutputBytes:     pluginOutputBytes,
-	}, pluginprogramobserversapplog.PluginProgramLog{})
+	}, cfg.PluginCacheDirectory, pluginprogramobserversapplog.PluginProgramLog{})
 	if err != nil {
 		return errors.Join(err, listeners.Close())
 	}
