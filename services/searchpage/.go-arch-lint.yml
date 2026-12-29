@@ -8,6 +8,10 @@ allow:
 components:
   pluginacceptance:
     in: internal/pluginacceptance/**
+  resultorderingsplugin:
+    in: internal/resultorderings/plugin/**
+  resultorderingobserversapplog:
+    in: internal/resultorderingobservers/applog/**
   resultsourcesplugin:
     in: internal/resultsources/plugin/**
   resultsourceobserversapplog:
@@ -50,6 +54,9 @@ components:
     in: cmd/fillplugincache/**
 
 vendors:
+  canonicalurl:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/canonicalurl
   wazero:
     in:
       - github.com/tetratelabs/wazero
@@ -68,8 +75,20 @@ vendors:
   sourcecontract:
     in:
       - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract
+  orderingcontract:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/orderingcontract
 
 deps:
+  searchresults:
+    canUse:
+      - canonicalurl
+  resultorderingsplugin:
+    mayDependOn:
+      - searchqueries
+      - searchresults
+    canUse:
+      - orderingcontract
   installedplugins:
     mayDependOn:
       - pluginprograms
