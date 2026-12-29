@@ -1,6 +1,6 @@
-// Package yacysearch asks a YaCy search server for the ranking of a search down to the depth of its page, over YaCy's
-// public yacysearch.json contract. A search that fails or gets an answer it cannot read is
-// reported to the observer and gives no ranking.
+// Package yacysearch asks a YaCy search server for the ranking of a search down to the end of
+// its last page, over YaCy's public yacysearch.json contract. A search that fails or gets an
+// answer it cannot read is reported to the observer and gives no ranking.
 package yacysearch
 
 import (
@@ -110,7 +110,7 @@ func (y *YaCySearch) searchPageFor(
 func searchFormOf(search searchqueries.Search) url.Values {
 	form := url.Values{
 		fieldQuery:          {search.Text()},
-		fieldMaximumRecords: {strconv.Itoa(searchresults.DepthOf(search.PageNumber))},
+		fieldMaximumRecords: {strconv.Itoa(searchresults.SourceRankingDepth)},
 	}
 	if search.Language != "" {
 		form.Set(fieldLanguage, languagePrefix+search.Language)

@@ -2,11 +2,16 @@ package searchpageassembly_test
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -106,6 +111,32 @@ func runService(
 	return "http://" + listeners.Page.Addr().String()
 }
 
+func TestAResultThatBothSourcesRankLowShowsOnTheFirstPageAndNoResultRepeats(t *testing.T) {
+	const sharedAddress = "https://shared.example/"
+	corpusText := corpusTextRanking(t, addressesWith(sharedAddress, 8, "crawled"))
+	yacySearch := yacySearchRanking(t, addressesWith(sharedAddress, 15, "network"))
+	pageURL := runService(t, searchpage.ServiceConfig{
+		CorpusTextURL:          urlOf(t, corpusText.URL),
+		YaCySearchURL:          urlOf(t, yacySearch.URL),
+		YaCySearchCallDeadline: 5 * time.Second,
+	}, prometheus.NewRegistry())
+
+	firstPage := resultAddressesIn(bodyAt(t, pageURL+"/search?q=page"))
+	secondPage := resultAddressesIn(bodyAt(t, pageURL+"/search?q=page&page=2"))
+
+	if !slices.Contains(firstPage, sharedAddress) {
+		t.Errorf("first page = %v, want the result that both sources hold", firstPage)
+	}
+	if len(secondPage) == 0 {
+		t.Error("second page is empty, want the results past the first page")
+	}
+	for _, address := range secondPage {
+		if slices.Contains(firstPage, address) {
+			t.Errorf("address %s shows on both pages", address)
+		}
+	}
+}
+
 func TestListenersForListensOnThePageAddress(t *testing.T) {
 	listeners, err := searchpage.ListenersFor(
 		t.Context(), searchpage.ServiceConfig{ListenAddr: "127.0.0.1:0"},
@@ -146,6 +177,65 @@ func TestListenersCloseReleasesThePageAddress(t *testing.T) {
 		t.Fatalf("listen on the closed page address: %v", err)
 	}
 	_ = reopened.Close()
+}
+
+func addressesWith(sharedAddress string, sharedPosition int, source string) []string {
+	const amountOfAddresses = 60
+	addresses := make([]string, 0, amountOfAddresses)
+	for position := 1; position <= amountOfAddresses; position++ {
+		if position == sharedPosition {
+			addresses = append(addresses, sharedAddress)
+			continue
+		}
+		addresses = append(addresses, fmt.Sprintf("https://%s.example/%d", source, position))
+	}
+	return addresses
+}
+
+func corpusTextRanking(t *testing.T, addresses []string) *httptest.Server {
+	t.Helper()
+	return serverRanking(t, addresses, "limit", func(ranked []map[string]string) any {
+		return map[string]any{"matches": ranked}
+	})
+}
+
+func yacySearchRanking(t *testing.T, addresses []string) *httptest.Server {
+	t.Helper()
+	return serverRanking(t, addresses, "maximumRecords", func(ranked []map[string]string) any {
+		return map[string]any{"channels": []any{map[string]any{"items": ranked}}}
+	})
+}
+
+func serverRanking(
+	t *testing.T,
+	addresses []string,
+	limitParam string,
+	answerWith func(ranked []map[string]string) any,
+) *httptest.Server {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		limit, err := strconv.Atoi(r.URL.Query().Get(limitParam))
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		var ranked []map[string]string
+		for _, address := range addresses[:min(limit, len(addresses))] {
+			ranked = append(ranked, map[string]string{"url": address, "link": address})
+		}
+		_ = json.NewEncoder(w).Encode(answerWith(ranked))
+	}))
+	t.Cleanup(server.Close)
+	return server
+}
+
+func resultAddressesIn(page string) []string {
+	links := regexp.MustCompile(`<h2><a href="([^"]+)"`).FindAllStringSubmatch(page, -1)
+	addresses := make([]string, 0, len(links))
+	for _, link := range links {
+		addresses = append(addresses, link[1])
+	}
+	return addresses
 }
 
 func serverAnswering(t *testing.T, answer string) *httptest.Server {

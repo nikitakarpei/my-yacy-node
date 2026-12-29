@@ -1,6 +1,6 @@
-// Package corpustext asks corpustext for the ranking of a search down to the depth of its page, over the HTTP search of
-// its contract. A search that fails or gets an answer it cannot read is reported to the
-// observer and gives no ranking.
+// Package corpustext asks corpustext for the ranking of a search down to the end of its last
+// page, over the HTTP search of its contract. A search that fails or gets an answer it cannot
+// read is reported to the observer and gives no ranking.
 package corpustext
 
 import (
@@ -95,7 +95,7 @@ func searchFormOf(search searchqueries.Search) url.Values {
 	return url.Values{
 		searchdocument.SearchQueryParam: {search.Text()},
 		searchdocument.LanguageParam:    {search.Language},
-		searchdocument.LimitParam:       {strconv.Itoa(searchresults.DepthOf(search.PageNumber))},
+		searchdocument.LimitParam:       {strconv.Itoa(searchresults.SourceRankingDepth)},
 	}
 }
 

@@ -57,7 +57,7 @@ func TestThePageKeepsTheResultOfTheFirstSourceThatHoldsTheAddress(t *testing.T) 
 
 func TestALaterPageContinuesTheMergedListOfTheEarlierPages(t *testing.T) {
 	sourceRankings := []searchresults.SourceRanking{
-		rankingOf("crawled", searchresults.DepthOf(2)),
+		rankingOf("crawled", 2*searchresults.ResultsPerPage),
 		rankingOf("network", searchresults.ResultsPerPage/2),
 	}
 
@@ -78,15 +78,13 @@ func TestALaterPageContinuesTheMergedListOfTheEarlierPages(t *testing.T) {
 	}
 }
 
-func TestThePageHasANextPageWhenASourceReachesTheDepthOfThePage(t *testing.T) {
-	fullRanking := rankingOf("network", searchresults.DepthOf(1))
+func TestThePageHasNoNextPageWhenTheMergedListEndsOnIt(t *testing.T) {
+	page := searchresults.PageFrom([]searchresults.SourceRanking{
+		rankingOf("crawled", searchresults.ResultsPerPage),
+	}, 1)
 
-	if !searchresults.PageFrom([]searchresults.SourceRanking{resultsAt("one"), fullRanking}, 1).
-		HasNextPage {
-		t.Error("page has no next page, want one after a source that reaches the depth")
-	}
-	if searchresults.PageFrom([]searchresults.SourceRanking{resultsAt("one")}, 1).HasNextPage {
-		t.Error("page has a next page, want none after a source that ends before the depth")
+	if page.HasNextPage {
+		t.Error("page has a next page, want none after the last merged result")
 	}
 }
 
@@ -104,7 +102,7 @@ func TestThePageHasANextPageWhenTheMergedListGoesOnPastIt(t *testing.T) {
 func TestAPagePastTheLastPageIsEmpty(t *testing.T) {
 	const farPageNumber = 1000
 	page := searchresults.PageFrom([]searchresults.SourceRanking{
-		rankingOf("crawled", searchresults.DepthOf(farPageNumber)),
+		rankingOf("crawled", searchresults.SourceRankingDepth),
 	}, farPageNumber)
 
 	if len(page.Results) != 0 || page.HasNextPage {
@@ -112,18 +110,15 @@ func TestAPagePastTheLastPageIsEmpty(t *testing.T) {
 	}
 }
 
-func TestTheLastPageHasNoNextPage(t *testing.T) {
-	sourceRankings := []searchresults.SourceRanking{rankingOf("crawled", searchresults.DepthOf(1))}
-	pageNumber := 1
-	for searchresults.PageFrom(sourceRankings, pageNumber).HasNextPage {
-		pageNumber++
-		sourceRankings = []searchresults.SourceRanking{
-			rankingOf("crawled", searchresults.DepthOf(pageNumber)),
-		}
-	}
+func TestTheLastPageEndsAtTheDepthOfTheSourceRankings(t *testing.T) {
+	const lastPageNumber = searchresults.SourceRankingDepth / searchresults.ResultsPerPage
+	page := searchresults.PageFrom([]searchresults.SourceRanking{
+		rankingOf("crawled", searchresults.SourceRankingDepth),
+		rankingOf("network", searchresults.SourceRankingDepth),
+	}, lastPageNumber)
 
-	if searchresults.DepthOf(pageNumber+1) != searchresults.DepthOf(pageNumber) {
-		t.Errorf("page %d has no next page, want the depth to stop growing there", pageNumber)
+	if len(page.Results) != searchresults.ResultsPerPage || page.HasNextPage {
+		t.Errorf("page = %+v, want a full page with no next page", page)
 	}
 }
 
@@ -132,15 +127,6 @@ func TestThePageOfNoSourceRankingsIsEmpty(t *testing.T) {
 
 	if len(page.Results) != 0 || page.HasNextPage {
 		t.Errorf("page = %+v, want an empty page", page)
-	}
-}
-
-func TestTheDepthOfAPageReachesTheEndOfThePage(t *testing.T) {
-	if searchresults.DepthOf(1) != searchresults.ResultsPerPage {
-		t.Errorf("depth of page 1 = %d, want one page", searchresults.DepthOf(1))
-	}
-	if searchresults.DepthOf(3) != 3*searchresults.ResultsPerPage {
-		t.Errorf("depth of page 3 = %d, want three pages", searchresults.DepthOf(3))
 	}
 }
 

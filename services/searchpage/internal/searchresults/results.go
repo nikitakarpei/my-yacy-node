@@ -1,5 +1,5 @@
 // Package searchresults merges the rankings that the sources of one search give into the page
-// that a person sees. Each source ranks from its first result down to the depth of the page. A
+// that a person sees. Each source ranks from its first result down to the end of the last page. A
 // result scores by reciprocal rank fusion over the sources that hold its address, and the merged
 // list shows each address once, the highest score first. A page is one cut of that list.
 package searchresults
@@ -10,9 +10,10 @@ import (
 )
 
 const (
-	ResultsPerPage = 10
-	lastPageNumber = 5
-	rankConstant   = 60
+	ResultsPerPage     = 10
+	SourceRankingDepth = lastPageNumber * ResultsPerPage
+	lastPageNumber     = 5
+	rankConstant       = 60
 )
 
 type Result struct {
@@ -28,10 +29,6 @@ type Page struct {
 	HasNextPage bool
 }
 
-func DepthOf(pageNumber int) int {
-	return min(pageNumber, lastPageNumber) * ResultsPerPage
-}
-
 func PageFrom(sourceRankings []SourceRanking, pageNumber int) Page {
 	if pageNumber > lastPageNumber {
 		return Page{}
@@ -40,9 +37,8 @@ func PageFrom(sourceRankings []SourceRanking, pageNumber int) Page {
 	start := min((pageNumber-1)*ResultsPerPage, len(mergedResults))
 	end := min(start+ResultsPerPage, len(mergedResults))
 	return Page{
-		Results: mergedResults[start:end],
-		HasNextPage: pageNumber < lastPageNumber &&
-			(len(mergedResults) > end || anyReaches(sourceRankings, DepthOf(pageNumber))),
+		Results:     mergedResults[start:end],
+		HasNextPage: pageNumber < lastPageNumber && len(mergedResults) > end,
 	}
 }
 
@@ -67,10 +63,4 @@ func mergedFrom(sourceRankings []SourceRanking) []Result {
 		mergedResults = append(mergedResults, resultsByAddress[address])
 	}
 	return mergedResults
-}
-
-func anyReaches(sourceRankings []SourceRanking, depth int) bool {
-	return slices.ContainsFunc(sourceRankings, func(sourceRanking SourceRanking) bool {
-		return len(sourceRanking) >= depth
-	})
 }
