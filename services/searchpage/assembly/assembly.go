@@ -20,6 +20,7 @@ import (
 	resultlinksvisitcrawl "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultlinks/visitcrawl"
 	searchpageobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchpageobservers/applog"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchpages"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceentries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/visitrelay"
 	visitrelayobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/visitrelayobservers/applog"
@@ -31,13 +32,12 @@ import (
 )
 
 const (
-	readHeaderLimit       = 10 * time.Second
-	shutdownLimit         = 15 * time.Second
-	pluginRunLimit        = 5 * time.Second
-	pluginMemoryMebibytes = 64
-	pluginOutputBytes     = 4 << 20
-	msgServiceStarted     = "searchpage started"
-	msgServiceStopped     = "searchpage stopped"
+	readHeaderLimit   = 10 * time.Second
+	shutdownLimit     = 15 * time.Second
+	pluginRunLimit    = 5 * time.Second
+	pluginOutputBytes = 4 << 20
+	msgServiceStarted = "searchpage started"
+	msgServiceStopped = "searchpage stopped"
 )
 
 type Dial = func(ctx context.Context, network, address string) (net.Conn, error)
@@ -71,7 +71,7 @@ func RunService(
 ) error {
 	runtime, err := pluginprograms.New(ctx, pluginprograms.RunLimits{
 		Duration:        pluginRunLimit,
-		MemoryMebibytes: pluginMemoryMebibytes,
+		MemoryMebibytes: pluginprograms.DefaultMemoryMebibytes,
 		OutputBytes:     pluginOutputBytes,
 	}, cfg.PluginCacheDirectory, pluginprogramobserversapplog.PluginProgramLog{})
 	if err != nil {
@@ -131,11 +131,11 @@ func installedPluginsFor(
 	return installedplugins.In(runtime, os.DirFS(cfg.PluginDirectory), bundledPlugins)
 }
 
-func offeredSourcesIn(entries []sourceentries.SourceEntry) []searchpages.OfferedSource {
-	sources := make([]searchpages.OfferedSource, 0, len(entries))
+func offeredSourcesIn(entries []sourceentries.SourceEntry) []searchqueries.OfferedSource {
+	sources := make([]searchqueries.OfferedSource, 0, len(entries))
 	for _, entry := range entries {
 		if !entry.Disabled {
-			sources = append(sources, searchpages.OfferedSource{
+			sources = append(sources, searchqueries.OfferedSource{
 				Shortcut: entry.Shortcut, Name: entry.Name, Explicit: entry.Explicit,
 			})
 		}
@@ -143,7 +143,7 @@ func offeredSourcesIn(entries []sourceentries.SourceEntry) []searchpages.Offered
 	return sources
 }
 
-func shortcutsOf(offeredSources []searchpages.OfferedSource) []string {
+func shortcutsOf(offeredSources []searchqueries.OfferedSource) []string {
 	shortcuts := make([]string, 0, len(offeredSources))
 	for _, source := range offeredSources {
 		shortcuts = append(shortcuts, source.Shortcut)

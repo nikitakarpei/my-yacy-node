@@ -413,6 +413,6 @@ func runSearchpage(
 	registry *prometheus.Registry,
 ) error {
 	return searchpageassembly.RunService(
-		ctx, cfg, listeners, dial, bundledplugins.Modules(), registry,
+		ctx, cfg, listeners, dial, bundledplugins.Files(), registry,
 	)
 }

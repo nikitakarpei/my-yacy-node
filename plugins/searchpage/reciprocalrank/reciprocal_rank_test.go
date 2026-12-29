@@ -22,7 +22,7 @@ func resultAt(positionsBySource map[string]int) orderingcontract.Result {
 }
 
 func TestOrderOfPutsAResultOfTwoSourcesFirstAndKeepsTies(t *testing.T) {
-	order := plugin.OrderOf(orderingcontract.SearchResults{Results: []orderingcontract.Result{
+	order := plugin.OrderOf(orderingcontract.MergedResults{Results: []orderingcontract.Result{
 		resultAt(map[string]int{"ct": 2}),
 		resultAt(map[string]int{"ct": 1}),
 		resultAt(map[string]int{"ya": 1}),
@@ -35,7 +35,7 @@ func TestOrderOfPutsAResultOfTwoSourcesFirstAndKeepsTies(t *testing.T) {
 }
 
 func TestOrderOfRaisesTheResultsOfASourceWithALargerWeight(t *testing.T) {
-	order := plugin.OrderOf(orderingcontract.SearchResults{
+	order := plugin.OrderOf(orderingcontract.MergedResults{
 		Settings: []byte(`{"weights":{"ya":2}}`),
 		Results: []orderingcontract.Result{
 			resultAt(map[string]int{"ct": 1}), resultAt(map[string]int{"ya": 30}),

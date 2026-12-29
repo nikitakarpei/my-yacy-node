@@ -16,7 +16,7 @@ type SearchAllowance struct {
 	bytes    atomic.Int64
 }
 
-func SearchAllowanceOf(requests int64, bytes int64) *SearchAllowance {
+func SearchAllowanceFrom(requests int64, bytes int64) *SearchAllowance {
 	allowance := &SearchAllowance{}
 	allowance.requests.Store(requests)
 	allowance.bytes.Store(bytes)
