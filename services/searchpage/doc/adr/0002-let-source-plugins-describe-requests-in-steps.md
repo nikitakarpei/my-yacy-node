@@ -18,14 +18,18 @@ A source plugin describes requests and reads answers. searchpage sends the reque
 
 `check` gets `{address, settings, credential_names: {headers, query}}`.
 
-`step` gets `{address, settings, search: {words, language}, depth, answers, is_last_step}`, and
-gives one of:
+Two more commands take a search through the source. Both get
+`{address, settings, search: {words, language}, depth, answers}`. `answers` holds one list for each
+step so far, and is empty at first.
 
-- `{requests: [{method, path, query, headers, body}]}`. searchpage sends them at the same time, adds
-  one list of answers to `answers`, and runs `step` again.
-- `{ranking: [{title, address, snippet, publication_date}], missing_results_reason}`, best result
-  first. `missing_results_reason` is optional. A source that gives it is incomplete.
-- `{failure, retry_after}`. `retry_after` is optional, and is a number of seconds.
+- `next_requests` gives `{requests: [{method, path, query, headers, body}]}`. searchpage sends them at the
+  same time, adds their answers to `answers`, and runs `next_requests` again. That is one step. No
+  requests mean that the plugin needs no more answers.
+- `ranking` gives `{ranking: [{title, address, snippet, publication_date}], failure, retry_after}`, best
+  result first. searchpage runs it once, after the last step.
+
+`failure` is optional, and says why results are missing. With results the source is incomplete, and
+without results it failed. `retry_after` is an optional number of seconds for a source that failed.
 
 ### Requests
 
@@ -42,8 +46,8 @@ gives one of:
 - An answer is `{status, headers, body}`, with a list of values for each header and `body` in
   base64, or `{no_answer_reason}` with `timeout`, `connection_failure`, `size_limit` or `request_limit`.
 - A plugin can rely on 10 steps, 20 requests and 8 MiB of answers for each search.
-- At a limit or at the deadline of the source, searchpage runs `step` once more with
-  `is_last_step: true`. It tells the plugin to give the results that it has. Requests are then a failed run.
+- At a limit or at the deadline of the source, searchpage asks for no more requests and runs
+  `ranking` with the answers that it has.
 
 ### Results
 
