@@ -33,7 +33,9 @@ Each plugin answers two commands, which searchpage runs at start:
 
 - `describe` gives `{kind, contract_version}`. `kind` is `source` or `ordering`, and
   `contract_version` is a whole number. Each kind has its own contract, with its own versions.
-- `check` gets the configuration of one use of the plugin, and gives `{}` or `{failure}`.
+- `check` tells whether the plugin can work with what the operator configured. It gets one source
+  entry, or the ordering settings, and gives `{}` when they are valid or `{failure}` with the
+  reason. When two source entries use the same plugin, searchpage runs `check` for each.
 
 searchpage accepts the current contract version and the one before it. Each side ignores the
 fields that it does not know, and searchpage logs a WARN for them. A field that the other side can
