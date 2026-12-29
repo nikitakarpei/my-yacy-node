@@ -22,8 +22,8 @@ A source plugin describes requests and reads answers. searchpage sends the reque
 
 - `{requests: [{method, path, query, headers, body}]}`. searchpage sends them at the same time, adds
   one list of answers to `answers`, and runs `step` again.
-- `{ranking: [{title, address, snippet, published}], incomplete, retry_after}`, best result first.
-  `published`, `incomplete` and `retry_after` are optional.
+- `{ranking: [{title, address, snippet, published}], incomplete}`, best result first. `incomplete` is
+  optional, and says why results are missing.
 - `{failure, retry_after}`. `retry_after` is optional, and is a number of seconds.
 
 ### Requests
@@ -42,12 +42,13 @@ A source plugin describes requests and reads answers. searchpage sends the reque
   base64, or `{unanswered}` with `timeout`, `unreachable`, `too large` or `limit`.
 - A plugin can rely on 10 steps, 20 requests and 8 MiB of answers for each search.
 - At a limit or at the deadline of the source, searchpage runs `step` once more with `last: true`.
-  Requests are then a failed run.
+  It tells the plugin to give the results that it has. Requests are then a failed run.
 
 ### Results
 
 - `words` is a list of strings. `language` is two lowercase letters or empty.
-- `title` and `snippet` are plain text, and searchpage cuts long ones. `published` is RFC 3339.
+- `title` and `snippet` are plain text, and searchpage cuts long ones. `published` is
+  the optional date of the page in RFC 3339, for an ordering by date.
 - searchpage drops a result without an absolute HTTP or HTTPS address, keeps the best position of
   an address that comes twice, and uses at most `depth` results.
 - `retry_after` pauses the source for all searches, until that time or a restart. A paused source
