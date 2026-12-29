@@ -1,7 +1,7 @@
 package searchresults
 
 type ResultList struct {
-	SourceReports   map[string]SourceReport
+	SourceReports   []SourceReport
 	Results         []MergedResult
 	OrderingFailure bool
 }
