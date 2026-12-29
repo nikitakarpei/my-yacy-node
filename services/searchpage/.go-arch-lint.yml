@@ -6,26 +6,6 @@ allow:
   deepScan: false
 
 components:
-  plugincontract:
-    in: internal/plugincontract/**
-  plugincommands:
-    in: internal/plugincommands/**
-  sourcecontract:
-    in: internal/sourcecontract/**
-  sourceprogram:
-    in: internal/sourceprogram/**
-  sourcepluginsbrave:
-    in: internal/sourceplugins/brave/**
-  sourcepluginscorpustext:
-    in: internal/sourceplugins/corpustext/**
-  sourcepluginsyacysearch:
-    in: internal/sourceplugins/yacysearch/**
-  orderingcontract:
-    in: internal/orderingcontract/**
-  orderingprogram:
-    in: internal/orderingprogram/**
-  orderingpluginsreciprocalrank:
-    in: internal/orderingplugins/reciprocalrank/**
   pluginacceptance:
     in: internal/pluginacceptance/**
   pluginorderings:
@@ -44,10 +24,6 @@ components:
     in: internal/sourceendpointobservers/applog/**
   installedplugins:
     in: internal/installedplugins/**
-  shippedplugins:
-    in: internal/shippedplugins/**
-  searchpageplugins:
-    in: plugins/**
   pluginprograms:
     in: internal/pluginprograms/**
   pluginprogramobserversapplog:
@@ -90,15 +66,20 @@ vendors:
   webuistyle:
     in:
       - github.com/nikitakarpei/yacy-rwi-node/webuistyle
-  searchdocument:
-    in:
-      - github.com/nikitakarpei/yacy-rwi-node/searchdocument
-      - github.com/nikitakarpei/yacy-rwi-node/searchdocument/**
   serviceruntime:
     in:
       - github.com/nikitakarpei/yacy-rwi-node/serviceruntime/applog
       - github.com/nikitakarpei/yacy-rwi-node/serviceruntime/opsmetrics
       - github.com/nikitakarpei/yacy-rwi-node/serviceruntime/servergroup
+  plugincontract:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/plugincontract
+  sourcecontract:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract
+  orderingcontract:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/orderingcontract
 
 deps:
   searchresults:
@@ -106,63 +87,31 @@ deps:
       - canonicalurl
   pluginorderings:
     mayDependOn:
-      - orderingcontract
       - pluginacceptance
       - searchqueries
       - searchresults
+    canUse:
+      - orderingcontract
   installedplugins:
     mayDependOn:
       - pluginprograms
-      - shippedplugins
   pluginacceptance:
-    mayDependOn:
+    canUse:
       - plugincontract
   pluginsources:
     mayDependOn:
       - pluginacceptance
       - searchqueries
       - searchresults
-      - sourcecontract
       - sourceendpoints
+    canUse:
+      - sourcecontract
   sourceentries:
     mayDependOn:
       - sourceendpoints
   sourceendpoints:
-    mayDependOn:
-      - sourcecontract
-  sourceprogram:
-    mayDependOn:
-      - plugincommands
-      - plugincontract
-      - sourcecontract
-  sourcepluginsbrave:
-    mayDependOn:
-      - sourcecontract
-  sourcepluginscorpustext:
-    mayDependOn:
-      - sourcecontract
     canUse:
-      - searchdocument
-  sourcepluginsyacysearch:
-    mayDependOn:
       - sourcecontract
-  orderingprogram:
-    mayDependOn:
-      - orderingcontract
-      - plugincommands
-      - plugincontract
-  orderingpluginsreciprocalrank:
-    mayDependOn:
-      - orderingcontract
-  searchpageplugins:
-    mayDependOn:
-      - sourcepluginsbrave
-      - orderingpluginsreciprocalrank
-      - orderingprogram
-      - sourcepluginsyacysearch
-      - plugincommands
-      - sourceprogram
-      - sourcepluginscorpustext
   pluginprograms:
     canUse:
       - wazero
@@ -188,7 +137,6 @@ deps:
       - installedplugins
       - pluginprogramobserversapplog
       - pluginprograms
-      - shippedplugins
   searchpagecmd:
     mayDependOn:
       - searchpageassembly
@@ -197,3 +145,4 @@ deps:
 
 excludeFiles:
   - "_test\\.go"
+  - "contract"

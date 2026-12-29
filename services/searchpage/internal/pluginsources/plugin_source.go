@@ -13,8 +13,8 @@ import (
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginacceptance"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchresults"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourcecontract"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpoints"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract"
 )
 
 const (

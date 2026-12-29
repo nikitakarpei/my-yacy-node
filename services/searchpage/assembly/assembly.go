@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -64,6 +66,7 @@ func RunService(
 	cfg ServiceConfig,
 	listeners Listeners,
 	dial Dial,
+	bundledPlugins fs.FS,
 	registry *prometheus.Registry,
 ) error {
 	runtime, err := pluginprograms.New(ctx, pluginprograms.RunLimits{
@@ -76,7 +79,7 @@ func RunService(
 	}
 	defer func() { _ = runtime.Close(context.WithoutCancel(ctx)) }()
 	resultLists, err := resultListsFor(
-		ctx, cfg, installedplugins.In(cfg.PluginDirectory, runtime), dial,
+		ctx, cfg, installedPluginsFor(cfg, runtime, bundledPlugins), dial,
 	)
 	if err != nil {
 		return errors.Join(err, listeners.Close())
@@ -115,6 +118,17 @@ func RunService(
 	})
 	slog.InfoContext(ctx, msgServiceStopped)
 	return err
+}
+
+func installedPluginsFor(
+	cfg ServiceConfig,
+	runtime *pluginprograms.PluginRuntime,
+	bundledPlugins fs.FS,
+) *installedplugins.InstalledPlugins {
+	if cfg.PluginDirectory == "" {
+		return installedplugins.In(runtime, bundledPlugins)
+	}
+	return installedplugins.In(runtime, os.DirFS(cfg.PluginDirectory), bundledPlugins)
 }
 
 func offeredSourcesIn(entries []sourceentries.SourceEntry) []searchpages.OfferedSource {
