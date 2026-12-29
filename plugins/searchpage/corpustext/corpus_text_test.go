@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourcecontract"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceplugins/corpustext"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpageplugins/corpustext"
 )
 
 var plugin = corpustext.CorpusText{}

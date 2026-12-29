@@ -18,8 +18,6 @@ root=$(CDPATH= cd -- "$distribution/../.." && pwd)
 work=$(mktemp -d)
 trap 'chmod -R u+w "$work"; rm -rf "$work"' EXIT
 
-"$root/services/searchpage/plugins/build"
-
 cd "$distribution"
 export GOWORK=off GOFLAGS=-trimpath GOOS="$goos" GOARCH="$goarch"
 set -- -o "$output"

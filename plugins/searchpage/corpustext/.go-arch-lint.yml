@@ -1,0 +1,41 @@
+version: 3
+workdir: .
+
+allow:
+  depOnAnyVendor: false
+  deepScan: false
+
+components:
+  corpustext:
+    in: .
+  corpustextcmd:
+    in: cmd/corpustext/**
+
+vendors:
+  searchdocument:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/searchdocument
+  sourcecontract:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract
+  plugincommands:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/plugincommands
+  sourceprogram:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourceprogram
+
+deps:
+  corpustext:
+    canUse:
+      - searchdocument
+      - sourcecontract
+  corpustextcmd:
+    mayDependOn:
+      - corpustext
+    canUse:
+      - plugincommands
+      - sourceprogram
+
+excludeFiles:
+  - "_test\\.go"
