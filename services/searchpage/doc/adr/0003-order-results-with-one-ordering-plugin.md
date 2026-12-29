@@ -13,12 +13,12 @@ between sources, by query words, or by date.
 
 ## Decision
 
-searchpage merges results with the same canonical address. One ordering plugin then orders them.
+searchpage merges results with the same canonical URL. One ordering plugin then orders them.
 
 | Command | Input | Output |
 | --- | --- | --- |
 | `check_configuration` | `{settings, sources: [shortcut]}` | `{}` or `{failure}` |
-| `order_results` | `{settings, search, results: [{address, placements}]}` | `{order: [index]}` |
+| `order_results` | `{settings, search, results: [{url, placements}]}` | `{order: [index]}` |
 
 - `placements` has `{source, position, title, snippet, publication_date}` for each source that gave
   the result. `position` starts at 1.

@@ -30,13 +30,12 @@ import (
 )
 
 const (
-	readHeaderLimit       = 10 * time.Second
-	shutdownLimit         = 15 * time.Second
-	pluginRunLimit        = 5 * time.Second
-	pluginMemoryMebibytes = 64
-	pluginOutputBytes     = 4 << 20
-	msgServiceStarted     = "searchpage started"
-	msgServiceStopped     = "searchpage stopped"
+	readHeaderLimit   = 10 * time.Second
+	shutdownLimit     = 15 * time.Second
+	pluginRunLimit    = 5 * time.Second
+	pluginOutputBytes = 4 << 20
+	msgServiceStarted = "searchpage started"
+	msgServiceStopped = "searchpage stopped"
 )
 
 type Dial = func(ctx context.Context, network, address string) (net.Conn, error)
@@ -70,7 +69,7 @@ func RunService(
 ) error {
 	runtime, err := pluginprograms.New(ctx, pluginprograms.RunLimits{
 		Duration:        pluginRunLimit,
-		MemoryMebibytes: pluginMemoryMebibytes,
+		MemoryMebibytes: pluginprograms.DefaultMemoryMebibytes,
 		OutputBytes:     pluginOutputBytes,
 	}, cfg.PluginCacheDirectory, pluginprogramobserversapplog.PluginProgramLog{})
 	if err != nil {

@@ -8,36 +8,36 @@ import (
 )
 
 func TestMergedResultsAlternateTheSourcesByPosition(t *testing.T) {
-	mergedResults := searchresults.MergedResultsFrom([]searchresults.SourceResults{
-		{Source: "ct", Results: resultsAt("http://a.example/1")},
-		{Source: "ya", Results: resultsAt("http://b.example/1", "http://b.example/2")},
-		{Source: "br"},
+	mergedResults := searchresults.MergedResultsFrom([]searchresults.SourceReport{
+		{Shortcut: "ct", Results: resultsAt("http://a.example/1")},
+		{Shortcut: "ya", Results: resultsAt("http://b.example/1", "http://b.example/2")},
+		{Shortcut: "br"},
 	})
 
 	want := []string{"http://a.example/1", "http://b.example/1", "http://b.example/2"}
-	if got := mergedAddressesOf(mergedResults); !reflect.DeepEqual(got, want) {
-		t.Errorf("addresses = %v, want %v", got, want)
+	if got := mergedURLsOf(mergedResults); !reflect.DeepEqual(got, want) {
+		t.Errorf("urls = %v, want %v", got, want)
 	}
 }
 
-func TestMergedResultsHoldAnAddressOnceWithItsPlaceInEachSource(t *testing.T) {
-	first := searchresults.Result{Title: "Page", Address: "HTTP://Shared.example:80"}
+func TestMergedResultsHoldAURLOnceWithItsPlaceInEachSource(t *testing.T) {
+	first := searchresults.Result{Title: "Page", URL: "HTTP://Shared.example:80"}
 	second := searchresults.Result{
 		Title:   "Other",
-		Address: "http://shared.example/",
+		URL:     "http://shared.example/",
 		Snippet: "text",
 	}
 
-	mergedResults := searchresults.MergedResultsFrom([]searchresults.SourceResults{
+	mergedResults := searchresults.MergedResultsFrom([]searchresults.SourceReport{
 		{
-			Source:  "ct",
-			Results: []searchresults.Result{first, {Address: "http://a.example/"}, second},
+			Shortcut: "ct",
+			Results:  []searchresults.Result{first, {URL: "http://a.example/"}, second},
 		},
-		{Source: "ya", Results: []searchresults.Result{{Address: "http://b.example/"}, second}},
+		{Shortcut: "ya", Results: []searchresults.Result{{URL: "http://b.example/"}, second}},
 	})
 
 	want := searchresults.MergedResult{
-		Title: "Page", Address: "HTTP://Shared.example:80", Snippet: "text",
+		Title: "Page", URL: "HTTP://Shared.example:80", Snippet: "text",
 		Placements: []searchresults.Placement{
 			{Source: "ct", Position: 1, Result: first},
 			{Source: "ya", Position: 2, Result: second},
@@ -49,9 +49,9 @@ func TestMergedResultsHoldAnAddressOnceWithItsPlaceInEachSource(t *testing.T) {
 }
 
 func TestMergedResultsTakeAMissingTitleFromTheNextSource(t *testing.T) {
-	mergedResults := searchresults.MergedResultsFrom([]searchresults.SourceResults{
-		{Source: "ct", Results: []searchresults.Result{{Address: "not a web address"}}},
-		{Source: "ya", Results: []searchresults.Result{{Title: "T", Address: "not a web address"}}},
+	mergedResults := searchresults.MergedResultsFrom([]searchresults.SourceReport{
+		{Shortcut: "ct", Results: []searchresults.Result{{URL: "not a web URL"}}},
+		{Shortcut: "ya", Results: []searchresults.Result{{Title: "T", URL: "not a web URL"}}},
 	})
 
 	if len(mergedResults) != 1 || mergedResults[0].Title != "T" {
@@ -62,10 +62,10 @@ func TestMergedResultsTakeAMissingTitleFromTheNextSource(t *testing.T) {
 	}
 }
 
-func mergedAddressesOf(mergedResults []searchresults.MergedResult) []string {
-	addresses := make([]string, 0, len(mergedResults))
+func mergedURLsOf(mergedResults []searchresults.MergedResult) []string {
+	urls := make([]string, 0, len(mergedResults))
 	for _, result := range mergedResults {
-		addresses = append(addresses, result.Address)
+		urls = append(urls, result.URL)
 	}
-	return addresses
+	return urls
 }

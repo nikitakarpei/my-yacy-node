@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 )
 
 var errUnknownCommand = errors.New("the plugin has no such command")
@@ -23,6 +24,13 @@ func CommandFrom[Input, Output any](outputFor func(Input) Output) Command {
 			return fmt.Errorf("write the output: %w", err)
 		}
 		return nil
+	}
+}
+
+func RunProcess(commands map[string]Command) {
+	if err := Run(commands, os.Args[1:], os.Stdin, os.Stdout); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
 }
 

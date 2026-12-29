@@ -8,8 +8,8 @@ import (
 
 const msgOrderRefused = "order of results refused"
 
-type PluginOrderingLog struct{}
+type ResultOrderingLog struct{}
 
-func (PluginOrderingLog) OrderRefused(ctx context.Context, err error) {
+func (ResultOrderingLog) OrderRefused(ctx context.Context, err error) {
 	slog.WarnContext(ctx, msgOrderRefused, slog.Any("error", err))
 }
