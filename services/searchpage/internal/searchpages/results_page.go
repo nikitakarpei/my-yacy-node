@@ -50,8 +50,9 @@ type pageView struct {
 }
 
 type operatorView struct {
-	Shortcut string
-	Meaning  string
+	Shortcut        string
+	LimitingMeaning string
+	AddingMeaning   string
 }
 
 type resultView struct {
@@ -114,8 +115,9 @@ func operatorViewsOf(offeredSources []searchqueries.OfferedSource) []operatorVie
 	views := make([]operatorView, 0, len(offeredSources))
 	for _, source := range offeredSources {
 		views = append(views, operatorView{
-			Shortcut: source.Shortcut,
-			Meaning:  operatorMeaningOf(source),
+			Shortcut:        source.Shortcut,
+			LimitingMeaning: limitingMeaningOf(source),
+			AddingMeaning:   addingMeaningOf(source),
 		})
 	}
 	return views

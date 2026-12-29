@@ -21,7 +21,7 @@
     <details class="operators"{{if not .Searched}} open{{end}}>
       <summary>Search operators</summary>
       <dl>
-        {{range .Operators}}<dt>!{{.Shortcut}}</dt><dd>{{.Meaning}}</dd>{{end}}
+        {{range .Operators}}<dt>!{{.Shortcut}}</dt><dd>{{.LimitingMeaning}}</dd>{{if .AddingMeaning}}<dt>+!{{.Shortcut}}</dt><dd>{{.AddingMeaning}}</dd>{{end}}{{end}}
         <dt>:de</dt><dd>only pages in one language, here German</dd>
       </dl>
     </details>

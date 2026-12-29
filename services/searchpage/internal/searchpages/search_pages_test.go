@@ -235,7 +235,8 @@ func TestAnExplicitSourceSaysSoAndIsNotAskedWithoutItsOperator(t *testing.T) {
 
 	page := bodyOf(t, handler, "/search?q=yacy")
 
-	assertContains(t, page, "only Brave; searched only with this shortcut",
+	assertContains(t, page, "<dt>!br</dt><dd>only Brave</dd>",
+		"<dt>+!br</dt><dd>also Brave, which is searched only with its shortcut</dd>",
 		"Every source here needs its shortcut in the query.")
 	assertLacks(t, page, "No results.")
 	if len(asked) != 0 {
@@ -289,7 +290,7 @@ func TestASourceThatIsNotOfferedHasNoOperatorAndItsShortcutIsAQueryWord(t *testi
 	page := bodyOf(t, handler, "/search?q=!ct+yacy")
 
 	assertContains(t, page, "!ya")
-	assertLacks(t, page, "<dt>!ct</dt>", "crawled pages")
+	assertLacks(t, page, "<dt>!ct</dt>", "<dt>+!ya</dt>", "crawled pages")
 	if len(asked) != 1 || asked[0].Text() != "!ct yacy" {
 		t.Errorf("asked %v, want the YaCy network asked for the shortcut as a word", asked)
 	}
