@@ -8,7 +8,7 @@ import (
 )
 
 func TestModuleOfGivesTheWebAssemblyOfEachShippedPlugin(t *testing.T) {
-	for _, name := range []string{"corpustext", "yacysearch"} {
+	for _, name := range []string{"corpustext", "yacysearch", "reciprocalrank"} {
 		module, err := shippedplugins.ModuleOf(name)
 		if err != nil || !bytes.HasPrefix(module, []byte("\x00asm")) {
 			t.Errorf("ModuleOf(%s) = %d bytes, %v, want a WebAssembly module",

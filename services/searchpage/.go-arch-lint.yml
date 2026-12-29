@@ -18,6 +18,12 @@ components:
     in: internal/sourceplugins/corpustext/**
   sourcepluginsyacysearch:
     in: internal/sourceplugins/yacysearch/**
+  orderingcontract:
+    in: internal/orderingcontract/**
+  orderingprogram:
+    in: internal/orderingprogram/**
+  orderingpluginsreciprocalrank:
+    in: internal/orderingplugins/reciprocalrank/**
   pluginacceptance:
     in: internal/pluginacceptance/**
   pluginsources:
@@ -113,8 +119,18 @@ deps:
   sourcepluginsyacysearch:
     mayDependOn:
       - sourcecontract
+  orderingprogram:
+    mayDependOn:
+      - orderingcontract
+      - plugincommands
+      - plugincontract
+  orderingpluginsreciprocalrank:
+    mayDependOn:
+      - orderingcontract
   searchpageplugins:
     mayDependOn:
+      - orderingpluginsreciprocalrank
+      - orderingprogram
       - sourcepluginsyacysearch
       - plugincommands
       - sourceprogram
