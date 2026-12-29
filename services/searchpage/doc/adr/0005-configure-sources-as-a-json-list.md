@@ -8,40 +8,33 @@ Accepted
 
 ## Context
 
-An operator wants to use one source plugin more than once, with different credentials and
-shortcuts. One variable for each setting of each source cannot express that. `yacypeer` runs two
-sources inside its process, and refuses to start when the operator sets a variable that it sets itself.
+An operator wants to use one plugin more than once, with different credentials. `yacypeer` has two
+sources inside its process, and refuses variables that it sets itself.
 
 ## Decision
 
-`SEARCHPAGE_SOURCES` holds a JSON list of source entries. An entry has these fields:
+`SEARCHPAGE_SOURCES` is a JSON list of source entries:
 
-- `shortcut`: unique. `!br` limits a search to the source with the shortcut `br`.
-- `name`: the text for the operator list and for notices.
-- `plugin`: a bare name is a plugin that ships with searchpage. A name that ends in `.wasm` is a
-  file in `SEARCHPAGE_PLUGIN_DIRECTORY`.
-- `address`, `depth`, `deadline`, `settings` and `credentials`.
-- `explicit`: the source runs only when the query has its shortcut.
-- `disabled`: the source does not run.
+| Field | Meaning |
+| --- | --- |
+| `shortcut` | Unique. `!br` limits a search to the source `br`. |
+| `name` | Text for the page. |
+| `plugin` | A shipped plugin, or a `.wasm` file in `SEARCHPAGE_PLUGIN_DIRECTORY`. |
+| `address`, `depth`, `deadline`, `settings`, `credentials` | How to ask the source. |
+| `explicit` | The source runs only when the query has its shortcut. |
+| `disabled` | The source does not run. |
 
-`SEARCHPAGE_ORDERING` names the ordering plugin and its settings. `SEARCHPAGE_RESULT_LIST_HOLD` sets
-how long searchpage holds a result list.
+`SEARCHPAGE_ORDERING` has the ordering plugin and its settings. `SEARCHPAGE_RESULT_LIST_HOLD` is
+the time that a result list is held.
 
-`yacypeer` describes its own two sources in `SEARCHPAGE_BUILT_IN_SOURCES`. An entry of the operator
-with the same shortcut changes only the fields that it gives. When it names a different plugin, it
-replaces the built-in entry.
+`yacypeer` sets its own sources in `SEARCHPAGE_BUILT_IN_SOURCES`. An operator entry with the same
+shortcut changes only the fields that it gives, or replaces the entry when it names another plugin.
 
-searchpage loads only the plugins that an entry or the ordering names. An invalid entry, a missing
-plugin or a failed `check` stops the start.
-
-searchpage calls each source directly. In `yacypeer`, sources outside the process do not use the
-peer proxy, and can have a private address.
+An invalid entry, a missing plugin or a failed `check` stops the start. searchpage calls each
+source directly.
 
 ## Consequences
 
-- To add Brave Search and stop the YaCy network in `yacypeer`, an operator writes two entries, and does
-  not need the addresses inside the process.
-- Queries to an outside source leave from the address of the host, also when the operator sets a
-  peer proxy. A proxy for each source can become a new field of an entry.
-- In `yacypeer`, the names of the services inside the process hide hosts with the same names.
-- Credentials are in the environment of the process.
+- In `yacypeer`, two entries add Brave Search and disable the YaCy network.
+- Queries to outside sources do not use the peer proxy. A proxy for each source can be a new field.
+- In `yacypeer`, services inside the process hide hosts with the same names.

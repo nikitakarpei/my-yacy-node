@@ -8,64 +8,49 @@ Accepted
 
 ## Context
 
-Search providers differ in more than their answers. Some give a cursor for the next page, some
-say whether more pages exist, and some bill each request. A plugin has no network, and its
-output can contain text that a person typed.
+Providers differ in how they give more results: cursors, page numbers, tokens. A plugin has no
+network.
 
 ## Decision
 
-A source plugin describes requests and reads answers. searchpage sends the requests.
+A source plugin plans requests and reads answers. searchpage sends the requests.
 
-`check` gets `{address, settings, credential_names: {headers, query}}`.
+| Command | Input | Output |
+| --- | --- | --- |
+| `check` | `{address, settings, credential_names: {headers, query}}` | `{}` or `{failure}` |
+| `plan_requests` | `{address, settings, search: {words, language}, depth, answers}` | `{requests: [{method, path, query, headers, body}]}` |
+| `read_answers` | the same | `{results: [{title, address, snippet, publication_date}], failure, retry_after}` |
 
-Two more commands take a search through the source. Both get
-`{address, settings, search: {words, language}, depth, answers}`. `answers` holds one list for each
-step so far, and is empty at first.
+searchpage repeats `plan_requests` with all answers so far until it gives no requests, or until a
+limit or the deadline of the source. Then it runs `read_answers` once.
 
-- `plan_requests` gives `{requests: [{method, path, query, headers, body}]}`. searchpage sends them at the
-  same time, adds their answers to `answers`, and runs `plan_requests` again. That is one step. No
-  requests mean that the plugin needs no more answers.
-- `read_answers` gives `{results: [{title, address, snippet, publication_date}], failure, retry_after}`, best
-  result first. searchpage runs it once, after the last step.
+Requests:
 
-`failure` is optional, and says why results are missing. With results the source is incomplete, and
-without results it failed. `retry_after` is an optional number of seconds for a source that failed.
+- The requests of one step go out at the same time. `answers` has one list for each step.
+- `path` is empty or starts with `/`, and is added to `address`. A request or redirect cannot
+  leave the scheme, host and port of `address`.
+- `query` and `headers` map a name to a list of strings.
+- searchpage adds the credentials, which are fixed headers or query values. The plugin gets only
+  their names, and the log gets no URL, header or body.
 
-### Requests
+Answers:
 
-- `address` is an HTTP or HTTPS URL without a query. `path` is empty, or starts with `/` and is
-  percent-encoded. searchpage joins the two with one `/`. It refuses a request to a different
-  scheme, host or port, and does not follow a redirect to one.
-- `query` and `headers` map a name to a list of strings. searchpage encodes the query. `body` is text.
-- searchpage sets `Host`, `Accept-Encoding` and the connection headers.
-- searchpage adds the credentials of the source to each request. A credential is a fixed header or
-  query value. The plugin gets only the names. searchpage logs no URL, header or body.
+- An answer is `{status, headers, body}` with `body` in base64, or `{no_answer_reason}`:
+  `timeout`, `connection_failure`, `size_limit` or `request_limit`.
+- A search has at least 10 steps, 20 requests and 8 MiB of answers.
 
-### Answers
+Results:
 
-- An answer is `{status, headers, body}`, with a list of values for each header and `body` in
-  base64, or `{no_answer_reason}` with `timeout`, `connection_failure`, `size_limit` or `request_limit`.
-- A plugin can rely on 10 steps, 20 requests and 8 MiB of answers for each search.
-- At a limit or at the deadline of the source, searchpage asks for no more requests and runs
-  `read_answers` with the answers that it has.
-
-### Results
-
-- `words` is a list of strings. `language` is two lowercase letters or empty.
-- `title` and `snippet` are plain text, and searchpage cuts long ones. `publication_date`
-  is the optional date of the page in RFC 3339, for an ordering by date.
-- searchpage drops a result without an absolute HTTP or HTTPS address, keeps the best position of
-  an address that comes twice, and uses at most `depth` results.
-- `retry_after` pauses the source for all searches, until that time or a restart. A paused source
-  counts as failed, and its notice says until when. A failure without `retry_after` belongs to one search.
-- The page shows a notice for a failed or incomplete source. The texts of the plugin go to the log.
+- The best result is first. `title` and `snippet` are plain text. `publication_date` is optional,
+  in RFC 3339.
+- searchpage drops results without an absolute HTTP or HTTPS address.
+- `failure` is optional. With results the source is incomplete, without them it failed. The page
+  shows a notice, and the log has the text.
+- `retry_after` pauses a failed source for that many seconds, for all searches.
 
 ## Consequences
 
-- Pages, cursors, tokens from a first request, GraphQL and feeds need no change to the contract.
-- A timeout on a later page keeps the results of the pages before it.
-- A login with a password, and requests signed with a key, need a new contract.
-- A source has one origin.
-- searchpage does not space requests. A provider that allows one request each second can give only
-  the results of its first step.
-- A provider that answers 200 without results when it failed looks like a search without results.
+- A timeout on a later page keeps the earlier results.
+- A login with a password, signed requests, and a second origin are not possible.
+- searchpage does not space requests, so a limit of one each second can stop a source after its
+  first step.
