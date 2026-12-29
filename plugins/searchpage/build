@@ -1,0 +1,14 @@
+#!/bin/sh
+# Compile each plugin of this directory to WebAssembly: plugins/searchpage/build <output directory>.
+set -eu
+
+mkdir -p "$1"
+modules=$(CDPATH= cd -- "$1" && pwd)
+plugins=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+
+export GOWORK=off GOFLAGS=-trimpath GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
+rm -f "${modules:?}"/*.wasm
+for plugin in "$plugins"/*/; do
+	name=$(basename -- "$plugin")
+	go -C "$plugin" build -ldflags="-s -w" -o "$modules/$name.wasm" "./cmd/$name"
+done

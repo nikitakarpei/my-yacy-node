@@ -6,6 +6,8 @@ allow:
   deepScan: false
 
 components:
+  bundledplugins:
+    in: internal/bundledplugins/**
   serviceenvironment:
     in: internal/serviceenvironment/**
   servicelog:

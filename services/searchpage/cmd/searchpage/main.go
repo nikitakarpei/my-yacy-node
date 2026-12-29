@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"embed"
 	"errors"
 	"log/slog"
 	"net"
@@ -53,6 +54,7 @@ func serve(ctx context.Context, cfg searchpageassembly.ServiceConfig) error {
 			cfg,
 			listeners,
 			(&net.Dialer{}).DialContext,
+			embed.FS{},
 			registry,
 		)
 	})

@@ -6,11 +6,11 @@
 |---|---|---|
 | `shortcut` | none | Lowercase letters and digits. `!ct` limits a search to the source `ct`. |
 | `name` | none | What the page calls the source, such as `your crawled pages`. |
-| `plugin` | none | `corpustext`, `yacysearch`, or the name of a `.wasm` file in the plugin directory. |
+| `plugin` | none | Name of the plugin. `brave` is the file `brave.wasm` in the plugin directory. `yacypeer` also has plugins of its own. |
 | `address` | none | HTTP URL of the source. |
 | `depth` | `50` | Largest number of results that the page uses from the source. |
 | `deadline` | `12s` | Longest time that a search waits for the source. |
-| `settings` | none | Settings of the plugin. `corpustext` and `yacysearch` have none. |
+| `settings` | none | Settings of the plugin. See its documentation below. |
 | `credentials` | none | `headers` and `query` values that go with each request, such as a key. |
 | `explicit` | `false` | Search the source only when the query has its shortcut. |
 | `disabled` | `false` | Do not search the source, and do not show its shortcut. |
@@ -27,18 +27,17 @@ SEARCHPAGE_SOURCES='[
 Set the `deadline` of `yacydhtsearch` above `YACYDHTSEARCH_QUERY_BUDGET`. The service does not
 start without a source that is not disabled, or when a plugin rejects its configuration.
 
+These plugins are in this repository:
+
+| Plugin | What it does |
+|---|---|
+| [`corpustext`](../../../plugins/searchpage/corpustext/doc/configuration.md) | Searches the crawled pages. |
+| [`yacysearch`](../../../plugins/searchpage/yacysearch/doc/configuration.md) | Searches the YaCy network. |
+| [`reciprocalrank`](../../../plugins/searchpage/reciprocalrank/doc/configuration.md) | Orders the results of all sources. |
+
 `yacypeer` has the built-in sources `ct` and `ya`. To change one, give its shortcut and only the
 fields that change. For example, this entry disables the YaCy network:
 
 ```sh
 SEARCHPAGE_SOURCES='[{"shortcut":"ya","disabled":true}]'
-```
-
-## Order of the results
-
-`reciprocalrank` puts a result higher when more sources give it and when its place in them is
-higher. Its `weights` change how much a source counts, where `1` is the default. For example:
-
-```sh
-SEARCHPAGE_ORDERING='{"settings":{"weights":{"ct":2}}}'
 ```
