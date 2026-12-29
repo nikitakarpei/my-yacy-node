@@ -17,3 +17,7 @@ type SourceReport struct {
 	Results  []Result
 	State    SourceState
 }
+
+func (r SourceReport) IsUnanswered() bool {
+	return r.State == SourceFailed || r.State == SourcePaused
+}

@@ -64,6 +64,7 @@ func TestResultListForOrdersTheResultsOfTheChosenSources(t *testing.T) {
 
 	list := sourceSearch.ResultListFor(
 		t.Context(), searchqueries.Search{Shortcuts: []string{"ct", "ya", "br"}},
+		nil,
 	)
 
 	if want := []string{"http://ya/1", "http://ct/1"}; !slices.Equal(urlsOf(list), want) {
@@ -83,10 +84,35 @@ func TestResultListForKeepsTheMergedResultsWhenTheOrderingFails(t *testing.T) {
 
 	list := sourceSearch.ResultListFor(
 		t.Context(), searchqueries.Search{Shortcuts: []string{"ct"}},
+		nil,
 	)
 
 	if want := []string{"http://ct/1", "http://ct/2"}; !list.OrderingFailure ||
 		!slices.Equal(urlsOf(list), want) {
 		t.Errorf("list = %+v, want %v and the failure", list, want)
+	}
+}
+
+func TestResultListForAsksOnlyTheSourcesThatDidNotAnswerEarlier(t *testing.T) {
+	sourceSearch := sourcesearch.New([]sourcesearch.OfferedSource{
+		sourceGiving("ct", "http://ct/new"),
+		sourceGiving("ya", "http://ya/new"),
+		sourceGiving("br", "http://br/new"),
+	}, reversedOrdering{})
+
+	list := sourceSearch.ResultListFor(
+		t.Context(),
+		searchqueries.Search{Shortcuts: []string{"ct", "ya", "br"}},
+		[]searchresults.SourceReport{
+			{Shortcut: "ct", Results: []searchresults.Result{{URL: "http://ct/earlier"}}},
+			{Shortcut: "ya", State: searchresults.SourceFailed},
+			{Shortcut: "br", State: searchresults.SourcePaused},
+		},
+	)
+
+	if want := []string{
+		"http://br/new", "http://ya/new", "http://ct/earlier",
+	}; !slices.Equal(urlsOf(list), want) {
+		t.Errorf("urls = %v, want %v", urlsOf(list), want)
 	}
 }

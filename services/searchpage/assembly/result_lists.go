@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/installedplugins"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/keptresultlists"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginacceptance"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginprograms"
 	resultorderingobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultorderingobservers/applog"
@@ -21,12 +22,14 @@ import (
 	"github.com/nikitakarpei/yacy-rwi-node/wallclock"
 )
 
+const keptResultListLimit = 200
+
 func resultListsFor(
 	ctx context.Context,
 	cfg ServiceConfig,
 	plugins *installedplugins.InstalledPlugins,
 	dial Dial,
-) (*sourcesearch.SourceSearch, error) {
+) (*keptresultlists.KeptResultLists, error) {
 	sources, err := offeredSourcesFor(ctx, cfg.Sources, plugins, dial)
 	if err != nil {
 		return nil, err
@@ -35,7 +38,12 @@ func resultListsFor(
 	if err != nil {
 		return nil, fmt.Errorf("ordering: %w", err)
 	}
-	return sourcesearch.New(sources, ordering), nil
+	return keptresultlists.New(
+		sourcesearch.New(sources, ordering),
+		cfg.ResultListLifetime,
+		keptResultListLimit,
+		wallclock.Clock{},
+	), nil
 }
 
 func offeredSourcesFor(

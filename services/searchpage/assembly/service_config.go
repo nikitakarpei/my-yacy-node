@@ -17,6 +17,7 @@ type ServiceConfig struct {
 	OpsAddr              string
 	PluginDirectory      string
 	PluginCacheDirectory string
+	ResultListLifetime   time.Duration
 	Ordering             OrderingConfig
 }
 

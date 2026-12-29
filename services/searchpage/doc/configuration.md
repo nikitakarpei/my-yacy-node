@@ -26,6 +26,7 @@ SEARCHPAGE_TAB_BAR='{"tabs":[{"title":"Search","url":"http://127.0.0.1:8097","cu
 | `SEARCHPAGE_PLUGIN_CACHE_DIRECTORY` | none | Directory that keeps the compiled plugins, so that the next start is faster. Only the service must be able to write to it. |
 | `SEARCHPAGE_BUILT_IN_SOURCES` | none | JSON list of sources that a program around searchpage sets, such as `yacypeer`. |
 | `SEARCHPAGE_ORDERING` | `{"plugin":"reciprocalrank"}` | JSON object with the `plugin` that orders the results and its `settings`. |
+| `SEARCHPAGE_RESULT_LIST_LIFETIME` | `10m` | Time that the service keeps the results of a search in memory. All pages of a search come from them. |
 
 ## Visit links
 

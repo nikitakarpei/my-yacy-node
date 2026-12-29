@@ -35,7 +35,7 @@ type fakeResultLists struct {
 	orderingFailure bool
 }
 
-func (l fakeResultLists) ResultListFor(
+func (l fakeResultLists) ListFor(
 	_ context.Context,
 	search searchqueries.Search,
 ) searchresults.ResultList {

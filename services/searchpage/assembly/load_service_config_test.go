@@ -44,7 +44,8 @@ func TestLoadServiceConfigReadsTheSourcesVisitCrawlAndTheDefaults(t *testing.T) 
 	}
 	if cfg.ListenAddr != searchpage.DefaultListenAddr ||
 		cfg.OpsAddr != searchpage.DefaultOpsAddr || cfg.PluginDirectory != "" ||
-		cfg.Ordering.Plugin != searchpage.DefaultOrderingPlugin {
+		cfg.Ordering.Plugin != searchpage.DefaultOrderingPlugin ||
+		cfg.ResultListLifetime != searchpage.DefaultResultListLifetime {
 		t.Errorf("config = %+v, want the defaults", cfg)
 	}
 }
@@ -162,9 +163,10 @@ func TestLoadServiceConfigRefusesHalfOfVisitCrawl(t *testing.T) {
 
 func TestLoadServiceConfigRefusesASettingThatItCannotUse(t *testing.T) {
 	for name, value := range map[string]string{
-		searchpage.EnvOrdering:          `{"weights":{}}`,
-		searchpage.EnvVisitCrawlURL:     "ftp://elsewhere",
-		searchpage.EnvVisitLinkLifetime: "0s",
+		searchpage.EnvOrdering:           `{"weights":{}}`,
+		searchpage.EnvVisitCrawlURL:      "ftp://elsewhere",
+		searchpage.EnvVisitLinkLifetime:  "0s",
+		searchpage.EnvResultListLifetime: "0s",
 	} {
 		t.Run(name, func(t *testing.T) {
 			settings := everySetting()

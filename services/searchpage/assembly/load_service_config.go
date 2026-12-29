@@ -22,6 +22,7 @@ const (
 	EnvPluginDirectory      = "SEARCHPAGE_PLUGIN_DIRECTORY"
 	EnvPluginCacheDirectory = "SEARCHPAGE_PLUGIN_CACHE_DIRECTORY"
 	EnvOrdering             = "SEARCHPAGE_ORDERING"
+	EnvResultListLifetime   = "SEARCHPAGE_RESULT_LIST_LIFETIME"
 	EnvVisitCrawlURL        = "SEARCHPAGE_VISITCRAWL_URL"
 	EnvVisitLinkSecret      = "VISITCRAWL_LINK_SECRET"
 	EnvVisitLinkLifetime    = "SEARCHPAGE_VISIT_LINK_LIFETIME"
@@ -30,10 +31,11 @@ const (
 )
 
 const (
-	DefaultListenAddr        = ":8097"
-	DefaultOrderingPlugin    = "reciprocalrank"
-	DefaultVisitLinkLifetime = 24 * time.Hour
-	DefaultOpsAddr           = ":9090"
+	DefaultListenAddr         = ":8097"
+	DefaultOrderingPlugin     = "reciprocalrank"
+	DefaultResultListLifetime = 10 * time.Minute
+	DefaultVisitLinkLifetime  = 24 * time.Hour
+	DefaultOpsAddr            = ":9090"
 )
 
 var (
@@ -48,6 +50,12 @@ func LoadServiceConfig(getenv func(string) string) (ServiceConfig, error) {
 		return ServiceConfig{}, err
 	}
 	ordering, err := orderingConfigFrom(getenv)
+	if err != nil {
+		return ServiceConfig{}, err
+	}
+	resultListLifetime, err := envconfig.Duration(
+		getenv, EnvResultListLifetime, DefaultResultListLifetime,
+	)
 	if err != nil {
 		return ServiceConfig{}, err
 	}
@@ -69,6 +77,7 @@ func LoadServiceConfig(getenv func(string) string) (ServiceConfig, error) {
 		PluginDirectory:      envconfig.String(getenv, EnvPluginDirectory, ""),
 		PluginCacheDirectory: envconfig.String(getenv, EnvPluginCacheDirectory, ""),
 		Ordering:             ordering,
+		ResultListLifetime:   resultListLifetime,
 	}, nil
 }
 

@@ -1,6 +1,6 @@
 // Package sourcesearch makes the one ordered list of results that every page of a search shows. It
 // asks the sources of the search at the same time, merges what they give, and lets the ordering
-// decide what comes first.
+// decide what comes first. A source that already answered is not asked again.
 package sourcesearch
 
 import (
@@ -41,9 +41,10 @@ func New(sources []OfferedSource, ordering ResultOrdering) *SourceSearch {
 func (s *SourceSearch) ResultListFor(
 	ctx context.Context,
 	search searchqueries.Search,
+	earlierReports []searchresults.SourceReport,
 ) searchresults.ResultList {
 	sources := s.sourcesOf(search)
-	reports := reportsFrom(ctx, sources, search)
+	reports := reportsFrom(ctx, sources, search, earlierReports)
 	orderedResults, ordered := s.ordering.OrderedResultsFor(
 		ctx, search, searchresults.MergedResultsFrom(reports),
 	)
@@ -68,10 +69,15 @@ func reportsFrom(
 	ctx context.Context,
 	sources []OfferedSource,
 	search searchqueries.Search,
+	earlierReports []searchresults.SourceReport,
 ) []searchresults.SourceReport {
 	reports := make([]searchresults.SourceReport, len(sources))
 	var asks sync.WaitGroup
 	for index, source := range sources {
+		if report, answered := source.answeredReportIn(earlierReports); answered {
+			reports[index] = report
+			continue
+		}
 		asks.Go(func() {
 			reports[index] = source.ResultSource.ReportFor(ctx, search)
 			reports[index].Shortcut = source.Shortcut
@@ -79,4 +85,15 @@ func reportsFrom(
 	}
 	asks.Wait()
 	return reports
+}
+
+func (s OfferedSource) answeredReportIn(
+	earlierReports []searchresults.SourceReport,
+) (searchresults.SourceReport, bool) {
+	for _, report := range earlierReports {
+		if report.Shortcut == s.Shortcut {
+			return report, !report.IsUnanswered()
+		}
+	}
+	return searchresults.SourceReport{}, false
 }

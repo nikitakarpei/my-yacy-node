@@ -32,7 +32,7 @@ type resultsPage struct {
 	observer       PageObserver
 	tabBar         template.HTML
 	template       *template.Template
-	sourceSearch   SourceSearch
+	resultLists    ResultLists
 	offeredSources []searchqueries.OfferedSource
 }
 
@@ -63,16 +63,16 @@ type resultView struct {
 
 func newResultsPage(
 	offeredSources []searchqueries.OfferedSource,
-	sourceSearch SourceSearch,
+	resultLists ResultLists,
 	resultLinks ResultLinks,
 	tabBar webuistyle.TabBar,
 	observer PageObserver,
 ) resultsPage {
 	return resultsPage{
-		sourceSearch: sourceSearch,
-		resultLinks:  resultLinks,
-		observer:     observer,
-		tabBar:       tabBar.HTML(),
+		resultLists: resultLists,
+		resultLinks: resultLinks,
+		observer:    observer,
+		tabBar:      tabBar.HTML(),
 		template: template.Must(
 			template.New("page.html").ParseFS(templateFiles, "templates/page.html"),
 		),
@@ -100,7 +100,7 @@ func (p resultsPage) viewFor(
 	if !search.HasWords() {
 		return view
 	}
-	resultList := p.sourceSearch.ResultListFor(ctx, search)
+	resultList := p.resultLists.ListFor(ctx, search)
 	page := resultList.PageAt(search.PageNumber)
 	view.Searched = true
 	view.PageNumber = search.PageNumber
