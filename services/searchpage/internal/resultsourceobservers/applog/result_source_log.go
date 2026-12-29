@@ -35,20 +35,3 @@ func (l ResultSourceLog) ResultsDropped(ctx context.Context, amount int) {
 	slog.WarnContext(ctx, msgResultsDropped,
 		slog.String("source", l.source), slog.Int("amount", amount))
 }
-
-const (
-	msgCorpusTextSearchFailed = "corpustext search failed"
-	msgYaCySearchFailed       = "YaCy network search failed"
-)
-
-type CorpusTextLog struct{}
-
-func (CorpusTextLog) SearchFailed(ctx context.Context, err error) {
-	slog.WarnContext(ctx, msgCorpusTextSearchFailed, slog.Any("error", err))
-}
-
-type YaCySearchLog struct{}
-
-func (YaCySearchLog) SearchFailed(ctx context.Context, err error) {
-	slog.WarnContext(ctx, msgYaCySearchFailed, slog.Any("error", err))
-}

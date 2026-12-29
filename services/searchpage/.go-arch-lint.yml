@@ -10,6 +10,8 @@ components:
     in: internal/pluginacceptance/**
   resultsourcesplugin:
     in: internal/resultsources/plugin/**
+  resultsourceobserversapplog:
+    in: internal/resultsourceobservers/applog/**
   sourcepauses:
     in: internal/sourcepauses/**
   sourceentries:
@@ -28,12 +30,6 @@ components:
     in: internal/searchqueries/**
   searchresults:
     in: internal/searchresults/**
-  resultsourcescorpustext:
-    in: internal/resultsources/corpustext/**
-  resultsourcesyacysearch:
-    in: internal/resultsources/yacysearch/**
-  resultsourceobserversapplog:
-    in: internal/resultsourceobservers/applog/**
   resultlinksvisitcrawl:
     in: internal/resultlinks/visitcrawl/**
   resultlinksdirect:
@@ -61,10 +57,6 @@ vendors:
   webuistyle:
     in:
       - github.com/nikitakarpei/yacy-rwi-node/webuistyle
-  searchdocument:
-    in:
-      - github.com/nikitakarpei/yacy-rwi-node/searchdocument
-      - github.com/nikitakarpei/yacy-rwi-node/searchdocument/**
   serviceruntime:
     in:
       - github.com/nikitakarpei/yacy-rwi-node/serviceruntime/applog
@@ -101,16 +93,6 @@ deps:
   pluginprograms:
     canUse:
       - wazero
-  resultsourcescorpustext:
-    mayDependOn:
-      - searchqueries
-      - searchresults
-    canUse:
-      - searchdocument
-  resultsourcesyacysearch:
-    mayDependOn:
-      - searchqueries
-      - searchresults
   searchpages:
     mayDependOn:
       - searchqueries
