@@ -3,9 +3,9 @@
 package sourceprogram
 
 import (
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/plugincommands"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/plugincontract"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourcecontract"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/plugincommands"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/plugincontract"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract"
 )
 
 type SourcePlugin interface {

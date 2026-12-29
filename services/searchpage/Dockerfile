@@ -22,7 +22,6 @@ COPY . /src
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    plugins/build && \
     GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build \
         -ldflags="-s -w -X main.version=${VERSION}" \

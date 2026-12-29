@@ -2,6 +2,8 @@ module github.com/nikitakarpei/yacy-rwi-node/yacypeer
 
 go 1.27.3
 
+replace github.com/nikitakarpei/yacy-rwi-node/searchpagecontract => ../../services/searchpage/contract
+
 require (
 	github.com/klauspost/compress v1.20.4
 	github.com/nats-io/nats-server/v2 v2.15.3

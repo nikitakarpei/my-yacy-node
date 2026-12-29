@@ -1,0 +1,37 @@
+version: 3
+workdir: .
+
+allow:
+  depOnAnyVendor: false
+  deepScan: false
+
+components:
+  yacysearch:
+    in: .
+  yacysearchcmd:
+    in: cmd/yacysearch/**
+
+vendors:
+  sourcecontract:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract
+  plugincommands:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/plugincommands
+  sourceprogram:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourceprogram
+
+deps:
+  yacysearch:
+    canUse:
+      - sourcecontract
+  yacysearchcmd:
+    mayDependOn:
+      - yacysearch
+    canUse:
+      - plugincommands
+      - sourceprogram
+
+excludeFiles:
+  - "_test\\.go"
