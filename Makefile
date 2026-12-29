@@ -20,8 +20,11 @@ COVER_PATTERN := $(CURDIR)/tools/covignore-pattern
 COVER_GATE := $(CURDIR)/tools/gate-coverage
 COVER_PACKAGES := $(CURDIR)/tools/coverage-packages
 RACE_FLAG ?=
+# The race detector makes the compiler inside wazero ten times slower. Each function compiles in one goroutine.
+WASM_COMPILER := github.com/tetratelabs/wazero/internal/engine/wazevo
+WASM_COMPILER_FLAGS := $(foreach part,ssa frontend backend/...,-gcflags=$(WASM_COMPILER)/$(part)=-race=false)
 
-export COVERAGE_MIN COVER_PROFILE COVER_PATTERN COVER_PACKAGES RACE_FLAG
+export COVERAGE_MIN COVER_PROFILE COVER_PATTERN COVER_PACKAGES RACE_FLAG WASM_COMPILER_FLAGS
 
 JOBS ?= $(shell nproc 2>/dev/null || echo 4)
 
@@ -171,7 +174,7 @@ arch-diagram:
 	@echo "    written to $(ARCH_DIAGRAM_DIR)/"
 
 test-go:
-	@$(call for_each_go,test-go,go test -race ./...)
+	@$(call for_each_go,test-go,go test -race $(WASM_COMPILER_FLAGS) ./...)
 
 build-go:
 	@$(call for_each_go,build-go,go build ./...)

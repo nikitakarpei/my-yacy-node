@@ -30,6 +30,8 @@ components:
     in: internal/sourceendpoints/**
   sourceendpointobserversapplog:
     in: internal/sourceendpointobservers/applog/**
+  installedplugins:
+    in: internal/installedplugins/**
   shippedplugins:
     in: internal/shippedplugins/**
   searchpageplugins:
@@ -84,6 +86,10 @@ vendors:
       - github.com/nikitakarpei/yacy-rwi-node/serviceruntime/servergroup
 
 deps:
+  installedplugins:
+    mayDependOn:
+      - pluginprograms
+      - shippedplugins
   pluginacceptance:
     mayDependOn:
       - plugincontract
