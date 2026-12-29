@@ -1,0 +1,33 @@
+version: 3
+workdir: .
+
+allow:
+  depOnAnyVendor: false
+  deepScan: false
+
+components:
+  mwmbl:
+    in: .
+  mwmblcmd:
+    in: cmd/mwmbl/**
+
+vendors:
+  sourcecontract:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract
+  sourceprogram:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourceprogram
+
+deps:
+  mwmbl:
+    canUse:
+      - sourcecontract
+  mwmblcmd:
+    mayDependOn:
+      - mwmbl
+    canUse:
+      - sourceprogram
+
+excludeFiles:
+  - "_test\\.go"

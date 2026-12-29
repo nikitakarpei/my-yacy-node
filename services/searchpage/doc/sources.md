@@ -34,6 +34,7 @@ These plugins are in this repository:
 | [`corpustext`](../../../plugins/searchpage/corpustext/doc/configuration.md) | Searches the crawled pages. |
 | [`yacysearch`](../../../plugins/searchpage/yacysearch/doc/configuration.md) | Searches the YaCy network. |
 | [`brave`](../../../plugins/searchpage/brave/doc/configuration.md) | Searches the web through the Brave Search API. |
+| [`mwmbl`](../../../plugins/searchpage/mwmbl/doc/configuration.md) | Searches the web through the Mwmbl API. |
 | [`reciprocalrank`](../../../plugins/searchpage/reciprocalrank/doc/configuration.md) | Orders the results of all sources. |
 
 `yacypeer` has the built-in sources `ct` and `ya`. To change one, give its shortcut and only the
