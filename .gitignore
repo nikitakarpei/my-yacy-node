@@ -5,6 +5,8 @@ coverage.out.gated
 arch-diagrams/
 e2e-container-logs/
 services/yacycrawler/cmd/yacycrawler/yacycrawler
+plugins/searchpage/.plugins/
+plugins/searchpage/.plugin-cache/
 
 # Project-local Go toolchain (venv-style)
 .toolchain/

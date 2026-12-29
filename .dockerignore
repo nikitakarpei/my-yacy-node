@@ -12,3 +12,5 @@ test
 **/test
 **/testdata
 **/*_test.go
+**/.plugins
+**/.plugin-cache

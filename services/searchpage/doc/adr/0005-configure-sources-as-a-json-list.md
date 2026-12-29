@@ -19,7 +19,7 @@ sources inside its process, and refuses variables that it sets itself.
 | --- | --- |
 | `shortcut` | Unique. `!br` limits a search to the source `br`. |
 | `name` | What the page calls the source, for example in the notice that it failed. |
-| `plugin` | A shipped plugin, or a `.wasm` file in `SEARCHPAGE_PLUGIN_DIRECTORY`. |
+| `plugin` | The name of a plugin. `brave` is `brave.wasm` in `SEARCHPAGE_PLUGIN_DIRECTORY`, or else in `yacypeer`. |
 | `url`, `result_limit`, `deadline`, `settings`, `credentials` | How to ask the source. |
 | `explicit` | The source runs only when the query has its shortcut. |
 | `disabled` | The source does not run. |

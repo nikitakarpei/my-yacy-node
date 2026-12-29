@@ -74,6 +74,7 @@ endef
 	test test-go test-py \
 	cover cover-go cover-py \
 	cover-check cover-check-go cover-check-py \
+	searchpage-plugins \
 	build build-go verify peer-key refresh-asmap \
 	e2e e2e-images android-app android-app-verification-metadata android-app-reproducible \
 	vulnerabilities-go android-app-vulnerabilities
@@ -106,6 +107,16 @@ android-app-reproducible:
 android-app-vulnerabilities:
 	@./tools/install --check android
 	$(ANDROID_APP)/gradlew -p $(ANDROID_APP) findReleaseLibraryVulnerabilities --console=plain
+
+# The race detector compiles plugins ten times slower, so the tests read them from a cache that is
+# filled without it.
+cover-go cover-check-go test-go build-go: searchpage-plugins
+
+searchpage-plugins:
+	@echo "==> searchpage-plugins"
+	@plugins/searchpage/build plugins/searchpage/.plugins
+	@plugins/searchpage/build distributions/yacypeer/internal/bundledplugins/files
+	@cd services/searchpage && go run ./cmd/fillplugincache ../../plugins/searchpage/.plugins ../../plugins/searchpage/.plugin-cache
 
 vulnerabilities-go:
 	@echo "==> vulnerabilities-go"; \

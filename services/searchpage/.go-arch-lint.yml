@@ -18,6 +18,8 @@ components:
     in: internal/sourceendpoints/**
   sourceendpointobserversapplog:
     in: internal/sourceendpointobservers/applog/**
+  installedplugins:
+    in: internal/installedplugins/**
   pluginprograms:
     in: internal/pluginprograms/**
   pluginprogramobserversapplog:
@@ -48,6 +50,8 @@ components:
     in: assembly/**
   searchpagecmd:
     in: cmd/searchpage/**
+  fillplugincachecmd:
+    in: cmd/fillplugincache/**
 
 vendors:
   wazero:
@@ -74,6 +78,9 @@ vendors:
       - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract
 
 deps:
+  installedplugins:
+    mayDependOn:
+      - pluginprograms
   pluginacceptance:
     canUse:
       - plugincontract
@@ -113,6 +120,11 @@ deps:
   searchpageassembly:
     anyProjectDeps: true
     anyVendorDeps: true
+  fillplugincachecmd:
+    mayDependOn:
+      - installedplugins
+      - pluginprogramobserversapplog
+      - pluginprograms
   searchpagecmd:
     mayDependOn:
       - searchpageassembly
