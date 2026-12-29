@@ -20,6 +20,8 @@ replace github.com/nikitakarpei/yacy-rwi-node/canonicalurl => ../../../libraries
 
 replace github.com/nikitakarpei/yacy-rwi-node/yacymodel => ../../../libraries/yacymodel
 
+replace github.com/nikitakarpei/yacy-rwi-node/searchpagecontract => ../../../services/searchpage/contract
+
 require (
 	github.com/nikitakarpei/yacy-rwi-node/natstestserver v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/searchpage v0.0.0
@@ -42,6 +44,7 @@ require (
 	github.com/nats-io/nkeys v0.4.17 // indirect
 	github.com/nats-io/nuid v1.0.1 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/canonicalurl v0.0.0 // indirect
+	github.com/nikitakarpei/yacy-rwi-node/searchpagecontract v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/serviceruntime v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/wallclock v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/webuistyle v0.0.0 // indirect

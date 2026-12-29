@@ -14,7 +14,10 @@ An operator wants to add a source or change the order of results without a chang
 ## Decision
 
 Sources and orderings are WebAssembly plugins, run with `github.com/tetratelabs/wazero`, which is
-pure Go. The two sources of today become plugins that ship with searchpage.
+pure Go. The two sources of today become plugins.
+
+searchpage has the contract and runs the plugins, but it has no plugin of its own. `yacypeer` has
+plugins in its binary, and the container image of searchpage has them as files.
 
 A plugin is a WASI preview 1 command. Its first argument names the command. It reads JSON on
 stdin, writes JSON on stdout, and exits with 0. Anything else is a failed run.
