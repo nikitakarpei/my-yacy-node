@@ -115,7 +115,7 @@ func TestRunServiceStopsOverAPluginThatItCannotUse(t *testing.T) {
 
 	err := searchpage.RunService(
 		t.Context(),
-		searchpage.ServiceConfig{Sources: sources},
+		searchpage.ServiceConfig{Sources: sources, PluginCacheDirectory: pluginCacheDirectory},
 		listeners,
 		(&net.Dialer{}).DialContext,
 		prometheus.NewRegistry(),
@@ -129,12 +129,15 @@ func TestRunServiceStopsOverAPluginThatItCannotUse(t *testing.T) {
 	}
 }
 
+const pluginCacheDirectory = "../.plugin-cache"
+
 func runService(
 	t *testing.T,
 	cfg searchpage.ServiceConfig,
 	registry *prometheus.Registry,
 ) string {
 	t.Helper()
+	cfg.PluginCacheDirectory = pluginCacheDirectory
 	listeners := searchpage.Listeners{Page: listenerFor(t)}
 	ctx, cancel := context.WithCancel(context.Background())
 	serviceDone := make(chan error, 1)
