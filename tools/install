@@ -364,12 +364,9 @@ for tool in android-platform android-build-tools android-platform-tools android-
 	if [ "$tool" = android-platform ]; then write_platform_package_xml "$package_dir"; fi
 done
 
-# Gradle comes from the wrapper of the Android app, which pins it by checksum. The
-# settings of tools/gradle.properties apply to every Gradle build of the toolchain.
+# Gradle comes from the wrapper of the Android app, which pins it by checksum.
 case " $groups " in *" android "*)
 	echo "==> gradle"
-	mkdir -p "$toolchain/gradle"
-	cp "$root/tools/gradle.properties" "$toolchain/gradle/gradle.properties"
 	java_home="$toolchain/jdk"
 	if [ -d "$java_home/Contents/Home" ]; then java_home="$java_home/Contents/Home"; fi
 	JAVA_HOME="$java_home" GRADLE_USER_HOME="$toolchain/gradle" \
