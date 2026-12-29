@@ -22,15 +22,21 @@ COPY . /src
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    plugins/build && \
     GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build \
         -ldflags="-s -w -X main.version=${VERSION}" \
         -o /out/searchpage \
         ./cmd/searchpage
 
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    /src/plugins/searchpage/build /out/plugins
+
 FROM gcr.io/distroless/static-debian12:nonroot
 
 COPY --from=build /out/searchpage /usr/local/bin/searchpage
+COPY --from=build /out/plugins /usr/local/share/searchpage/plugins
+
+ENV SEARCHPAGE_PLUGIN_DIRECTORY=/usr/local/share/searchpage/plugins
 
 ENTRYPOINT ["/usr/local/bin/searchpage"]

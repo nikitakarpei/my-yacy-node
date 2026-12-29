@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourcecontract"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpoints"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract"
 )
 
 const secret = "top-secret"

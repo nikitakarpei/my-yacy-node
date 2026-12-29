@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/plugincommands"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/plugincommands"
 )
 
 var commands = map[string]plugincommands.Command{

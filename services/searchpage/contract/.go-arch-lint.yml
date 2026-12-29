@@ -1,0 +1,26 @@
+version: 3
+workdir: .
+
+allow:
+  depOnAnyVendor: false
+  deepScan: false
+
+components:
+  plugincontract:
+    in: plugincontract/**
+  plugincommands:
+    in: plugincommands/**
+  sourcecontract:
+    in: sourcecontract/**
+  sourceprogram:
+    in: sourceprogram/**
+
+deps:
+  sourceprogram:
+    mayDependOn:
+      - plugincommands
+      - plugincontract
+      - sourcecontract
+
+excludeFiles:
+  - "_test\\.go"

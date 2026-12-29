@@ -1,9 +1,8 @@
 package installedplugins_test
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/installedplugins"
@@ -13,43 +12,45 @@ import (
 
 var emptyModule = []byte("\x00asm\x01\x00\x00\x00")
 
-func TestProgramOfFindsAPluginInTheDirectoryAndCompilesItOnce(t *testing.T) {
-	directory := t.TempDir()
-	if err := os.WriteFile(
-		filepath.Join(directory, "own.wasm"), emptyModule, 0o600,
-	); err != nil {
-		t.Fatalf("write the plugin: %v", err)
-	}
-	plugins := installedplugins.In(directory, runtimeFor(t))
+func TestProgramOfFindsAPluginAndCompilesItOnce(t *testing.T) {
+	plugins := installedplugins.In(
+		runtimeFor(t), fstest.MapFS{}, fstest.MapFS{"own.wasm": {Data: emptyModule}},
+	)
 
-	first, err := plugins.ProgramOf(t.Context(), "own.wasm")
+	first, err := plugins.ProgramOf(t.Context(), "own")
 	if err != nil {
 		t.Fatalf("ProgramOf: %v", err)
 	}
-	second, err := plugins.ProgramOf(t.Context(), "own.wasm")
+	second, err := plugins.ProgramOf(t.Context(), "own")
 
-	if err != nil || first != second || first.Name() != "own.wasm" {
+	if err != nil || first != second || first.Name() != "own" {
 		t.Errorf("ProgramOf gave %p, then %p, %v, want one program", first, second, err)
 	}
 }
 
-func TestProgramOfRefusesAPluginThatIsNotInstalled(t *testing.T) {
-	directory := t.TempDir()
-	broken := filepath.Join(directory, "broken.wasm")
-	if err := os.WriteFile(broken, []byte("text"), 0o600); err != nil {
-		t.Fatalf("write the plugin: %v", err)
+func TestProgramOfPrefersTheFirstDirectory(t *testing.T) {
+	plugins := installedplugins.In(
+		runtimeFor(t),
+		fstest.MapFS{"own.wasm": {Data: emptyModule}},
+		fstest.MapFS{"own.wasm": {Data: []byte("text")}},
+	)
+
+	if _, err := plugins.ProgramOf(t.Context(), "own"); err != nil {
+		t.Errorf("ProgramOf = %v, want the module of the first directory", err)
 	}
-	for name, plugin := range map[string]struct{ directory, name string }{
-		"not shipped":         {directory, "unknown"},
-		"not in directory":    {directory, "missing.wasm"},
-		"outside directory":   {filepath.Join(directory, ".."), broken},
-		"not WebAssembly":     {directory, "broken.wasm"},
-		"no directory":        {"", "own.wasm"},
-		"directory not found": {filepath.Join(directory, "none"), "own.wasm"},
+}
+
+func TestProgramOfRefusesAPluginThatItCannotUse(t *testing.T) {
+	plugins := installedplugins.In(
+		runtimeFor(t), fstest.MapFS{"broken.wasm": {Data: []byte("text")}},
+	)
+	for name, plugin := range map[string]string{
+		"not installed":     "unknown",
+		"outside directory": "../broken",
+		"not WebAssembly":   "broken",
 	} {
 		t.Run(name, func(t *testing.T) {
-			if _, err := installedplugins.In(plugin.directory, runtimeFor(t)).
-				ProgramOf(t.Context(), plugin.name); err == nil {
+			if _, err := plugins.ProgramOf(t.Context(), plugin); err == nil {
 				t.Error("ProgramOf = nil, want a refusal")
 			}
 		})

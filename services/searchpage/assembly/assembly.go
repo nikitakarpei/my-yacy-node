@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -63,6 +65,7 @@ func RunService(
 	cfg ServiceConfig,
 	listeners Listeners,
 	dial Dial,
+	bundledPlugins fs.FS,
 	registry *prometheus.Registry,
 ) error {
 	runtime, err := pluginprograms.New(ctx, pluginprograms.RunLimits{
@@ -75,7 +78,7 @@ func RunService(
 	}
 	defer func() { _ = runtime.Close(context.WithoutCancel(ctx)) }()
 	offeredSources, err := offeredSourcesFor(
-		ctx, cfg.Sources, installedplugins.In(cfg.PluginDirectory, runtime), dial,
+		ctx, cfg.Sources, installedPluginsFor(cfg, runtime, bundledPlugins), dial,
 	)
 	if err != nil {
 		return errors.Join(err, listeners.Close())
@@ -112,6 +115,17 @@ func RunService(
 	})
 	slog.InfoContext(ctx, msgServiceStopped)
 	return err
+}
+
+func installedPluginsFor(
+	cfg ServiceConfig,
+	runtime *pluginprograms.PluginRuntime,
+	bundledPlugins fs.FS,
+) *installedplugins.InstalledPlugins {
+	if cfg.PluginDirectory == "" {
+		return installedplugins.In(runtime, bundledPlugins)
+	}
+	return installedplugins.In(runtime, os.DirFS(cfg.PluginDirectory), bundledPlugins)
 }
 
 func shortcutsOf(offeredSources []searchpages.OfferedSource) []string {
