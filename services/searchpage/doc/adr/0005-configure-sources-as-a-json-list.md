@@ -24,7 +24,7 @@ sources inside its process, and refuses variables that it sets itself.
 | `explicit` | The source runs only when the query has its shortcut. |
 | `disabled` | The source does not run. |
 
-`SEARCHPAGE_ORDERING` has the ordering plugin and its settings. `SEARCHPAGE_RESULT_LIST_RETENTION`
+`SEARCHPAGE_ORDERING` has the ordering plugin and its settings. `SEARCHPAGE_RESULT_LIST_LIFETIME`
 is how long searchpage keeps a result list in memory, for example `2m`.
 
 `yacypeer` sets its own sources in `SEARCHPAGE_BUILT_IN_SOURCES`. An operator entry with the same
