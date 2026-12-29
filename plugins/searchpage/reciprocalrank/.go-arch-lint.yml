@@ -1,0 +1,33 @@
+version: 3
+workdir: .
+
+allow:
+  depOnAnyVendor: false
+  deepScan: false
+
+components:
+  reciprocalrank:
+    in: .
+  reciprocalrankcmd:
+    in: cmd/reciprocalrank/**
+
+vendors:
+  orderingcontract:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/orderingcontract
+  orderingprogram:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/orderingprogram
+
+deps:
+  reciprocalrank:
+    canUse:
+      - orderingcontract
+  reciprocalrankcmd:
+    mayDependOn:
+      - reciprocalrank
+    canUse:
+      - orderingprogram
+
+excludeFiles:
+  - "_test\\.go"

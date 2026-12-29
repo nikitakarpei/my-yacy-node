@@ -14,6 +14,10 @@ components:
     in: sourcecontract/**
   sourceprogram:
     in: sourceprogram/**
+  orderingcontract:
+    in: orderingcontract/**
+  orderingprogram:
+    in: orderingprogram/**
 
 deps:
   sourceprogram:
@@ -21,6 +25,11 @@ deps:
       - plugincommands
       - plugincontract
       - sourcecontract
+  orderingprogram:
+    mayDependOn:
+      - orderingcontract
+      - plugincommands
+      - plugincontract
 
 excludeFiles:
   - "_test\\.go"

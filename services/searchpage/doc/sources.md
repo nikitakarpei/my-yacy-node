@@ -33,6 +33,7 @@ These plugins are in this repository:
 |---|---|
 | [`corpustext`](../../../plugins/searchpage/corpustext/doc/configuration.md) | Searches the crawled pages. |
 | [`yacysearch`](../../../plugins/searchpage/yacysearch/doc/configuration.md) | Searches the YaCy network. |
+| [`reciprocalrank`](../../../plugins/searchpage/reciprocalrank/doc/configuration.md) | Orders the results of all sources. |
 
 `yacypeer` has the built-in sources `ct` and `ya`. To change one, give its shortcut and only the
 fields that change. For example, this entry disables the YaCy network:
