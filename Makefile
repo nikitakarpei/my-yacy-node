@@ -20,11 +20,8 @@ COVER_PATTERN := $(CURDIR)/tools/covignore-pattern
 COVER_GATE := $(CURDIR)/tools/gate-coverage
 COVER_PACKAGES := $(CURDIR)/tools/coverage-packages
 RACE_FLAG ?=
-# The race detector makes the compiler inside wazero ten times slower. Each function compiles in one goroutine.
-WASM_COMPILER := github.com/tetratelabs/wazero/internal/engine/wazevo
-WASM_COMPILER_FLAGS := $(foreach part,ssa frontend backend/...,-gcflags=$(WASM_COMPILER)/$(part)=-race=false)
 
-export COVERAGE_MIN COVER_PROFILE COVER_PATTERN COVER_PACKAGES RACE_FLAG WASM_COMPILER_FLAGS
+export COVERAGE_MIN COVER_PROFILE COVER_PATTERN COVER_PACKAGES RACE_FLAG
 
 JOBS ?= $(shell nproc 2>/dev/null || echo 4)
 
@@ -111,12 +108,14 @@ android-app-vulnerabilities:
 	@./tools/install --check android
 	$(ANDROID_APP)/gradlew -p $(ANDROID_APP) findReleaseLibraryVulnerabilities --console=plain
 
-# searchpage embeds its plugins, so what tests or builds it needs them compiled first.
+# searchpage embeds its plugins, so what tests or builds it needs them built first. The race detector
+# compiles them ten times slower, so the tests read them from a cache that is filled without it.
 cover-go cover-check-go test-go build-go: searchpage-plugins
 
 searchpage-plugins:
 	@echo "==> searchpage-plugins"
 	@services/searchpage/plugins/build
+	@cd services/searchpage && go run ./cmd/compileplugins .plugin-cache
 
 vulnerabilities-go:
 	@echo "==> vulnerabilities-go"; \
@@ -174,7 +173,7 @@ arch-diagram:
 	@echo "    written to $(ARCH_DIAGRAM_DIR)/"
 
 test-go:
-	@$(call for_each_go,test-go,go test -race $(WASM_COMPILER_FLAGS) ./...)
+	@$(call for_each_go,test-go,go test -race ./...)
 
 build-go:
 	@$(call for_each_go,build-go,go build ./...)
