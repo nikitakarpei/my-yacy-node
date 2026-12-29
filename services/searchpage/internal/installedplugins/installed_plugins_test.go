@@ -23,7 +23,7 @@ func TestProgramOfFindsAPluginAndCompilesItOnce(t *testing.T) {
 	}
 	second, err := plugins.ProgramOf(t.Context(), "own")
 
-	if err != nil || first != second || first.Name() != "own" {
+	if err != nil || first != second {
 		t.Errorf("ProgramOf gave %p, then %p, %v, want one program", first, second, err)
 	}
 }

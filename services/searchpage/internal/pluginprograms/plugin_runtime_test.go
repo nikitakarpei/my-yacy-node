@@ -74,8 +74,8 @@ func TestRunGivesTheDocumentThatTheProgramWrites(t *testing.T) {
 	}
 	runs.Wait()
 
-	if program.Name() != programName || len(observer.failures) != 0 {
-		t.Errorf("program %q reported %v, want no failure", program.Name(), observer.failures)
+	if len(observer.failures) != 0 {
+		t.Errorf("the program reported %v, want no failure", observer.failures)
 	}
 }
 

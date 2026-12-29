@@ -8,8 +8,8 @@ import (
 )
 
 var (
-	offeredSources = []searchqueries.OfferedSource{{Source: "ct"}, {Source: "ya"}}
-	everySource    = []searchqueries.Source{"ct", "ya"}
+	offeredSources = []searchqueries.OfferedSource{{Shortcut: "ct"}, {Shortcut: "ya"}}
+	everyShortcut  = []string{"ct", "ya"}
 )
 
 func TestASearchWithoutOperatorsAsksEverySourceInAllLanguages(t *testing.T) {
@@ -18,8 +18,8 @@ func TestASearchWithoutOperatorsAsksEverySourceInAllLanguages(t *testing.T) {
 	if search.Text() != "peer to peer" {
 		t.Errorf("text = %q, want the query words", search.Text())
 	}
-	if !slices.Equal(search.Sources, everySource) {
-		t.Errorf("sources = %v, want every source", search.Sources)
+	if !slices.Equal(search.Shortcuts, everyShortcut) {
+		t.Errorf("sources = %v, want every source", search.Shortcuts)
 	}
 	if search.Language != "" {
 		t.Errorf("language = %q, want all languages", search.Language)
@@ -32,8 +32,8 @@ func TestASearchWithoutOperatorsAsksEverySourceInAllLanguages(t *testing.T) {
 func TestASourceOperatorChoosesItsSourceAndLeavesTheQueryWords(t *testing.T) {
 	search := searchqueries.SearchFrom("!ya yacy", "", offeredSources)
 
-	if !slices.Equal(search.Sources, []searchqueries.Source{"ya"}) {
-		t.Errorf("sources = %v, want only the YaCy network", search.Sources)
+	if !slices.Equal(search.Shortcuts, []string{"ya"}) {
+		t.Errorf("sources = %v, want only the YaCy network", search.Shortcuts)
 	}
 	if search.Text() != "yacy" {
 		t.Errorf("text = %q, want the word without the operator", search.Text())
@@ -43,8 +43,8 @@ func TestASourceOperatorChoosesItsSourceAndLeavesTheQueryWords(t *testing.T) {
 func TestTwoSourceOperatorsChooseBothSourcesInTheirOwnOrder(t *testing.T) {
 	search := searchqueries.SearchFrom("!ya !ct yacy", "", offeredSources)
 
-	if !slices.Equal(search.Sources, everySource) {
-		t.Errorf("sources = %v, want every source in order", search.Sources)
+	if !slices.Equal(search.Shortcuts, everyShortcut) {
+		t.Errorf("sources = %v, want every source in order", search.Shortcuts)
 	}
 }
 
@@ -54,28 +54,31 @@ func TestAnUnknownSourceOperatorStaysAQueryWord(t *testing.T) {
 	if search.Text() != "!xyz yacy" {
 		t.Errorf("text = %q, want the unknown operator kept", search.Text())
 	}
-	if !slices.Equal(search.Sources, everySource) {
-		t.Errorf("sources = %v, want every source", search.Sources)
+	if !slices.Equal(search.Shortcuts, everyShortcut) {
+		t.Errorf("sources = %v, want every source", search.Shortcuts)
 	}
 }
 
 func TestAnExplicitSourceIsAskedOnlyThroughItsOperator(t *testing.T) {
-	offeredSources := []searchqueries.OfferedSource{{Source: "ya"}, {Source: "br", Explicit: true}}
+	offeredSources := []searchqueries.OfferedSource{
+		{Shortcut: "ya"},
+		{Shortcut: "br", Explicit: true},
+	}
 
 	if search := searchqueries.SearchFrom("yacy", "", offeredSources); !slices.Equal(
-		search.Sources, []searchqueries.Source{"ya"},
+		search.Shortcuts, []string{"ya"},
 	) {
-		t.Errorf("sources = %v, want only the source that is not explicit", search.Sources)
+		t.Errorf("sources = %v, want only the source that is not explicit", search.Shortcuts)
 	}
 	if search := searchqueries.SearchFrom("!br yacy", "", offeredSources); !slices.Equal(
-		search.Sources, []searchqueries.Source{"br"},
+		search.Shortcuts, []string{"br"},
 	) {
-		t.Errorf("sources = %v, want the explicit source", search.Sources)
+		t.Errorf("sources = %v, want the explicit source", search.Shortcuts)
 	}
 	if search := searchqueries.SearchFrom("yacy", "", offeredSources[1:]); len(
-		search.Sources,
+		search.Shortcuts,
 	) != 0 {
-		t.Errorf("sources = %v, want none", search.Sources)
+		t.Errorf("sources = %v, want none", search.Shortcuts)
 	}
 }
 

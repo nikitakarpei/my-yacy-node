@@ -1,5 +1,5 @@
-// Package pluginacceptance decides at start whether searchpage can use a plugin: the plugin must
-// follow a contract that searchpage knows and must accept its configuration.
+// Package pluginacceptance says at start why searchpage refuses a plugin: the plugin must follow a
+// contract that searchpage knows and must accept its configuration.
 package pluginacceptance
 
 import (
@@ -26,19 +26,19 @@ type Contract struct {
 	Versions []int
 }
 
-func Accept(
+func RefusalOf(
 	ctx context.Context,
 	program PluginProgram,
 	contract Contract,
 	configuration any,
 ) error {
-	if err := acceptDescription(ctx, program, contract); err != nil {
+	if err := descriptionRefusalOf(ctx, program, contract); err != nil {
 		return err
 	}
-	return acceptConfiguration(ctx, program, configuration)
+	return configurationRefusalOf(ctx, program, configuration)
 }
 
-func acceptDescription(ctx context.Context, program PluginProgram, contract Contract) error {
+func descriptionRefusalOf(ctx context.Context, program PluginProgram, contract Contract) error {
 	var description plugincontract.Description
 	if !program.Run(ctx, plugincontract.DescribeCommand, struct{}{}, &description) {
 		return fmt.Errorf("%w: %s", errRunFailed, plugincontract.DescribeCommand)
@@ -51,7 +51,7 @@ func acceptDescription(ctx context.Context, program PluginProgram, contract Cont
 	return nil
 }
 
-func acceptConfiguration(ctx context.Context, program PluginProgram, configuration any) error {
+func configurationRefusalOf(ctx context.Context, program PluginProgram, configuration any) error {
 	var verdict plugincontract.ConfigurationVerdict
 	if !program.Run(ctx, plugincontract.CheckConfigurationCommand, configuration, &verdict) {
 		return fmt.Errorf("%w: %s", errRunFailed, plugincontract.CheckConfigurationCommand)
