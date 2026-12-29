@@ -31,7 +31,7 @@ const (
 
 type Configuration struct {
 	CredentialNames CredentialNames `json:"credential_names"`
-	Address         string          `json:"address"`
+	URL             string          `json:"url"`
 	Settings        json.RawMessage `json:"settings,omitempty"`
 }
 
@@ -41,11 +41,11 @@ type CredentialNames struct {
 }
 
 type SearchProgress struct {
-	Address  string          `json:"address"`
-	Settings json.RawMessage `json:"settings,omitempty"`
-	Search   Search          `json:"search"`
-	Answers  [][]Answer      `json:"answers"`
-	Depth    int             `json:"depth"`
+	URL         string          `json:"url"`
+	Settings    json.RawMessage `json:"settings,omitempty"`
+	Search      Search          `json:"search"`
+	Answers     [][]Answer      `json:"answers"`
+	ResultLimit int             `json:"result_limit"`
 }
 
 type Search struct {
@@ -73,14 +73,14 @@ type Answer struct {
 }
 
 type Findings struct {
-	Failure    string   `json:"failure,omitempty"`
-	Results    []Result `json:"results"`
-	RetryAfter int      `json:"retry_after,omitempty"`
+	Failure      string   `json:"failure,omitempty"`
+	Results      []Result `json:"results"`
+	PauseSeconds int      `json:"pause_seconds,omitempty"`
 }
 
 type Result struct {
 	Title           string `json:"title"`
-	Address         string `json:"address"`
+	URL             string `json:"url"`
 	Snippet         string `json:"snippet"`
 	PublicationDate string `json:"publication_date,omitempty"`
 }
