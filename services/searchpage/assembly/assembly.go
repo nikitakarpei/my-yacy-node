@@ -18,7 +18,6 @@ import (
 	resultsourcesyacysearch "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultsources/yacysearch"
 	searchpageobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchpageobservers/applog"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchpages"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/visitrelay"
 	visitrelayobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/visitrelayobservers/applog"
 	"github.com/nikitakarpei/yacy-rwi-node/serviceruntime/httpaccesslog"
@@ -70,7 +69,7 @@ func RunService(
 	mux := http.NewServeMux()
 	mountVisitRelay(mux, cfg.VisitCrawl, dial)
 	mux.Handle("/", searchpages.New(
-		resultSourcesFor(cfg, dial),
+		offeredSourcesFor(cfg, dial),
 		resultLinksFor(cfg.VisitCrawl),
 		cfg.TabBar,
 		searchpageobserversapplog.SearchPageLog{},
@@ -109,26 +108,31 @@ func mountVisitRelay(mux *http.ServeMux, visitCrawl *VisitCrawlConfig, dial Dial
 	))
 }
 
-func resultSourcesFor(
-	cfg ServiceConfig,
-	dial Dial,
-) map[searchqueries.Source]searchpages.ResultSource {
-	sources := map[searchqueries.Source]searchpages.ResultSource{}
+func offeredSourcesFor(cfg ServiceConfig, dial Dial) []searchpages.OfferedSource {
+	var sources []searchpages.OfferedSource
 	if cfg.CorpusTextURL != nil {
-		sources[searchqueries.CrawledPages] = resultsourcescorpustext.New(
-			cfg.CorpusTextURL,
-			dial,
-			cfg.CorpusTextCallDeadline(),
-			resultsourceobserversapplog.CorpusTextLog{},
-		)
+		sources = append(sources, searchpages.OfferedSource{
+			Shortcut: "ct",
+			Name:     "your crawled pages",
+			ResultSource: resultsourcescorpustext.New(
+				cfg.CorpusTextURL,
+				dial,
+				cfg.CorpusTextCallDeadline(),
+				resultsourceobserversapplog.CorpusTextLog{},
+			),
+		})
 	}
 	if cfg.YaCySearchURL != nil {
-		sources[searchqueries.YaCyNetwork] = resultsourcesyacysearch.New(
-			cfg.YaCySearchURL,
-			dial,
-			cfg.YaCySearchCallDeadline,
-			resultsourceobserversapplog.YaCySearchLog{},
-		)
+		sources = append(sources, searchpages.OfferedSource{
+			Shortcut: "ya",
+			Name:     "the YaCy network",
+			ResultSource: resultsourcesyacysearch.New(
+				cfg.YaCySearchURL,
+				dial,
+				cfg.YaCySearchCallDeadline,
+				resultsourceobserversapplog.YaCySearchLog{},
+			),
+		})
 	}
 	return sources
 }

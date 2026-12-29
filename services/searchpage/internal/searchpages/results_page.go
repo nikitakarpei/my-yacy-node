@@ -29,12 +29,11 @@ const (
 )
 
 type resultsPage struct {
-	sources        map[searchqueries.Source]ResultSource
 	resultLinks    ResultLinks
 	observer       PageObserver
 	tabBar         template.HTML
 	template       *template.Template
-	offeredSources []searchqueries.Source
+	offeredSources []OfferedSource
 }
 
 type pageView struct {
@@ -44,7 +43,7 @@ type pageView struct {
 	PreviousPage    string
 	NextPage        string
 	Operators       []operatorView
-	Failures        []string
+	Notices         []string
 	Results         []resultView
 	PageNumber      int
 	Searched        bool
@@ -56,49 +55,45 @@ type operatorView struct {
 }
 
 type resultView struct {
-	Title        string
-	Link         string
-	ShownAddress string
-	Snippet      template.HTML
-}
-
-type sourceAnswer struct {
-	ranking  searchresults.SourceRanking
-	answered bool
+	Title    string
+	Link     string
+	ShownURL string
+	Snippet  template.HTML
 }
 
 func newResultsPage(
-	sources map[searchqueries.Source]ResultSource,
+	offeredSources []OfferedSource,
 	resultLinks ResultLinks,
 	tabBar webuistyle.TabBar,
 	observer PageObserver,
 ) resultsPage {
 	return resultsPage{
-		sources:     sources,
 		resultLinks: resultLinks,
 		observer:    observer,
 		tabBar:      tabBar.HTML(),
 		template: template.Must(
 			template.New("page.html").ParseFS(templateFiles, "templates/page.html"),
 		),
-		offeredSources: offeredSourcesIn(sources),
+		offeredSources: offeredSources,
 	}
-}
-
-func offeredSourcesIn(sources map[searchqueries.Source]ResultSource) []searchqueries.Source {
-	var offeredSources []searchqueries.Source
-	for _, source := range searchqueries.Sources() {
-		if _, offered := sources[source]; offered {
-			offeredSources = append(offeredSources, source)
-		}
-	}
-	return offeredSources
 }
 
 func (p resultsPage) show(w http.ResponseWriter, r *http.Request) {
 	query := strings.TrimSpace(r.URL.Query().Get(queryParam))
-	search := searchqueries.SearchFrom(query, r.URL.Query().Get(pageParam), p.offeredSources)
+	search := searchqueries.SearchFrom(query, r.URL.Query().Get(pageParam), p.sourceChoices())
 	p.render(w, r, p.viewFor(r.Context(), query, search))
+}
+
+func (p resultsPage) sourceChoices() []searchqueries.OfferedSource {
+	choices := make([]searchqueries.OfferedSource, 0, len(p.offeredSources))
+	for _, source := range p.offeredSources {
+		choices = append(choices, searchqueries.OfferedSource{
+			Shortcut: source.Shortcut,
+			Name:     source.Name,
+			Explicit: source.Explicit,
+		})
+	}
+	return choices
 }
 
 func (p resultsPage) viewFor(
@@ -115,58 +110,58 @@ func (p resultsPage) viewFor(
 	if !search.HasWords() {
 		return view
 	}
-	sourceRankings, failedSources := p.sourceRankingsFor(ctx, search)
-	page := searchresults.PageFrom(sourceRankings, search.PageNumber)
+	sources := p.sourcesOf(search)
+	reports := reportsFrom(ctx, sources, search)
+	page := searchresults.PageFrom(sourceRankingsOf(reports), search.PageNumber)
 	view.Searched = true
 	view.PageNumber = search.PageNumber
-	view.Failures = failuresOf(failedSources)
+	view.Notices = noticesFor(sources, reports)
 	view.Results = p.resultViewsOf(page.Results, wordPatternOf(search.Words))
 	view.PreviousPage, view.NextPage = pageLinksFor(query, search, page.HasNextPage)
 	return view
 }
 
-func operatorViewsOf(offeredSources []searchqueries.Source) []operatorView {
+func operatorViewsOf(offeredSources []OfferedSource) []operatorView {
 	views := make([]operatorView, 0, len(offeredSources))
 	for _, source := range offeredSources {
 		views = append(views, operatorView{
-			Shortcut: string(source),
-			Meaning:  sourceTexts[source].meaning,
+			Shortcut: source.Shortcut,
+			Meaning:  operatorMeaningOf(source),
 		})
 	}
 	return views
 }
 
-func (p resultsPage) sourceRankingsFor(
-	ctx context.Context,
-	search searchqueries.Search,
-) ([]searchresults.SourceRanking, []searchqueries.Source) {
-	answers := make([]sourceAnswer, len(search.Sources))
-	var asks sync.WaitGroup
-	for index, source := range search.Sources {
-		asks.Go(func() {
-			ranking, answered := p.sources[source].RankingFor(ctx, search)
-			answers[index] = sourceAnswer{ranking: ranking, answered: answered}
-		})
-	}
-	asks.Wait()
-	sourceRankings := make([]searchresults.SourceRanking, 0, len(answers))
-	var failedSources []searchqueries.Source
-	for index, answer := range answers {
-		if !answer.answered {
-			failedSources = append(failedSources, search.Sources[index])
-			continue
+func (p resultsPage) sourcesOf(search searchqueries.Search) []OfferedSource {
+	sources := make([]OfferedSource, 0, len(search.Shortcuts))
+	for _, source := range p.offeredSources {
+		if slices.Contains(search.Shortcuts, source.Shortcut) {
+			sources = append(sources, source)
 		}
-		sourceRankings = append(sourceRankings, answer.ranking)
 	}
-	return sourceRankings, failedSources
+	return sources
 }
 
-func failuresOf(failedSources []searchqueries.Source) []string {
-	failures := make([]string, 0, len(failedSources))
-	for _, source := range failedSources {
-		failures = append(failures, sourceTexts[source].failure)
+func reportsFrom(
+	ctx context.Context,
+	sources []OfferedSource,
+	search searchqueries.Search,
+) []searchresults.SourceReport {
+	reports := make([]searchresults.SourceReport, len(sources))
+	var asks sync.WaitGroup
+	for index, source := range sources {
+		asks.Go(func() { reports[index] = source.ResultSource.ReportFor(ctx, search) })
 	}
-	return failures
+	asks.Wait()
+	return reports
+}
+
+func sourceRankingsOf(reports []searchresults.SourceReport) []searchresults.SourceRanking {
+	sourceRankings := make([]searchresults.SourceRanking, 0, len(reports))
+	for _, report := range reports {
+		sourceRankings = append(sourceRankings, report.Results)
+	}
+	return sourceRankings
 }
 
 func wordPatternOf(words []string) *regexp.Regexp {
@@ -192,17 +187,17 @@ func (p resultsPage) resultViewsOf(
 	views := make([]resultView, 0, len(results))
 	for _, result := range results {
 		views = append(views, resultView{
-			Title:        result.Title,
-			Link:         p.resultLinks.LinkFor(result.URL),
-			ShownAddress: shownAddressOf(result.URL),
-			Snippet:      highlightedIn(result.Snippet, wordPattern),
+			Title:    result.Title,
+			Link:     p.resultLinks.LinkFor(result.URL),
+			ShownURL: shownURLOf(result.URL),
+			Snippet:  highlightedIn(result.Snippet, wordPattern),
 		})
 	}
 	return views
 }
 
-func shownAddressOf(address string) string {
-	shown := address
+func shownURLOf(resultURL string) string {
+	shown := resultURL
 	for _, prefix := range []string{"https://", "http://", "www."} {
 		shown = strings.TrimPrefix(shown, prefix)
 	}

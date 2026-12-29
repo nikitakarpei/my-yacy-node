@@ -1,6 +1,7 @@
 // Package searchqueries reads a search from the query that a person types and the page that they
 // ask for. Operators in the query choose among the offered sources and the language of the
-// search; every other word is a query word.
+// search; every other word is a query word. A query without a source operator searches every offered
+// source that is not explicit.
 package searchqueries
 
 import (
@@ -8,12 +9,11 @@ import (
 	"strings"
 )
 
-type Source string
-
-const (
-	CrawledPages Source = "ct"
-	YaCyNetwork  Source = "ya"
-)
+type OfferedSource struct {
+	Shortcut string
+	Name     string
+	Explicit bool
+}
 
 const (
 	sourceOperator   = "!"
@@ -25,20 +25,16 @@ const (
 type Search struct {
 	Language   string
 	Words      []string
-	Sources    []Source
+	Shortcuts  []string
 	PageNumber int
 }
 
-func Sources() []Source {
-	return []Source{CrawledPages, YaCyNetwork}
-}
-
-func SearchFrom(query string, pageNumber string, offeredSources []Source) Search {
+func SearchFrom(query string, pageNumber string, offeredSources []OfferedSource) Search {
 	search := Search{PageNumber: pageNumberFrom(pageNumber)}
-	chosenSources := map[Source]bool{}
+	chosenShortcuts := map[string]bool{}
 	for _, word := range strings.Fields(query) {
-		if source, isOperator := sourceOf(word, offeredSources); isOperator {
-			chosenSources[source] = true
+		if shortcut, isOperator := shortcutOf(word, offeredSources); isOperator {
+			chosenShortcuts[shortcut] = true
 			continue
 		}
 		if language, isOperator := languageOf(word); isOperator {
@@ -47,7 +43,7 @@ func SearchFrom(query string, pageNumber string, offeredSources []Source) Search
 		}
 		search.Words = append(search.Words, word)
 	}
-	search.Sources = sourcesFrom(chosenSources, offeredSources)
+	search.Shortcuts = shortcutsFrom(chosenShortcuts, offeredSources)
 	return search
 }
 
@@ -59,14 +55,14 @@ func pageNumberFrom(pageNumber string) int {
 	return number
 }
 
-func sourceOf(word string, offeredSources []Source) (Source, bool) {
-	shortcut, isOperator := strings.CutPrefix(word, sourceOperator)
+func shortcutOf(word string, offeredSources []OfferedSource) (string, bool) {
+	operand, isOperator := strings.CutPrefix(word, sourceOperator)
 	if !isOperator {
 		return "", false
 	}
-	for _, source := range offeredSources {
-		if string(source) == shortcut {
-			return source, true
+	for _, offeredSource := range offeredSources {
+		if offeredSource.Shortcut == operand {
+			return offeredSource.Shortcut, true
 		}
 	}
 	return "", false
@@ -86,17 +82,15 @@ func languageOf(word string) (string, bool) {
 	return code, true
 }
 
-func sourcesFrom(chosenSources map[Source]bool, offeredSources []Source) []Source {
-	if len(chosenSources) == 0 {
-		return offeredSources
-	}
-	sources := make([]Source, 0, len(chosenSources))
-	for _, source := range offeredSources {
-		if chosenSources[source] {
-			sources = append(sources, source)
+func shortcutsFrom(chosenShortcuts map[string]bool, offeredSources []OfferedSource) []string {
+	var shortcuts []string
+	for _, offeredSource := range offeredSources {
+		if chosenShortcuts[offeredSource.Shortcut] ||
+			(len(chosenShortcuts) == 0 && !offeredSource.Explicit) {
+			shortcuts = append(shortcuts, offeredSource.Shortcut)
 		}
 	}
-	return sources
+	return shortcuts
 }
 
 func (s Search) HasWords() bool {
