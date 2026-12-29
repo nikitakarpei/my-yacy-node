@@ -2,6 +2,7 @@ package searchpageassembly_test
 
 import (
 	"context"
+	"embed"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -9,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"regexp"
 	"slices"
 	"strconv"
@@ -93,6 +95,7 @@ func TestRunServiceStopsOverAPluginThatItCannotUse(t *testing.T) {
 		searchpage.ServiceConfig{Sources: sources, PluginCacheDirectory: pluginCacheDirectory},
 		listeners,
 		(&net.Dialer{}).DialContext,
+		os.DirFS(pluginDirectory),
 		prometheus.NewRegistry(),
 	)
 
@@ -104,7 +107,10 @@ func TestRunServiceStopsOverAPluginThatItCannotUse(t *testing.T) {
 	}
 }
 
-const pluginCacheDirectory = "../.plugin-cache"
+const (
+	pluginDirectory      = "../../../plugins/searchpage/.modules"
+	pluginCacheDirectory = "../../../plugins/searchpage/.plugin-cache"
+)
 
 func runService(
 	t *testing.T,
@@ -112,12 +118,13 @@ func runService(
 	registry *prometheus.Registry,
 ) string {
 	t.Helper()
+	cfg.PluginDirectory = pluginDirectory
 	cfg.PluginCacheDirectory = pluginCacheDirectory
 	listeners := searchpage.Listeners{Page: listenerFor(t)}
 	ctx, cancel := context.WithCancel(context.Background())
 	serviceDone := make(chan error, 1)
 	go func() {
-		serviceDone <- searchpage.RunService(ctx, cfg, listeners, (&net.Dialer{}).DialContext, registry)
+		serviceDone <- searchpage.RunService(ctx, cfg, listeners, (&net.Dialer{}).DialContext, embed.FS{}, registry)
 	}()
 	t.Cleanup(func() {
 		cancel()

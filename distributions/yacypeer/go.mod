@@ -2,6 +2,8 @@ module github.com/nikitakarpei/yacy-rwi-node/yacypeer
 
 go 1.27.3
 
+replace github.com/nikitakarpei/yacy-rwi-node/searchpagecontract => ../../services/searchpage/contract
+
 require (
 	github.com/klauspost/compress v1.20.4
 	github.com/nats-io/nats-server/v2 v2.15.3
@@ -121,6 +123,7 @@ require (
 	github.com/nikitakarpei/yacy-rwi-node/pageformats v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/robotsmeta v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/searchdocument v0.0.0 // indirect
+	github.com/nikitakarpei/yacy-rwi-node/searchpagecontract v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/spamassessment v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/stopwords v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/storedfields v0.0.0 // indirect

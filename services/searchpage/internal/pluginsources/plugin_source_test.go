@@ -11,13 +11,13 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/plugincommands"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginsources"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchresults"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourcecontract"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpoints"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceprogram"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/plugincommands"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourceprogram"
 )
 
 type pagedPlugin struct {
