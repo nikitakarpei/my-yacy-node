@@ -72,8 +72,8 @@ func runSearchPage(t *testing.T, visitCrawlAddress string) string {
 	}))
 	t.Cleanup(corpusText.Close)
 	settings := map[string]string{
-		searchpage.EnvCorpusTextURL:   corpusText.URL,
-		searchpage.EnvYaCySearchURL:   "http://127.0.0.1:1",
+		searchpage.EnvSources: `[{"shortcut":"ct","name":"your crawled pages",` +
+			`"plugin":"corpustext","address":"` + corpusText.URL + `"}]`,
 		searchpage.EnvVisitCrawlURL:   "http://" + visitCrawlAddress,
 		searchpage.EnvVisitLinkSecret: linkSecret,
 		searchpage.EnvListenAddr:      "127.0.0.1:0",

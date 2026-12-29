@@ -19,6 +19,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	searchpage "github.com/nikitakarpei/yacy-rwi-node/searchpage/assembly"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceentries"
 	"github.com/nikitakarpei/yacy-rwi-node/serviceruntime/servergroup"
 )
 
@@ -34,14 +35,12 @@ func TestRunServiceServesTheResultsOfBothSourcesAndRelaysVisits(t *testing.T) {
 	registry := prometheus.NewRegistry()
 
 	pageURL := runService(t, searchpage.ServiceConfig{
-		CorpusTextURL: urlOf(t, corpusText.URL),
-		YaCySearchURL: urlOf(t, yacySearch.URL),
+		Sources: sourcesAt(t, corpusText.URL, yacySearch.URL),
 		VisitCrawl: &searchpage.VisitCrawlConfig{
 			URL:          urlOf(t, visitCrawl.URL),
 			LinkSecret:   "secret",
 			LinkLifetime: time.Hour,
 		},
-		YaCySearchCallDeadline: 5 * time.Second,
 	}, registry)
 
 	page := bodyAt(t, pageURL+"/search?q=page")
@@ -66,8 +65,7 @@ func TestRunServiceWithOnlyTheYaCyNetworkLinksResultsStraightToTheirPages(t *tes
 		`"title":"Network page","description":"network"}]}]}`)
 
 	pageURL := runService(t, searchpage.ServiceConfig{
-		YaCySearchURL:          urlOf(t, yacySearch.URL),
-		YaCySearchCallDeadline: 5 * time.Second,
+		Sources: sourcesAt(t, "", yacySearch.URL),
 	}, prometheus.NewRegistry())
 
 	page := bodyAt(t, pageURL+"/search?q=page")
@@ -82,6 +80,27 @@ func TestRunServiceWithOnlyTheYaCyNetworkLinksResultsStraightToTheirPages(t *tes
 	if status := statusOf(t, pageURL+"/visit?url=https%3A%2F%2Fnetwork.example%2F"); status !=
 		http.StatusNotFound {
 		t.Errorf("visit answered %d, want no visit route", status)
+	}
+}
+
+func TestRunServiceStopsOverAPluginThatItCannotUse(t *testing.T) {
+	sources := sourcesAt(t, "", "http://127.0.0.1:1")
+	sources[0].Settings = []byte(`{"color":"red"}`)
+	listeners := searchpage.Listeners{Page: listenerFor(t)}
+
+	err := searchpage.RunService(
+		t.Context(),
+		searchpage.ServiceConfig{Sources: sources},
+		listeners,
+		(&net.Dialer{}).DialContext,
+		prometheus.NewRegistry(),
+	)
+
+	if err == nil || !strings.Contains(err.Error(), `source "ya"`) {
+		t.Errorf("RunService = %v, want the source named", err)
+	}
+	if err := listeners.Close(); err == nil {
+		t.Error("the page listener is still open")
 	}
 }
 
@@ -116,9 +135,7 @@ func TestAResultThatBothSourcesRankLowShowsOnTheFirstPageAndNoResultRepeats(t *t
 	corpusText := corpusTextRanking(t, addressesWith(sharedAddress, 8, "crawled"))
 	yacySearch := yacySearchRanking(t, addressesWith(sharedAddress, 15, "network"))
 	pageURL := runService(t, searchpage.ServiceConfig{
-		CorpusTextURL:          urlOf(t, corpusText.URL),
-		YaCySearchURL:          urlOf(t, yacySearch.URL),
-		YaCySearchCallDeadline: 5 * time.Second,
+		Sources: sourcesAt(t, corpusText.URL, yacySearch.URL),
 	}, prometheus.NewRegistry())
 
 	firstPage := resultAddressesIn(bodyAt(t, pageURL+"/search?q=page"))
@@ -247,6 +264,22 @@ func serverAnswering(t *testing.T, answer string) *httptest.Server {
 	return server
 }
 
+func sourcesAt(t *testing.T, corpusTextURL, yacySearchURL string) []sourceentries.SourceEntry {
+	t.Helper()
+	list := strings.NewReplacer(
+		"http://corpustext:8096", corpusTextURL, "http://yacydhtsearch:8080", yacySearchURL,
+	).Replace(bothSources)
+	if corpusTextURL == "" {
+		_, list, _ = strings.Cut(list, "},")
+		list = "[" + list
+	}
+	sources, err := sourceentries.EntriesFrom("", list)
+	if err != nil {
+		t.Fatalf("read the sources: %v", err)
+	}
+	return sources
+}
+
 func urlOf(t *testing.T, raw string) *url.URL {
 	t.Helper()
 	parsed, err := url.Parse(raw)
@@ -313,9 +346,7 @@ func redirectOf(t *testing.T, visitURL string) string {
 
 func answerTo(t *testing.T, client *http.Client, target string) *http.Response {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-	t.Cleanup(cancel)
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, target, nil)
 	if err != nil {
 		t.Fatalf("build request: %v", err)
 	}

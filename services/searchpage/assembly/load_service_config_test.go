@@ -8,10 +8,13 @@ import (
 	searchpage "github.com/nikitakarpei/yacy-rwi-node/searchpage/assembly"
 )
 
+const bothSources = `[{"shortcut":"ct","name":"your crawled pages","plugin":"corpustext",` +
+	`"address":"http://corpustext:8096"},{"shortcut":"ya","name":"the YaCy network",` +
+	`"plugin":"yacysearch","address":"http://yacydhtsearch:8080"}]`
+
 func everySetting() map[string]string {
 	return map[string]string{
-		searchpage.EnvCorpusTextURL:   "http://corpustext:8096",
-		searchpage.EnvYaCySearchURL:   "http://yacydhtsearch:8080",
+		searchpage.EnvSources:         bothSources,
 		searchpage.EnvVisitCrawlURL:   "http://visitcrawl:8091",
 		searchpage.EnvVisitLinkSecret: "secret",
 	}
@@ -27,8 +30,8 @@ func TestLoadServiceConfigReadsTheSourcesVisitCrawlAndTheDefaults(t *testing.T) 
 		t.Fatalf("LoadServiceConfig: %v", err)
 	}
 
-	if cfg.CorpusTextURL.String() != "http://corpustext:8096" ||
-		cfg.YaCySearchURL.String() != "http://yacydhtsearch:8080" {
+	if len(cfg.Sources) != 2 || cfg.Sources[0].Shortcut != "ct" ||
+		cfg.Sources[1].Shortcut != "ya" {
 		t.Errorf("config = %+v, want both sources", cfg)
 	}
 	if cfg.VisitCrawl == nil || cfg.VisitCrawl.URL.String() != "http://visitcrawl:8091" ||
@@ -40,15 +43,13 @@ func TestLoadServiceConfigReadsTheSourcesVisitCrawlAndTheDefaults(t *testing.T) 
 		)
 	}
 	if cfg.ListenAddr != searchpage.DefaultListenAddr ||
-		cfg.OpsAddr != searchpage.DefaultOpsAddr ||
-		cfg.YaCySearchCallDeadline != searchpage.DefaultYaCySearchCallDeadline {
+		cfg.OpsAddr != searchpage.DefaultOpsAddr || cfg.PluginDirectory != "" {
 		t.Errorf("config = %+v, want the defaults", cfg)
 	}
 }
 
-func TestLoadServiceConfigReadsTheDurationsTheOperatorSets(t *testing.T) {
+func TestLoadServiceConfigReadsTheVisitLinkLifetime(t *testing.T) {
 	settings := everySetting()
-	settings[searchpage.EnvYaCySearchCallDeadline] = "20s"
 	settings[searchpage.EnvVisitLinkLifetime] = "1h"
 
 	cfg, err := searchpage.LoadServiceConfig(getenvFrom(settings))
@@ -56,21 +57,24 @@ func TestLoadServiceConfigReadsTheDurationsTheOperatorSets(t *testing.T) {
 		t.Fatalf("LoadServiceConfig: %v", err)
 	}
 
-	if cfg.YaCySearchCallDeadline != 20*time.Second || cfg.VisitCrawl.LinkLifetime != time.Hour {
-		t.Errorf("config = %+v, want the durations the operator sets", cfg)
+	if cfg.VisitCrawl.LinkLifetime != time.Hour {
+		t.Errorf("config = %+v, want the lifetime the operator sets", cfg.VisitCrawl)
 	}
 }
 
-func TestLoadServiceConfigReadsOneSourceWithoutVisitCrawl(t *testing.T) {
+func TestLoadServiceConfigLetsAnOperatorDisableABuiltInSource(t *testing.T) {
 	cfg, err := searchpage.LoadServiceConfig(getenvFrom(map[string]string{
-		searchpage.EnvYaCySearchURL: "http://yacydhtsearch:8080",
+		searchpage.EnvBuiltInSources:  bothSources,
+		searchpage.EnvSources:         `[{"shortcut":"ya","disabled":true}]`,
+		searchpage.EnvPluginDirectory: "/plugins",
 	}))
 	if err != nil {
 		t.Fatalf("LoadServiceConfig: %v", err)
 	}
 
-	if cfg.CorpusTextURL != nil || cfg.YaCySearchURL == nil || cfg.VisitCrawl != nil {
-		t.Errorf("config = %+v, want only the YaCy network", cfg)
+	if len(cfg.Sources) != 2 || cfg.Sources[0].Disabled || !cfg.Sources[1].Disabled ||
+		cfg.PluginDirectory != "/plugins" || cfg.VisitCrawl != nil {
+		t.Errorf("config = %+v, want only the YaCy network disabled", cfg)
 	}
 }
 
@@ -98,15 +102,21 @@ func TestLoadServiceConfigRefusesATabBarItCannotShow(t *testing.T) {
 	}
 }
 
-func TestLoadServiceConfigRefusesNoSource(t *testing.T) {
-	settings := everySetting()
-	delete(settings, searchpage.EnvCorpusTextURL)
-	delete(settings, searchpage.EnvYaCySearchURL)
+func TestLoadServiceConfigRefusesSourcesThatItCannotSearch(t *testing.T) {
+	for name, sources := range map[string]string{
+		"none":         "",
+		"broken":       "{",
+		"all disabled": strings.ReplaceAll(bothSources, `"shortcut"`, `"disabled":true,"shortcut"`),
+	} {
+		t.Run(name, func(t *testing.T) {
+			settings := everySetting()
+			settings[searchpage.EnvSources] = sources
 
-	_, err := searchpage.LoadServiceConfig(getenvFrom(settings))
-	if err == nil || !strings.Contains(err.Error(), searchpage.EnvCorpusTextURL) ||
-		!strings.Contains(err.Error(), searchpage.EnvYaCySearchURL) {
-		t.Errorf("LoadServiceConfig = %v, want both sources named", err)
+			_, err := searchpage.LoadServiceConfig(getenvFrom(settings))
+			if err == nil || !strings.Contains(err.Error(), searchpage.EnvSources) {
+				t.Errorf("LoadServiceConfig = %v, want %s named", err, searchpage.EnvSources)
+			}
+		})
 	}
 }
 
@@ -124,29 +134,14 @@ func TestLoadServiceConfigRefusesHalfOfVisitCrawl(t *testing.T) {
 	}
 }
 
-func TestLoadServiceConfigRefusesAURLThatIsNotAWebAddress(t *testing.T) {
-	for _, name := range []string{
-		searchpage.EnvCorpusTextURL, searchpage.EnvYaCySearchURL, searchpage.EnvVisitCrawlURL,
+func TestLoadServiceConfigRefusesAVisitCrawlSettingThatItCannotUse(t *testing.T) {
+	for name, value := range map[string]string{
+		searchpage.EnvVisitCrawlURL:     "ftp://elsewhere",
+		searchpage.EnvVisitLinkLifetime: "0s",
 	} {
 		t.Run(name, func(t *testing.T) {
 			settings := everySetting()
-			settings[name] = "ftp://elsewhere"
-
-			_, err := searchpage.LoadServiceConfig(getenvFrom(settings))
-			if err == nil || !strings.Contains(err.Error(), name) {
-				t.Errorf("LoadServiceConfig = %v, want %s named", err, name)
-			}
-		})
-	}
-}
-
-func TestLoadServiceConfigRefusesADurationThatIsNotPositive(t *testing.T) {
-	for _, name := range []string{
-		searchpage.EnvYaCySearchCallDeadline, searchpage.EnvVisitLinkLifetime,
-	} {
-		t.Run(name, func(t *testing.T) {
-			settings := everySetting()
-			settings[name] = "0s"
+			settings[name] = value
 
 			_, err := searchpage.LoadServiceConfig(getenvFrom(settings))
 			if err == nil || !strings.Contains(err.Error(), name) {

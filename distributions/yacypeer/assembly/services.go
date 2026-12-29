@@ -389,8 +389,7 @@ func (p peer) downstreamServiceAssembliesWith(
 		listeningServiceAssemblyFrom(
 			searchpageService,
 			serviceenvironment.Wiring{
-				searchpageassembly.EnvYaCySearchURL:   upstreamURLs[yacydhtsearchService].String(),
-				searchpageassembly.EnvCorpusTextURL:   upstreamURLs[corpustextService].String(),
+				searchpageassembly.EnvBuiltInSources:  searchSourcesSettingFor(upstreamURLs),
 				searchpageassembly.EnvVisitCrawlURL:   upstreamURLs[visitcrawlService].String(),
 				searchpageassembly.EnvVisitLinkSecret: p.visitLinkSecret,
 				searchpageassembly.EnvTabBar:          p.webUILinks.SettingFor(webuitabs.Search),
