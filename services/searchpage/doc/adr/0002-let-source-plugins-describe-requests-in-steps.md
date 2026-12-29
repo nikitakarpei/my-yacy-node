@@ -17,7 +17,7 @@ A source plugin plans requests and reads answers. searchpage sends the requests.
 
 | Command | Input | Output |
 | --- | --- | --- |
-| `check` | `{address, settings, credential_names: {headers, query}}` | `{}` or `{failure}` |
+| `check_configuration` | `{address, settings, credential_names: {headers, query}}` | `{}` or `{failure}` |
 | `plan_requests` | `{address, settings, search: {words, language}, depth, answers}` | `{requests: [{method, path, query, headers, body}]}` |
 | `read_answers` | the same | `{results: [{title, address, snippet, publication_date}], failure, retry_after}` |
 

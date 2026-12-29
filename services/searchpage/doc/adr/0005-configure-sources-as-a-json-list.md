@@ -30,7 +30,7 @@ the time that a result list is held.
 `yacypeer` sets its own sources in `SEARCHPAGE_BUILT_IN_SOURCES`. An operator entry with the same
 shortcut changes only the fields that it gives, or replaces the entry when it names another plugin.
 
-An invalid entry, a missing plugin or a failed `check` stops the start. searchpage calls each
+An invalid entry, a missing plugin or a failed `check_configuration` stops the start. searchpage calls each
 source directly.
 
 ## Consequences

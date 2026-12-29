@@ -26,7 +26,7 @@ stdin, writes JSON on stdout, and exits with 0. Anything else is a failed run.
 searchpage runs two commands of each plugin at start:
 
 - `describe` gives `{kind, contract_version}`. `kind` is `source` or `ordering`.
-- `check` gets a source entry or the ordering settings, and gives `{}` or `{failure}`.
+- `check_configuration` gets a source entry or the ordering settings, and gives `{}` or `{failure}`.
 
 Each kind has its own contract versions. searchpage accepts the current one and the one before.
 Both sides ignore unknown fields. A change that they cannot ignore safely raises the version.
