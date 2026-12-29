@@ -18,9 +18,6 @@ vendors:
   sourcecontract:
     in:
       - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract
-  plugincommands:
-    in:
-      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/plugincommands
   sourceprogram:
     in:
       - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourceprogram
@@ -34,7 +31,6 @@ deps:
     mayDependOn:
       - corpustext
     canUse:
-      - plugincommands
       - sourceprogram
 
 excludeFiles:

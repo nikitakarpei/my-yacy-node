@@ -21,12 +21,8 @@ type Program struct {
 	runLimits RunLimits
 }
 
-func (p *Program) Name() string {
-	return p.name
-}
-
 func (p *Program) Run(ctx context.Context, command string, input any, output any) bool {
-	document, err := p.documentFrom(ctx, command, input)
+	document, err := p.runCommand(ctx, command, input)
 	if err == nil {
 		err = p.decode(ctx, command, document, output)
 	}
@@ -37,7 +33,7 @@ func (p *Program) Run(ctx context.Context, command string, input any, output any
 	return true
 }
 
-func (p *Program) documentFrom(ctx context.Context, command string, input any) ([]byte, error) {
+func (p *Program) runCommand(ctx context.Context, command string, input any) ([]byte, error) {
 	inputDocument, err := json.Marshal(input)
 	if err != nil {
 		return nil, fmt.Errorf("write the input: %w", err)
@@ -77,9 +73,9 @@ func (p *Program) decode(
 	if err := json.Unmarshal(document, output); err != nil {
 		return fmt.Errorf("read the output: %w", err)
 	}
-	knownFieldsOnly := json.NewDecoder(bytes.NewReader(document))
-	knownFieldsOnly.DisallowUnknownFields()
-	if err := knownFieldsOnly.Decode(output); err != nil {
+	strictDecoder := json.NewDecoder(bytes.NewReader(document))
+	strictDecoder.DisallowUnknownFields()
+	if err := strictDecoder.Decode(output); err != nil {
 		p.observer.UnknownFieldGiven(ctx, p.name, command, err)
 	}
 	return nil

@@ -56,11 +56,11 @@ func settingsFrom(document json.RawMessage) (weightSettings, error) {
 	return settings, nil
 }
 
-func (ReciprocalRank) OrderOf(searchResults orderingcontract.SearchResults) []int {
-	settings, _ := settingsFrom(searchResults.Settings)
-	order := make([]int, len(searchResults.Results))
-	scores := make([]float64, len(searchResults.Results))
-	for index, result := range searchResults.Results {
+func (ReciprocalRank) OrderOf(mergedResults orderingcontract.MergedResults) []int {
+	settings, _ := settingsFrom(mergedResults.Settings)
+	order := make([]int, len(mergedResults.Results))
+	scores := make([]float64, len(mergedResults.Results))
+	for index, result := range mergedResults.Results {
 		order[index] = index
 		scores[index] = settings.scoreOf(result)
 	}

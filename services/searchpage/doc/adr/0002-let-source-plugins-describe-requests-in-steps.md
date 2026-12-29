@@ -17,9 +17,9 @@ A source plugin plans requests and reads answers. searchpage sends the requests.
 
 | Command | Input | Output |
 | --- | --- | --- |
-| `check_configuration` | `{address, settings, credential_names: {headers, query}}` | `{}` or `{failure}` |
-| `plan_requests` | `{address, settings, search: {words, language}, depth, answers}` | `{requests: [{method, path, query, headers, body}]}` |
-| `read_answers` | the same | `{results: [{title, address, snippet, publication_date}], failure, retry_after}` |
+| `check_configuration` | `{url, settings, credential_names: {headers, query}}` | `{}` or `{failure}` |
+| `plan_requests` | `{url, settings, search: {words, language}, result_limit, answers}` | `{requests: [{method, path, query, headers, body}]}` |
+| `read_answers` | the same | `{results: [{title, url, snippet, publication_date}], failure, pause_seconds}` |
 
 searchpage repeats `plan_requests` with all answers so far until it gives no requests, or until a
 limit or the deadline of the source. Then it runs `read_answers` once.
@@ -27,8 +27,8 @@ limit or the deadline of the source. Then it runs `read_answers` once.
 Requests:
 
 - The requests of one step go out at the same time. `answers` has one list for each step.
-- `path` is empty or starts with `/`, and is added to `address`. A request or redirect cannot
-  leave the scheme, host and port of `address`.
+- `path` is empty or starts with `/`, and is added to `url`. A request or redirect cannot
+  leave the scheme, host and port of `url`.
 - `query` and `headers` map a name to a list of strings.
 - searchpage adds the credentials, which are fixed headers or query values. The plugin gets only
   their names, and the log gets no URL, header or body.
@@ -43,10 +43,10 @@ Results:
 
 - The best result is first. `title` and `snippet` are plain text. `publication_date` is optional,
   in RFC 3339.
-- searchpage drops results without an absolute HTTP or HTTPS address.
+- searchpage drops results without an absolute HTTP or HTTPS URL.
 - `failure` is optional. With results the source is incomplete, without them it failed. The page
   shows a notice, and the log has the text.
-- `retry_after` pauses a failed source for that many seconds, for all searches.
+- `pause_seconds` pauses a failed source for that many seconds, for all searches.
 
 ## Consequences
 
