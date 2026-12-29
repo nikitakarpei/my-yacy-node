@@ -10,7 +10,7 @@ import (
 const (
 	msgSourceFailed       = "source failed"
 	msgSourceGaveOnlyPart = "source gave only a part of its results"
-	msgResultsDropped     = "source gave results without a web address"
+	msgResultsDropped     = "source gave results without a web URL"
 )
 
 type PluginSourceLog struct {

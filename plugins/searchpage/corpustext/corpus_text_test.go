@@ -12,8 +12,8 @@ var plugin = corpustext.CorpusText{}
 
 func searchProgress(answers ...sourcecontract.Answer) sourcecontract.SearchProgress {
 	progress := sourcecontract.SearchProgress{
-		Search: sourcecontract.Search{Words: []string{"free", "software"}, Language: "de"},
-		Depth:  50,
+		Search:      sourcecontract.Search{Words: []string{"free", "software"}, Language: "de"},
+		ResultLimit: 50,
 	}
 	if len(answers) > 0 {
 		progress.Answers = [][]sourcecontract.Answer{answers}
@@ -21,7 +21,7 @@ func searchProgress(answers ...sourcecontract.Answer) sourcecontract.SearchProgr
 	return progress
 }
 
-func TestRequestsForAsksOnceForTheWholeDepth(t *testing.T) {
+func TestRequestsForAsksOnceForAllResults(t *testing.T) {
 	requests := plugin.RequestsFor(searchProgress())
 
 	want := []sourcecontract.Request{{
@@ -49,8 +49,8 @@ func TestFindingsFromGivesTheMatchesInTheirOrder(t *testing.T) {
 	}))
 
 	want := sourcecontract.Findings{Results: []sourcecontract.Result{
-		{Title: "A", Address: "https://a.example/", Snippet: "first"},
-		{Title: "B", Address: "https://b.example/", Snippet: "second"},
+		{Title: "A", URL: "https://a.example/", Snippet: "first"},
+		{Title: "B", URL: "https://b.example/", Snippet: "second"},
 	}}
 	if !reflect.DeepEqual(findings, want) {
 		t.Errorf("findings = %+v, want %+v", findings, want)

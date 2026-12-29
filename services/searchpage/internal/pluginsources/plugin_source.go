@@ -39,10 +39,10 @@ type Observer interface {
 }
 
 type Configuration struct {
-	Address         string
+	URL             string
 	CredentialNames sourcecontract.CredentialNames
 	Settings        json.RawMessage
-	Depth           int
+	ResultLimit     int
 	Deadline        time.Duration
 }
 
@@ -79,7 +79,7 @@ func (s *PluginSource) AcceptPlugin(ctx context.Context) error {
 			Versions: []int{sourcecontract.Version},
 		},
 		sourcecontract.Configuration{
-			Address:         s.configuration.Address,
+			URL:             s.configuration.URL,
 			Settings:        s.configuration.Settings,
 			CredentialNames: s.configuration.CredentialNames,
 		},
@@ -112,11 +112,11 @@ func (s *PluginSource) answeredProgressOf(
 	defer cancel()
 	allowance := sourceendpoints.SearchAllowanceOf(requestLimit, answerByteLimit)
 	progress := sourcecontract.SearchProgress{
-		Address:  s.configuration.Address,
-		Settings: s.configuration.Settings,
-		Search:   sourcecontract.Search{Words: search.Words, Language: search.Language},
-		Depth:    s.configuration.Depth,
-		Answers:  [][]sourcecontract.Answer{},
+		URL:         s.configuration.URL,
+		Settings:    s.configuration.Settings,
+		Search:      sourcecontract.Search{Words: search.Words, Language: search.Language},
+		ResultLimit: s.configuration.ResultLimit,
+		Answers:     [][]sourcecontract.Answer{},
 	}
 	for range stepLimit {
 		var plan sourcecontract.RequestPlan
@@ -161,7 +161,7 @@ func (s *PluginSource) reportFrom(
 		return searchresults.SourceReport{State: searchresults.PartOfResults, Results: results}
 	default:
 		s.observer.SourceFailed(ctx, findings.Failure)
-		s.pause.LastAtLeast(time.Duration(findings.RetryAfter) * time.Second)
+		s.pause.LastAtLeast(time.Duration(findings.PauseSeconds) * time.Second)
 		return searchresults.SourceReport{State: searchresults.SourceFailure}
 	}
 }
@@ -172,18 +172,18 @@ func (s *PluginSource) usableResultsOf(
 ) []searchresults.Result {
 	results := make([]searchresults.Result, 0, len(findings.Results))
 	for _, result := range findings.Results {
-		if isWebAddress(result.Address) {
+		if isWebURL(result.URL) {
 			results = append(results, searchresults.Result(result))
 		}
 	}
 	if dropped := len(findings.Results) - len(results); dropped > 0 {
 		s.observer.ResultsDropped(ctx, dropped)
 	}
-	return results[:min(len(results), s.configuration.Depth)]
+	return results[:min(len(results), s.configuration.ResultLimit)]
 }
 
-func isWebAddress(address string) bool {
-	parsedAddress, err := url.Parse(address)
-	return err == nil && parsedAddress.Host != "" &&
-		(parsedAddress.Scheme == "http" || parsedAddress.Scheme == "https")
+func isWebURL(resultURL string) bool {
+	parsedURL, err := url.Parse(resultURL)
+	return err == nil && parsedURL.Host != "" &&
+		(parsedURL.Scheme == "http" || parsedURL.Scheme == "https")
 }

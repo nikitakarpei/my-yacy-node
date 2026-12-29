@@ -12,7 +12,7 @@ import (
 type echoingPlugin struct{}
 
 func (echoingPlugin) ConfigurationFailureOf(configuration sourcecontract.Configuration) string {
-	return "refused " + configuration.Address
+	return "refused " + configuration.URL
 }
 
 func (echoingPlugin) RequestsFor(
@@ -33,7 +33,7 @@ func TestCommandsOfAnswerTheSourceContract(t *testing.T) {
 			`{}`, `{"kind":"source","contract_version":1}`,
 		},
 		"check_configuration": {
-			`{"address":"http://a.example"}`, `{"failure":"refused http://a.example"}`,
+			`{"url":"http://a.example"}`, `{"failure":"refused http://a.example"}`,
 		},
 		"plan_requests": {
 			`{"search":{"words":["a","b"]}}`, `{"requests":[{"method":"GET","path":"/a b"}]}`,

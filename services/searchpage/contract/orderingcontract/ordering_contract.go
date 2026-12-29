@@ -28,7 +28,7 @@ type Search struct {
 }
 
 type Result struct {
-	Address    string      `json:"address"`
+	URL        string      `json:"url"`
 	Placements []Placement `json:"placements"`
 }
 

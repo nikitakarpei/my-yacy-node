@@ -7,14 +7,14 @@ import (
 )
 
 const (
-	noSourceNotice        = "No source searches without its operator. Add a source operator to the query."
+	noSourceNotice        = "Every source here needs its shortcut in the query."
 	orderingFailureNotice = "Failed to order the results."
 	pauseEndLayout        = "2006-01-02 15:04 UTC"
 )
 
 func operatorMeaningOf(source OfferedSource) string {
 	if source.Explicit {
-		return fmt.Sprintf("only %s, which no search without this operator asks", source.Name)
+		return fmt.Sprintf("only %s; searched only with this shortcut", source.Name)
 	}
 	return "only " + source.Name
 }

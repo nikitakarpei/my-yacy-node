@@ -35,15 +35,15 @@ the results on one page that the server renders. A plugin knows how to search on
 * When the ordering plugin fails, the list SHALL alternate the sources by position, and the page
   SHALL show a notice.
 * Each page SHALL continue the list of the pages before it, so that a page SHALL NOT repeat
-  an address that an earlier page of the same search shows.
+  a URL that an earlier page of the same search shows.
 * The service SHALL keep the list of a search for a time that the operator sets, and SHALL ask no
   source for a later page while it keeps the list. Equal searches SHALL share one list.
 * The first page of a kept list SHALL ask only the sources that failed again.
-* The list SHALL show an address that more than one source gives once.
+* The list SHALL show a URL that more than one source gives once.
 * The service SHALL show a notice above the results for each chosen source that failed, gave only
   a part of its results, or is paused.
 * A source that asks for a pause SHALL NOT be asked again before the pause ends.
-* The service SHALL send the credentials of a source only to the address of that source, and
+* The service SHALL send the credentials of a source only to the URL of that source, and
   SHALL NOT give them to the plugin or to the log.
 * The service SHALL NOT start when a plugin is missing or rejects its configuration.
 * The service SHALL say that there are no results only when every chosen source answered and
@@ -71,6 +71,6 @@ the results on one page that the server renders. A plugin knows how to search on
   make the crawler visit the pages of the results.
 * A search waits for its slowest source, up to the deadline that the operator sets.
 * The YaCy network gives at most the results that one ranking of `yacydhtsearch` holds.
-* A search shows no more results than the depth that the operator sets for each source.
+* A search shows no more results than the limit that the operator sets for each source.
 * The page shows the titles that the sources give as they are.
 * When the operator sets `visitcrawl` and it does not answer, a result link does not open.

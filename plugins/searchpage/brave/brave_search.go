@@ -89,7 +89,7 @@ func isKeyHeader(header string) bool {
 
 func (BraveSearch) RequestsFor(progress sourcecontract.SearchProgress) []sourcecontract.Request {
 	pageAmount := len(progress.Answers)
-	if pageAmount*largestPageSize >= progress.Depth || pageAmount == largestPageAmount {
+	if pageAmount*largestPageSize >= progress.ResultLimit || pageAmount == largestPageAmount {
 		return nil
 	}
 	if pageAmount > 0 {
@@ -109,7 +109,7 @@ func (BraveSearch) RequestsFor(progress sourcecontract.SearchProgress) []sourcec
 func searchFormOf(progress sourcecontract.SearchProgress) map[string][]string {
 	form := map[string][]string{
 		"q":                {progress.Search.Text()},
-		"count":            {strconv.Itoa(min(progress.Depth, largestPageSize))},
+		"count":            {strconv.Itoa(min(progress.ResultLimit, largestPageSize))},
 		"offset":           {strconv.Itoa(len(progress.Answers))},
 		"result_filter":    {"web"},
 		"text_decorations": {"false"},
@@ -146,7 +146,7 @@ func (BraveSearch) FindingsFrom(progress sourcecontract.SearchProgress) sourceco
 		searchPage, failure := searchPageFrom(answers[0])
 		if failure != "" {
 			findings.Failure = failure
-			findings.RetryAfter = retryAfterFrom(answers[0])
+			findings.PauseSeconds = pauseSecondsFrom(answers[0])
 			break
 		}
 		findings.Results = append(findings.Results, resultsOf(searchPage)...)
@@ -171,7 +171,7 @@ func failureCodeOf(answer sourcecontract.Answer) string {
 	return failure.Error.Code
 }
 
-func retryAfterFrom(answer sourcecontract.Answer) int {
+func pauseSecondsFrom(answer sourcecontract.Answer) int {
 	resets := strings.Split(strings.Join(answer.Headers[limitResetHeader], limitResetSplitter),
 		limitResetSplitter)
 	if answer.Status != statusLimited {
@@ -193,7 +193,7 @@ func resultsOf(searchPage searchPageWireForm) []sourcecontract.Result {
 	for _, result := range searchPage.Web.Results {
 		results = append(results, sourcecontract.Result{
 			Title:           html.UnescapeString(result.Title),
-			Address:         result.URL,
+			URL:             result.URL,
 			Snippet:         html.UnescapeString(result.Description),
 			PublicationDate: publicationDateFrom(result.PageAge),
 		})

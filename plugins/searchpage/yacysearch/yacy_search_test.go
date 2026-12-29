@@ -15,8 +15,8 @@ func searchProgress(
 	answers ...sourcecontract.Answer,
 ) sourcecontract.SearchProgress {
 	progress := sourcecontract.SearchProgress{
-		Search: sourcecontract.Search{Words: []string{"free", "software"}, Language: language},
-		Depth:  50,
+		Search:      sourcecontract.Search{Words: []string{"free", "software"}, Language: language},
+		ResultLimit: 50,
 	}
 	if len(answers) > 0 {
 		progress.Answers = [][]sourcecontract.Answer{answers}
@@ -24,7 +24,7 @@ func searchProgress(
 	return progress
 }
 
-func TestRequestsForAsksOnceForTheWholeDepth(t *testing.T) {
+func TestRequestsForAsksOnceForAllResults(t *testing.T) {
 	requests := plugin.RequestsFor(searchProgress("de"))
 
 	want := []sourcecontract.Request{{
@@ -61,10 +61,10 @@ func TestFindingsFromGivesTheItemsOfAllChannelsInTheirOrder(t *testing.T) {
 
 	want := sourcecontract.Findings{Results: []sourcecontract.Result{
 		{
-			Title: "A", Address: "https://a.example/", Snippet: "first",
+			Title: "A", URL: "https://a.example/", Snippet: "first",
 			PublicationDate: "2026-05-05T10:00:00+02:00",
 		},
-		{Title: "B", Address: "https://b.example/", Snippet: "second"},
+		{Title: "B", URL: "https://b.example/", Snippet: "second"},
 	}}
 	if !reflect.DeepEqual(findings, want) {
 		t.Errorf("findings = %+v, want %+v", findings, want)

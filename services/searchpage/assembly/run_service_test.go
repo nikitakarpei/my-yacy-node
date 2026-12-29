@@ -167,27 +167,27 @@ func runService(
 }
 
 func TestAResultThatBothSourcesRankLowShowsOnTheFirstPageAndNoResultRepeats(t *testing.T) {
-	const sharedAddress = "https://shared.example/"
-	corpusText := corpusTextRanking(t, addressesWith(sharedAddress, 8, "crawled"))
-	yacySearch := yacySearchRanking(t, addressesWith(sharedAddress, 15, "network"))
+	const sharedURL = "https://shared.example/"
+	corpusText := corpusTextRanking(t, urlsWith(sharedURL, 8, "crawled"))
+	yacySearch := yacySearchRanking(t, urlsWith(sharedURL, 15, "network"))
 	pageURL := runService(t, searchpage.ServiceConfig{
 		Sources:            sourcesAt(t, corpusText.URL, yacySearch.URL),
 		Ordering:           defaultOrdering,
 		ResultListLifetime: time.Minute,
 	}, prometheus.NewRegistry())
 
-	firstPage := resultAddressesIn(bodyAt(t, pageURL+"/search?q=page"))
-	secondPage := resultAddressesIn(bodyAt(t, pageURL+"/search?q=page&page=2"))
+	firstPage := resultURLsIn(bodyAt(t, pageURL+"/search?q=page"))
+	secondPage := resultURLsIn(bodyAt(t, pageURL+"/search?q=page&page=2"))
 
-	if !slices.Contains(firstPage, sharedAddress) {
+	if !slices.Contains(firstPage, sharedURL) {
 		t.Errorf("first page = %v, want the result that both sources hold", firstPage)
 	}
 	if len(secondPage) == 0 {
 		t.Error("second page is empty, want the results past the first page")
 	}
-	for _, address := range secondPage {
-		if slices.Contains(firstPage, address) {
-			t.Errorf("address %s shows on both pages", address)
+	for _, resultURL := range secondPage {
+		if slices.Contains(firstPage, resultURL) {
+			t.Errorf("URL %s shows on both pages", resultURL)
 		}
 	}
 }
@@ -234,36 +234,36 @@ func TestListenersCloseReleasesThePageAddress(t *testing.T) {
 	_ = reopened.Close()
 }
 
-func addressesWith(sharedAddress string, sharedPosition int, source string) []string {
-	const amountOfAddresses = 60
-	addresses := make([]string, 0, amountOfAddresses)
-	for position := 1; position <= amountOfAddresses; position++ {
+func urlsWith(sharedURL string, sharedPosition int, source string) []string {
+	const amountOfURLs = 60
+	urls := make([]string, 0, amountOfURLs)
+	for position := 1; position <= amountOfURLs; position++ {
 		if position == sharedPosition {
-			addresses = append(addresses, sharedAddress)
+			urls = append(urls, sharedURL)
 			continue
 		}
-		addresses = append(addresses, fmt.Sprintf("https://%s.example/%d", source, position))
+		urls = append(urls, fmt.Sprintf("https://%s.example/%d", source, position))
 	}
-	return addresses
+	return urls
 }
 
-func corpusTextRanking(t *testing.T, addresses []string) *httptest.Server {
+func corpusTextRanking(t *testing.T, urls []string) *httptest.Server {
 	t.Helper()
-	return serverRanking(t, addresses, "limit", func(ranked []map[string]string) any {
+	return serverRanking(t, urls, "limit", func(ranked []map[string]string) any {
 		return map[string]any{"matches": ranked}
 	})
 }
 
-func yacySearchRanking(t *testing.T, addresses []string) *httptest.Server {
+func yacySearchRanking(t *testing.T, urls []string) *httptest.Server {
 	t.Helper()
-	return serverRanking(t, addresses, "maximumRecords", func(ranked []map[string]string) any {
+	return serverRanking(t, urls, "maximumRecords", func(ranked []map[string]string) any {
 		return map[string]any{"channels": []any{map[string]any{"items": ranked}}}
 	})
 }
 
 func serverRanking(
 	t *testing.T,
-	addresses []string,
+	urls []string,
 	limitParam string,
 	answerWith func(ranked []map[string]string) any,
 ) *httptest.Server {
@@ -275,8 +275,8 @@ func serverRanking(
 			return
 		}
 		var ranked []map[string]string
-		for _, address := range addresses[:min(limit, len(addresses))] {
-			ranked = append(ranked, map[string]string{"url": address, "link": address})
+		for _, resultURL := range urls[:min(limit, len(urls))] {
+			ranked = append(ranked, map[string]string{"url": resultURL, "link": resultURL})
 		}
 		_ = json.NewEncoder(w).Encode(answerWith(ranked))
 	}))
@@ -284,13 +284,13 @@ func serverRanking(
 	return server
 }
 
-func resultAddressesIn(page string) []string {
+func resultURLsIn(page string) []string {
 	links := regexp.MustCompile(`<h2><a href="([^"]+)"`).FindAllStringSubmatch(page, -1)
-	addresses := make([]string, 0, len(links))
+	urls := make([]string, 0, len(links))
 	for _, link := range links {
-		addresses = append(addresses, link[1])
+		urls = append(urls, link[1])
 	}
-	return addresses
+	return urls
 }
 
 func serverAnswering(t *testing.T, answer string) *httptest.Server {

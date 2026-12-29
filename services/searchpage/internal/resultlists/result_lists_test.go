@@ -35,20 +35,20 @@ func (o reversedOrdering) OrderedResultsFor(
 	return orderedResults, true
 }
 
-func sourceGiving(source searchqueries.Source, addresses ...string) resultlists.SearchedSource {
+func sourceGiving(source searchqueries.Source, urls ...string) resultlists.SearchedSource {
 	var report searchresults.SourceReport
-	for _, address := range addresses {
-		report.Results = append(report.Results, searchresults.Result{Address: address})
+	for _, resultURL := range urls {
+		report.Results = append(report.Results, searchresults.Result{URL: resultURL})
 	}
 	return resultlists.SearchedSource{Source: source, ResultSource: fakeSource{report: report}}
 }
 
-func addressesOf(list searchresults.ResultList) []string {
-	addresses := make([]string, 0, len(list.Results))
+func urlsOf(list searchresults.ResultList) []string {
+	urls := make([]string, 0, len(list.Results))
 	for _, result := range list.Results {
-		addresses = append(addresses, result.Address)
+		urls = append(urls, result.URL)
 	}
-	return addresses
+	return urls
 }
 
 func TestListForOrdersTheResultsOfTheChosenSources(t *testing.T) {
@@ -67,8 +67,8 @@ func TestListForOrdersTheResultsOfTheChosenSources(t *testing.T) {
 		nil,
 	)
 
-	if want := []string{"http://ya/1", "http://ct/1"}; !slices.Equal(addressesOf(list), want) {
-		t.Errorf("addresses = %v, want %v", addressesOf(list), want)
+	if want := []string{"http://ya/1", "http://ct/1"}; !slices.Equal(urlsOf(list), want) {
+		t.Errorf("urls = %v, want %v", urlsOf(list), want)
 	}
 	if len(list.SourceReports) != 3 || list.OrderingFailure ||
 		list.SourceReports["br"].State != searchresults.SourceFailure {
@@ -88,7 +88,7 @@ func TestListForKeepsTheMergedResultsWhenTheOrderingFails(t *testing.T) {
 	)
 
 	if want := []string{"http://ct/1", "http://ct/2"}; !list.OrderingFailure ||
-		!slices.Equal(addressesOf(list), want) {
+		!slices.Equal(urlsOf(list), want) {
 		t.Errorf("list = %+v, want %v and the failure", list, want)
 	}
 }
@@ -102,12 +102,12 @@ func TestListForAsksOnlyTheSourcesThatFailedEarlier(t *testing.T) {
 		t.Context(),
 		searchqueries.Search{Sources: []searchqueries.Source{"ct", "ya"}},
 		map[string]searchresults.SourceReport{
-			"ct": {Results: []searchresults.Result{{Address: "http://ct/held"}}},
+			"ct": {Results: []searchresults.Result{{URL: "http://ct/held"}}},
 			"ya": {State: searchresults.SourceFailure},
 		},
 	)
 
-	if want := []string{"http://ya/new", "http://ct/held"}; !slices.Equal(addressesOf(list), want) {
-		t.Errorf("addresses = %v, want %v", addressesOf(list), want)
+	if want := []string{"http://ya/new", "http://ct/held"}; !slices.Equal(urlsOf(list), want) {
+		t.Errorf("urls = %v, want %v", urlsOf(list), want)
 	}
 }

@@ -53,7 +53,7 @@ func (p pagedPlugin) FindingsFrom(progress sourcecontract.SearchProgress) source
 				continue
 			}
 			findings.Results = append(
-				findings.Results, sourcecontract.Result{Address: string(answer.Body)},
+				findings.Results, sourcecontract.Result{URL: string(answer.Body)},
 			)
 		}
 	}
@@ -122,7 +122,7 @@ func (s *sourceSetup) sourceWith(plugin pagedPlugin) *pluginsources.PluginSource
 	return pluginsources.New(
 		goProgram{commands: sourceprogram.CommandsOf(plugin)},
 		s.endpoint,
-		pluginsources.Configuration{Depth: 3, Deadline: time.Minute},
+		pluginsources.Configuration{ResultLimit: 3, Deadline: time.Minute},
 		sourcepauses.New(&s.clock),
 		&s.observer,
 	)
@@ -130,15 +130,15 @@ func (s *sourceSetup) sourceWith(plugin pagedPlugin) *pluginsources.PluginSource
 
 var search = searchqueries.Search{Words: []string{"word"}}
 
-func addressesOf(report searchresults.SourceReport) []string {
-	addresses := make([]string, 0, len(report.Results))
+func urlsOf(report searchresults.SourceReport) []string {
+	urls := make([]string, 0, len(report.Results))
 	for _, result := range report.Results {
-		addresses = append(addresses, result.Address)
+		urls = append(urls, result.URL)
 	}
-	return addresses
+	return urls
 }
 
-func TestReportForAsksStepByStepAndKeepsTheOrderDownToTheDepth(t *testing.T) {
+func TestReportForAsksStepByStepAndKeepsTheOrderDownToTheLimit(t *testing.T) {
 	setup := &sourceSetup{endpoint: webEndpoint{}}
 
 	report := setup.sourceWith(pagedPlugin{pagesOfStep: []int{1, 3}}).
@@ -148,7 +148,7 @@ func TestReportForAsksStepByStepAndKeepsTheOrderDownToTheDepth(t *testing.T) {
 		"https://web.example/word/0/0", "https://web.example/word/1/0",
 		"https://web.example/word/1/1",
 	}
-	if !reflect.DeepEqual(addressesOf(report), want) || report.State != searchresults.AllResults {
+	if !reflect.DeepEqual(urlsOf(report), want) || report.State != searchresults.AllResults {
 		t.Errorf("report = %+v, want %v", report, want)
 	}
 }
@@ -179,16 +179,16 @@ func TestReportForStopsAPluginThatNeverStopsAsking(t *testing.T) {
 	}
 }
 
-func TestReportForDropsResultsWithoutAWebAddress(t *testing.T) {
+func TestReportForDropsResultsWithoutAWebURL(t *testing.T) {
 	setup := &sourceSetup{}
 
 	report := setup.sourceWith(pagedPlugin{findings: sourcecontract.Findings{
 		Results: []sourcecontract.Result{
-			{Address: "/relative"}, {Address: "ftp://a.example/"}, {Address: "http://b.example/"},
+			{URL: "/relative"}, {URL: "ftp://a.example/"}, {URL: "http://b.example/"},
 		},
 	}}).ReportFor(t.Context(), search)
 
-	if !reflect.DeepEqual(addressesOf(report), []string{"http://b.example/"}) ||
+	if !reflect.DeepEqual(urlsOf(report), []string{"http://b.example/"}) ||
 		!reflect.DeepEqual(setup.observer.reports, []string{"dropped: 2"}) {
 		t.Errorf("report = %+v, observed %v", report, setup.observer.reports)
 	}
@@ -197,7 +197,7 @@ func TestReportForDropsResultsWithoutAWebAddress(t *testing.T) {
 func TestReportForPausesAFailedSourceForAsLongAsItAsks(t *testing.T) {
 	setup := &sourceSetup{clock: adjustableClock{now: time.Unix(1000, 0)}}
 	source := setup.sourceWith(pagedPlugin{
-		findings: sourcecontract.Findings{Failure: "quota", RetryAfter: 30},
+		findings: sourcecontract.Findings{Failure: "quota", PauseSeconds: 30},
 	})
 
 	failure := source.ReportFor(t.Context(), search)
@@ -230,7 +230,7 @@ func TestAcceptPluginAsksThePluginAboutItsConfiguration(t *testing.T) {
 	if err := setup.sourceWith(pagedPlugin{}).AcceptPlugin(t.Context()); err != nil {
 		t.Errorf("AcceptPlugin = %v, want the plugin accepted", err)
 	}
-	if err := setup.sourceWith(pagedPlugin{rejection: "no address"}).
+	if err := setup.sourceWith(pagedPlugin{rejection: "no URL"}).
 		AcceptPlugin(t.Context()); err == nil {
 		t.Error("AcceptPlugin = nil, want the rejection")
 	}

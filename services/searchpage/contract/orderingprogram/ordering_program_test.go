@@ -34,7 +34,7 @@ func TestCommandsOfAnswerTheOrderingContract(t *testing.T) {
 			`{"sources":["ct","ya"]}`, `{"failure":"refused ct and ya"}`,
 		},
 		"order_results": {
-			`{"results":[{"address":"http://a"},{"address":"http://b"}]}`, `{"order":[1,0]}`,
+			`{"results":[{"url":"http://a"},{"url":"http://b"}]}`, `{"order":[1,0]}`,
 		},
 	} {
 		t.Run(command, func(t *testing.T) {

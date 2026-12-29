@@ -79,16 +79,16 @@ func pluginSourceFor(
 	source := pluginsources.New(
 		program,
 		sourceendpoints.New(
-			entry.Address,
+			entry.URL,
 			entry.Credentials,
 			dial,
 			sourceendpointobserversapplog.For(entry.Shortcut),
 		),
 		pluginsources.Configuration{
-			Address:         entry.Address.String(),
+			URL:             entry.URL.String(),
 			Settings:        entry.Settings,
 			CredentialNames: entry.Credentials.Names(),
-			Depth:           entry.Depth,
+			ResultLimit:     entry.ResultLimit,
 			Deadline:        entry.Deadline,
 		},
 		sourcepauses.New(wallclock.Clock{}),

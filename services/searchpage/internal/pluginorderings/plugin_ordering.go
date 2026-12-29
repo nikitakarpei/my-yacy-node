@@ -77,7 +77,7 @@ func (o *PluginOrdering) OrderedResultsFor(
 func contractResultsFrom(mergedResults []searchresults.MergedResult) []orderingcontract.Result {
 	results := make([]orderingcontract.Result, 0, len(mergedResults))
 	for _, mergedResult := range mergedResults {
-		result := orderingcontract.Result{Address: mergedResult.Address}
+		result := orderingcontract.Result{URL: mergedResult.URL}
 		for _, placement := range mergedResult.Placements {
 			result.Placements = append(result.Placements, orderingcontract.Placement{
 				Source:          placement.Source,

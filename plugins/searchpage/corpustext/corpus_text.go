@@ -29,7 +29,7 @@ func (CorpusText) RequestsFor(progress sourcecontract.SearchProgress) []sourceco
 		Query: map[string][]string{
 			searchdocument.SearchQueryParam: {progress.Search.Text()},
 			searchdocument.LanguageParam:    {progress.Search.Language},
-			searchdocument.LimitParam:       {strconv.Itoa(progress.Depth)},
+			searchdocument.LimitParam:       {strconv.Itoa(progress.ResultLimit)},
 		},
 	}}
 }
@@ -51,7 +51,7 @@ func resultsOf(matches searchdocument.PageMatches) []sourcecontract.Result {
 	for _, match := range matches.Matches {
 		results = append(results, sourcecontract.Result{
 			Title:   match.Title,
-			Address: match.URL,
+			URL:     match.URL,
 			Snippet: match.Snippet,
 		})
 	}

@@ -41,11 +41,11 @@ var (
 		{Source: "ct", Results: []searchresults.Result{
 			{
 				Title:           "A",
-				Address:         "http://a",
+				URL:             "http://a",
 				Snippet:         "s",
 				PublicationDate: "2026-05-05T10:00:00Z",
 			},
-			{Address: "http://b"},
+			{URL: "http://b"},
 		}},
 	})
 )
@@ -62,8 +62,8 @@ func TestOrderedResultsForFollowsThePlugin(t *testing.T) {
 		t.Errorf("ordered results = %+v, %t, want %+v", orderedResults, ordered, want)
 	}
 	const wantInput = `{"settings":{"weights":{}},"search":{"language":"de","words":["peer"]},` +
-		`"results":[{"address":"http://a","placements":[{"source":"ct","title":"A","snippet":"s",` +
-		`"publication_date":"2026-05-05T10:00:00Z","position":1}]},{"address":"http://b",` +
+		`"results":[{"url":"http://a","placements":[{"source":"ct","title":"A","snippet":"s",` +
+		`"publication_date":"2026-05-05T10:00:00Z","position":1}]},{"url":"http://b",` +
 		`"placements":[{"source":"ct","title":"","snippet":"","position":2}]}]}`
 	if input := program.inputs["order_results"]; input != wantInput {
 		t.Errorf("input = %s, want %s", input, wantInput)

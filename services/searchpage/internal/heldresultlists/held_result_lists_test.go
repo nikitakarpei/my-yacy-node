@@ -45,7 +45,7 @@ func (l *countingLists) ListFor(
 	}
 	return searchresults.ResultList{
 		Results: []searchresults.MergedResult{
-			{Address: fmt.Sprintf("http://list/%d", len(l.earlierReports))},
+			{URL: fmt.Sprintf("http://list/%d", len(l.earlierReports))},
 		},
 		SourceReports: map[string]searchresults.SourceReport{"ct": report},
 	}

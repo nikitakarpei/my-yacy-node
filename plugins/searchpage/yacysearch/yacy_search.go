@@ -64,7 +64,7 @@ func (YaCySearch) FindingsFrom(progress sourcecontract.SearchProgress) sourcecon
 func searchFormOf(progress sourcecontract.SearchProgress) map[string][]string {
 	form := map[string][]string{
 		fieldQuery:          {progress.Search.Text()},
-		fieldMaximumRecords: {strconv.Itoa(progress.Depth)},
+		fieldMaximumRecords: {strconv.Itoa(progress.ResultLimit)},
 	}
 	if progress.Search.Language != "" {
 		form[fieldLanguage] = []string{languagePrefix + progress.Search.Language}
@@ -78,7 +78,7 @@ func resultsOf(searchPage searchPageWireForm) []sourcecontract.Result {
 		for _, item := range channel.Items {
 			results = append(results, sourcecontract.Result{
 				Title:           item.Title,
-				Address:         item.Link,
+				URL:             item.Link,
 				Snippet:         item.Description,
 				PublicationDate: publicationDateFrom(item.PubDate),
 			})
