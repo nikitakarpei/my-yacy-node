@@ -1,7 +1,7 @@
-// Package resultlists makes the one ordered list of results that every page of a search shows. It
+// Package sourcesearch makes the one ordered list of results that every page of a search shows. It
 // asks the sources of the search at the same time, merges what they give, and lets the ordering
 // decide what comes first. A source that already reported without a failure is not asked again.
-package resultlists
+package sourcesearch
 
 import (
 	"context"
@@ -29,23 +29,23 @@ type OfferedSource struct {
 	Shortcut     searchqueries.Shortcut
 }
 
-type ResultLists struct {
+type SourceSearch struct {
 	ordering ResultOrdering
 	sources  []OfferedSource
 }
 
-func New(sources []OfferedSource, ordering ResultOrdering) *ResultLists {
-	return &ResultLists{sources: sources, ordering: ordering}
+func New(sources []OfferedSource, ordering ResultOrdering) *SourceSearch {
+	return &SourceSearch{sources: sources, ordering: ordering}
 }
 
-func (l *ResultLists) ListFor(
+func (s *SourceSearch) ResultListFor(
 	ctx context.Context,
 	search searchqueries.Search,
 	earlierReports map[string]searchresults.SourceReport,
 ) searchresults.ResultList {
-	sources := l.sourcesOf(search)
+	sources := s.sourcesOf(search)
 	reports := reportsFrom(ctx, sources, search, earlierReports)
-	orderedResults, ordered := l.ordering.OrderedResultsFor(
+	orderedResults, ordered := s.ordering.OrderedResultsFor(
 		ctx, search, searchresults.MergedResultsFrom(sourceResultsIn(sources, reports)),
 	)
 	return searchresults.ResultList{
@@ -55,9 +55,9 @@ func (l *ResultLists) ListFor(
 	}
 }
 
-func (l *ResultLists) sourcesOf(search searchqueries.Search) []OfferedSource {
+func (s *SourceSearch) sourcesOf(search searchqueries.Search) []OfferedSource {
 	sources := make([]OfferedSource, 0, len(search.Shortcuts))
-	for _, source := range l.sources {
+	for _, source := range s.sources {
 		if slices.Contains(search.Shortcuts, source.Shortcut) {
 			sources = append(sources, source)
 		}

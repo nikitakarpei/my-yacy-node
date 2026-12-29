@@ -1,13 +1,13 @@
-package resultlists_test
+package sourcesearch_test
 
 import (
 	"context"
 	"slices"
 	"testing"
 
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultlists"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchresults"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourcesearch"
 )
 
 type fakeSource struct {
@@ -35,12 +35,12 @@ func (o reversedOrdering) OrderedResultsFor(
 	return orderedResults, true
 }
 
-func sourceGiving(shortcut searchqueries.Shortcut, urls ...string) resultlists.OfferedSource {
+func sourceGiving(shortcut searchqueries.Shortcut, urls ...string) sourcesearch.OfferedSource {
 	var report searchresults.SourceReport
 	for _, resultURL := range urls {
 		report.Results = append(report.Results, searchresults.Result{URL: resultURL})
 	}
-	return resultlists.OfferedSource{Shortcut: shortcut, ResultSource: fakeSource{report: report}}
+	return sourcesearch.OfferedSource{Shortcut: shortcut, ResultSource: fakeSource{report: report}}
 }
 
 func urlsOf(list searchresults.ResultList) []string {
@@ -51,18 +51,18 @@ func urlsOf(list searchresults.ResultList) []string {
 	return urls
 }
 
-func TestListForOrdersTheResultsOfTheChosenSources(t *testing.T) {
+func TestResultListForOrdersTheResultsOfTheChosenSources(t *testing.T) {
 	failedSource := fakeSource{
 		report: searchresults.SourceReport{State: searchresults.SourceFailed},
 	}
-	lists := resultlists.New([]resultlists.OfferedSource{
+	sourceSearch := sourcesearch.New([]sourcesearch.OfferedSource{
 		sourceGiving("ct", "http://ct/1"),
 		sourceGiving("ya", "http://ya/1"),
 		{Shortcut: "br", ResultSource: failedSource},
 		sourceGiving("mw", "http://mw/1"),
 	}, reversedOrdering{})
 
-	list := lists.ListFor(
+	list := sourceSearch.ResultListFor(
 		t.Context(), searchqueries.Search{Shortcuts: []searchqueries.Shortcut{"ct", "ya", "br"}},
 		nil,
 	)
@@ -76,13 +76,13 @@ func TestListForOrdersTheResultsOfTheChosenSources(t *testing.T) {
 	}
 }
 
-func TestListForKeepsTheMergedResultsWhenTheOrderingFails(t *testing.T) {
-	lists := resultlists.New(
-		[]resultlists.OfferedSource{sourceGiving("ct", "http://ct/1", "http://ct/2")},
+func TestResultListForKeepsTheMergedResultsWhenTheOrderingFails(t *testing.T) {
+	sourceSearch := sourcesearch.New(
+		[]sourcesearch.OfferedSource{sourceGiving("ct", "http://ct/1", "http://ct/2")},
 		reversedOrdering{fails: true},
 	)
 
-	list := lists.ListFor(
+	list := sourceSearch.ResultListFor(
 		t.Context(), searchqueries.Search{Shortcuts: []searchqueries.Shortcut{"ct"}},
 		nil,
 	)
@@ -93,21 +93,21 @@ func TestListForKeepsTheMergedResultsWhenTheOrderingFails(t *testing.T) {
 	}
 }
 
-func TestListForAsksOnlyTheSourcesThatFailedEarlier(t *testing.T) {
-	lists := resultlists.New([]resultlists.OfferedSource{
+func TestResultListForAsksOnlyTheSourcesThatFailedEarlier(t *testing.T) {
+	sourceSearch := sourcesearch.New([]sourcesearch.OfferedSource{
 		sourceGiving("ct", "http://ct/new"), sourceGiving("ya", "http://ya/new"),
 	}, reversedOrdering{})
 
-	list := lists.ListFor(
+	list := sourceSearch.ResultListFor(
 		t.Context(),
 		searchqueries.Search{Shortcuts: []searchqueries.Shortcut{"ct", "ya"}},
 		map[string]searchresults.SourceReport{
-			"ct": {Results: []searchresults.Result{{URL: "http://ct/held"}}},
+			"ct": {Results: []searchresults.Result{{URL: "http://ct/earlier"}}},
 			"ya": {State: searchresults.SourceFailed},
 		},
 	)
 
-	if want := []string{"http://ya/new", "http://ct/held"}; !slices.Equal(urlsOf(list), want) {
+	if want := []string{"http://ya/new", "http://ct/earlier"}; !slices.Equal(urlsOf(list), want) {
 		t.Errorf("urls = %v, want %v", urlsOf(list), want)
 	}
 }
