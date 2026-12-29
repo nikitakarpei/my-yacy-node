@@ -58,7 +58,7 @@ func (c *CorpusText) ReportFor(
 	matches, err := c.matchesFor(ctx, search)
 	if err != nil {
 		c.observer.SearchFailed(ctx, err)
-		return searchresults.SourceReport{State: searchresults.SourceFailure}
+		return searchresults.SourceReport{State: searchresults.SourceFailed}
 	}
 	return searchresults.SourceReport{Results: sourceRankingOf(matches)}
 }
@@ -104,7 +104,7 @@ func sourceRankingOf(matches searchdocument.PageMatches) searchresults.SourceRan
 	for _, match := range matches.Matches {
 		ranking = append(ranking, searchresults.Result{
 			Title:   match.Title,
-			Address: match.URL,
+			URL:     match.URL,
 			Snippet: match.Snippet,
 		})
 	}

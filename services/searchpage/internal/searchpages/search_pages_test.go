@@ -33,7 +33,7 @@ func (s fakeSource) ReportFor(
 }
 
 var failedSource = fakeSource{
-	report: searchresults.SourceReport{State: searchresults.SourceFailure},
+	report: searchresults.SourceReport{State: searchresults.SourceFailed},
 }
 
 func reportOf(results ...searchresults.Result) searchresults.SourceReport {
@@ -91,7 +91,7 @@ func TestTheFrontPageShowsOnlyTheSearchBoxAndItsOperators(t *testing.T) {
 func TestAResultOpensItsPageInANewTab(t *testing.T) {
 	handler := searchPagesWith(
 		fakeSource{report: reportOf(searchresults.Result{
-			Title: "Crawled", Address: "https://www.crawled.example/", Snippet: "about yacy",
+			Title: "Crawled", URL: "https://www.crawled.example/", Snippet: "about yacy",
 		})},
 		fakeSource{},
 	)
@@ -109,10 +109,10 @@ func TestAResultOpensItsPageInANewTab(t *testing.T) {
 func TestTheResultsPageMergesTheSourcesThroughTheResultLinks(t *testing.T) {
 	handler := searchPagesWith(
 		fakeSource{report: reportOf(searchresults.Result{
-			Title: "Crawled", Address: "https://www.crawled.example/", Snippet: "about yacy",
+			Title: "Crawled", URL: "https://www.crawled.example/", Snippet: "about yacy",
 		})},
 		fakeSource{report: reportOf(searchresults.Result{
-			Title: "Network", Address: "https://network.example/page", Snippet: "YaCy & peers",
+			Title: "Network", URL: "https://network.example/page", Snippet: "YaCy & peers",
 		})},
 	)
 
@@ -156,7 +156,7 @@ func TestASearchWithoutResultsSaysSo(t *testing.T) {
 func TestASourceThatFailedHasANoticeAboveTheOtherResults(t *testing.T) {
 	handler := searchPagesWith(
 		fakeSource{report: reportOf(searchresults.Result{
-			Title: "Crawled", Address: "https://crawled.example/",
+			Title: "Crawled", URL: "https://crawled.example/",
 		})},
 		failedSource,
 	)
@@ -180,11 +180,11 @@ func TestASearchWhoseSourcesAllFailedShowsOnlyTheNotices(t *testing.T) {
 func TestASourceThatIsIncompleteOrPausedHasANotice(t *testing.T) {
 	handler := searchPagesWith(
 		fakeSource{report: searchresults.SourceReport{
-			State:   searchresults.PartOfResults,
-			Results: []searchresults.Result{{Title: "Crawled", Address: "https://a.example/"}},
+			State:   searchresults.SourceIncomplete,
+			Results: []searchresults.Result{{Title: "Crawled", URL: "https://a.example/"}},
 		}},
 		fakeSource{report: searchresults.SourceReport{
-			State:    searchresults.SourcePause,
+			State:    searchresults.SourcePaused,
 			PauseEnd: time.Date(2026, 5, 4, 15, 4, 0, 0, time.UTC),
 		}},
 	)
@@ -208,8 +208,8 @@ func TestAnExplicitSourceSaysSoAndIsNotAskedWithoutItsOperator(t *testing.T) {
 
 	page := bodyOf(t, handler, "/search?q=yacy")
 
-	assertContains(t, page, "only Brave, which no search without this operator asks",
-		"No source searches without its operator.")
+	assertContains(t, page, "only Brave; searched only with this shortcut",
+		"Every source here needs its shortcut in the query.")
 	assertLacks(t, page, "No results.")
 	if len(asked) != 0 {
 		t.Errorf("asked %v, want no search", asked)
@@ -220,7 +220,7 @@ func TestASourceThatFillsThePageLinksTheNextPageAndALaterPageThePreviousOne(t *t
 	fullRanking := make([]searchresults.Result, 0, searchresults.SourceRankingDepth)
 	for position := range searchresults.SourceRankingDepth {
 		fullRanking = append(fullRanking, searchresults.Result{
-			Address: fmt.Sprintf("https://example.org/%d", position),
+			URL: fmt.Sprintf("https://example.org/%d", position),
 		})
 	}
 	handler := searchPagesWith(fakeSource{report: reportOf(fullRanking...)}, fakeSource{})
@@ -241,7 +241,7 @@ func TestASourceThatFillsThePageLinksTheNextPageAndALaterPageThePreviousOne(t *t
 func TestAShortWordIsNotHighlighted(t *testing.T) {
 	handler := searchPagesWith(
 		fakeSource{report: reportOf(searchresults.Result{
-			Address: "https://example.org/", Snippet: "a yacy peer",
+			URL: "https://example.org/", Snippet: "a yacy peer",
 		})},
 		fakeSource{},
 	)

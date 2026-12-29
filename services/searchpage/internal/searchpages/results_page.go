@@ -55,10 +55,10 @@ type operatorView struct {
 }
 
 type resultView struct {
-	Title        string
-	Link         string
-	ShownAddress string
-	Snippet      template.HTML
+	Title    string
+	Link     string
+	ShownURL string
+	Snippet  template.HTML
 }
 
 func newResultsPage(
@@ -88,7 +88,8 @@ func (p resultsPage) sourceChoices() []searchqueries.OfferedSource {
 	choices := make([]searchqueries.OfferedSource, 0, len(p.offeredSources))
 	for _, source := range p.offeredSources {
 		choices = append(choices, searchqueries.OfferedSource{
-			Source:   searchqueries.Source(source.Shortcut),
+			Shortcut: source.Shortcut,
+			Name:     source.Name,
 			Explicit: source.Explicit,
 		})
 	}
@@ -132,9 +133,9 @@ func operatorViewsOf(offeredSources []OfferedSource) []operatorView {
 }
 
 func (p resultsPage) sourcesOf(search searchqueries.Search) []OfferedSource {
-	sources := make([]OfferedSource, 0, len(search.Sources))
+	sources := make([]OfferedSource, 0, len(search.Shortcuts))
 	for _, source := range p.offeredSources {
-		if slices.Contains(search.Sources, searchqueries.Source(source.Shortcut)) {
+		if slices.Contains(search.Shortcuts, source.Shortcut) {
 			sources = append(sources, source)
 		}
 	}
@@ -186,17 +187,17 @@ func (p resultsPage) resultViewsOf(
 	views := make([]resultView, 0, len(results))
 	for _, result := range results {
 		views = append(views, resultView{
-			Title:        result.Title,
-			Link:         p.resultLinks.LinkFor(result.Address),
-			ShownAddress: shownAddressOf(result.Address),
-			Snippet:      highlightedIn(result.Snippet, wordPattern),
+			Title:    result.Title,
+			Link:     p.resultLinks.LinkFor(result.URL),
+			ShownURL: shownURLOf(result.URL),
+			Snippet:  highlightedIn(result.Snippet, wordPattern),
 		})
 	}
 	return views
 }
 
-func shownAddressOf(address string) string {
-	shown := address
+func shownURLOf(resultURL string) string {
+	shown := resultURL
 	for _, prefix := range []string{"https://", "http://", "www."} {
 		shown = strings.TrimPrefix(shown, prefix)
 	}

@@ -30,14 +30,14 @@ func (o *recordingObserver) RequestFailed(_ context.Context, reason string, err 
 func TestAnswerToSendsThePlannedRequestWithTheCredentials(t *testing.T) {
 	var received *http.Request
 	var receivedBody []byte
-	address := sourceAnswering(t, func(w http.ResponseWriter, r *http.Request) {
+	sourceURL := sourceAnswering(t, func(w http.ResponseWriter, r *http.Request) {
 		received = r
 		receivedBody, _ = io.ReadAll(r.Body)
 		w.Header().Set("X-Page", "1")
 		w.WriteHeader(http.StatusAccepted)
 		_, _ = io.WriteString(w, "found")
 	})
-	endpoint := endpointAt(t, address+"/api/?format=json", &recordingObserver{})
+	endpoint := endpointAt(t, sourceURL+"/api/?format=json", &recordingObserver{})
 
 	answer := endpoint.AnswerTo(t.Context(), sourcecontract.Request{
 		Method: http.MethodPost,
@@ -48,7 +48,7 @@ func TestAnswerToSendsThePlannedRequestWithTheCredentials(t *testing.T) {
 			"Accept-Encoding": {"br"},
 		},
 		Body: "payload",
-	}, sourceendpoints.SearchAllowanceOf(1, 100))
+	}, sourceendpoints.SearchAllowanceFrom(1, 100))
 
 	if answer.Status != http.StatusAccepted || string(answer.Body) != "found" ||
 		!reflect.DeepEqual(answer.Headers["X-Page"], []string{"1"}) {
@@ -72,7 +72,7 @@ func TestAnswerToSendsThePlannedRequestWithTheCredentials(t *testing.T) {
 func TestAnswerToFollowsARedirectOnlyWithinTheSource(t *testing.T) {
 	visited := false
 	elsewhere := sourceAnswering(t, func(http.ResponseWriter, *http.Request) { visited = true })
-	address := sourceAnswering(t, func(w http.ResponseWriter, r *http.Request) {
+	sourceURL := sourceAnswering(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/away":
 			http.Redirect(w, r, elsewhere, http.StatusFound)
@@ -82,8 +82,8 @@ func TestAnswerToFollowsARedirectOnlyWithinTheSource(t *testing.T) {
 			http.Redirect(w, r, "/circle", http.StatusFound)
 		}
 	})
-	endpoint := endpointAt(t, address, &recordingObserver{})
-	allowance := sourceendpoints.SearchAllowanceOf(3, 1000)
+	endpoint := endpointAt(t, sourceURL, &recordingObserver{})
+	allowance := sourceendpoints.SearchAllowanceFrom(3, 1000)
 
 	within := endpoint.AnswerTo(t.Context(), getRequestOf("/within"), allowance)
 	away := endpoint.AnswerTo(t.Context(), getRequestOf("/away"), allowance)
@@ -101,7 +101,7 @@ func TestAnswerToFollowsARedirectOnlyWithinTheSource(t *testing.T) {
 }
 
 func TestAnswerToSaysWhyThereIsNoAnswer(t *testing.T) {
-	address := sourceAnswering(t, func(w http.ResponseWriter, r *http.Request) {
+	sourceURL := sourceAnswering(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/silent" {
 			<-r.Context().Done()
 			return
@@ -115,26 +115,26 @@ func TestAnswerToSaysWhyThereIsNoAnswer(t *testing.T) {
 	for want, call := range map[string]struct {
 		ctx       context.Context
 		allowance *sourceendpoints.SearchAllowance
-		address   string
+		sourceURL string
 		request   sourcecontract.Request
 	}{
 		"timeout": {
-			expired, sourceendpoints.SearchAllowanceOf(1, 1000), address, getRequestOf("/silent"),
+			expired, sourceendpoints.SearchAllowanceFrom(1, 1000), sourceURL, getRequestOf("/silent"),
 		},
 		"connection_failure": {
-			t.Context(), sourceendpoints.SearchAllowanceOf(1, 1000), closedServer.URL,
+			t.Context(), sourceendpoints.SearchAllowanceFrom(1, 1000), closedServer.URL,
 			getRequestOf("/"),
 		},
 		"size_limit": {
-			t.Context(), sourceendpoints.SearchAllowanceOf(1, 99), address, getRequestOf("/"),
+			t.Context(), sourceendpoints.SearchAllowanceFrom(1, 99), sourceURL, getRequestOf("/"),
 		},
 		"request_limit": {
-			t.Context(), sourceendpoints.SearchAllowanceOf(0, 1000), address, getRequestOf("/"),
+			t.Context(), sourceendpoints.SearchAllowanceFrom(0, 1000), sourceURL, getRequestOf("/"),
 		},
 	} {
 		t.Run(want, func(t *testing.T) {
 			observer := &recordingObserver{}
-			answer := endpointAt(t, call.address, observer).
+			answer := endpointAt(t, call.sourceURL, observer).
 				AnswerTo(call.ctx, call.request, call.allowance)
 
 			if answer.NoAnswerReason != want || answer.Status != 0 {
@@ -155,7 +155,7 @@ func TestAnswerToRefusesARequestThatIsNotHTTP(t *testing.T) {
 	answer := endpointAt(t, "http://source.example", observer).AnswerTo(
 		t.Context(),
 		sourcecontract.Request{Method: "NO METHOD"},
-		sourceendpoints.SearchAllowanceOf(1, 1),
+		sourceendpoints.SearchAllowanceFrom(1, 1),
 	)
 	if answer.NoAnswerReason != sourcecontract.ConnectionFailureReason ||
 		len(observer.reasons) != 1 {
@@ -189,15 +189,15 @@ func sourceAnswering(t *testing.T, answer http.HandlerFunc) string {
 
 func endpointAt(
 	t *testing.T,
-	address string,
+	sourceURL string,
 	observer sourceendpoints.Observer,
 ) *sourceendpoints.SourceEndpoint {
 	t.Helper()
-	parsedAddress, err := url.Parse(address)
+	parsedURL, err := url.Parse(sourceURL)
 	if err != nil {
-		t.Fatalf("parse %s: %v", address, err)
+		t.Fatalf("parse %s: %v", sourceURL, err)
 	}
 	return sourceendpoints.New(
-		parsedAddress, credentials, (&net.Dialer{}).DialContext, observer,
+		parsedURL, credentials, (&net.Dialer{}).DialContext, observer,
 	)
 }
