@@ -23,6 +23,7 @@ SEARCHPAGE_TAB_BAR='{"tabs":[{"title":"Search","url":"http://127.0.0.1:8097","cu
 |---|---|---|
 | `SEARCHPAGE_SOURCES` | none | JSON list of the [sources](sources.md) that the page searches. |
 | `SEARCHPAGE_PLUGIN_DIRECTORY` | none | Directory with your own plugins. |
+| `SEARCHPAGE_PLUGIN_CACHE_DIRECTORY` | none | Directory that keeps the compiled plugins, so that the next start is faster. Only the service must be able to write to it. |
 | `SEARCHPAGE_BUILT_IN_SOURCES` | none | JSON list of sources that a program around searchpage sets, such as `yacypeer`. |
 
 ## Visit links

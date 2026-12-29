@@ -50,10 +50,11 @@ const (
 func peerEnvironment(t *testing.T) map[string]string {
 	t.Helper()
 	return map[string]string{
-		yacypeerassembly.EnvDataDirectory: dataDirectoryWithSolvedPeerKey(t),
-		yacypeerassembly.EnvSeedlistURLs:  "http://127.0.0.1:1/seed.txt",
-		"YACY_ADVERTISE_HOST":             "127.0.0.1",
-		"YACYNODE__YACY_PEER_ADDR":        addressBelowEphemeralPorts(t),
+		yacypeerassembly.EnvDataDirectory:   dataDirectoryWithSolvedPeerKey(t),
+		yacypeerassembly.EnvSeedlistURLs:    "http://127.0.0.1:1/seed.txt",
+		"SEARCHPAGE_PLUGIN_CACHE_DIRECTORY": "../../../services/searchpage/.plugin-cache",
+		"YACY_ADVERTISE_HOST":               "127.0.0.1",
+		"YACYNODE__YACY_PEER_ADDR":          addressBelowEphemeralPorts(t),
 	}
 }
 

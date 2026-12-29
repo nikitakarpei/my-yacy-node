@@ -9,12 +9,13 @@ import (
 )
 
 type ServiceConfig struct {
-	Sources         []sourceentries.SourceEntry
-	VisitCrawl      *VisitCrawlConfig
-	TabBar          webuistyle.TabBar
-	ListenAddr      string
-	OpsAddr         string
-	PluginDirectory string
+	Sources              []sourceentries.SourceEntry
+	VisitCrawl           *VisitCrawlConfig
+	TabBar               webuistyle.TabBar
+	ListenAddr           string
+	OpsAddr              string
+	PluginDirectory      string
+	PluginCacheDirectory string
 }
 
 type VisitCrawlConfig struct {
