@@ -9,10 +9,10 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/orderingcontract"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginacceptance"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchresults"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/orderingcontract"
 )
 
 var (
