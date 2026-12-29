@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path"
+	"strings"
 )
 
 const (
@@ -27,4 +29,13 @@ func ModuleOf(name string) ([]byte, error) {
 		return nil, fmt.Errorf("read plugin %s: %w", name, err)
 	}
 	return module, nil
+}
+
+func Names() []string {
+	paths, _ := fs.Glob(modules, modulesDirectory+"*"+moduleExtension)
+	names := make([]string, 0, len(paths))
+	for _, modulePath := range paths {
+		names = append(names, strings.TrimSuffix(path.Base(modulePath), moduleExtension))
+	}
+	return names
 }

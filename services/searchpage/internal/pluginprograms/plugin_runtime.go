@@ -1,11 +1,13 @@
 // Package pluginprograms compiles the WebAssembly programs of plugins and runs their commands. A
 // command reads one JSON document and writes one. Each run is a new instance of the program,
 // without files, network or environment, within the limits of memory, time and output. A run that
-// fails is reported to the observer and gives no output.
+// fails is reported to the observer and gives no output. A cache directory keeps the compiled
+// programs for the next start.
 package pluginprograms
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"runtime"
 	"time"
@@ -30,19 +32,43 @@ type RunLimits struct {
 }
 
 type PluginRuntime struct {
+	cache     wazero.CompilationCache
 	wasm      wazero.Runtime
 	observer  Observer
 	runLimits RunLimits
 }
 
-func New(ctx context.Context, runLimits RunLimits, observer Observer) (*PluginRuntime, error) {
+func New(
+	ctx context.Context,
+	runLimits RunLimits,
+	cacheDirectory string,
+	observer Observer,
+) (*PluginRuntime, error) {
+	cache, err := compilationCacheIn(cacheDirectory)
+	if err != nil {
+		return nil, err
+	}
 	wasm := wazero.NewRuntimeWithConfig(ctx, wazero.NewRuntimeConfig().
+		WithCompilationCache(cache).
 		WithMemoryLimitPages(runLimits.MemoryMebibytes*memoryPagesPerMebibyte).
 		WithCloseOnContextDone(true))
 	if _, err := wasi_snapshot_preview1.Instantiate(ctx, wasm); err != nil {
 		return nil, fmt.Errorf("start WASI: %w", err)
 	}
-	return &PluginRuntime{wasm: wasm, observer: observer, runLimits: runLimits}, nil
+	return &PluginRuntime{
+		cache: cache, wasm: wasm, observer: observer, runLimits: runLimits,
+	}, nil
+}
+
+func compilationCacheIn(directory string) (wazero.CompilationCache, error) {
+	if directory == "" {
+		return wazero.NewCompilationCache(), nil
+	}
+	cache, err := wazero.NewCompilationCacheWithDir(directory)
+	if err != nil {
+		return nil, fmt.Errorf("open the plugin cache: %w", err)
+	}
+	return cache, nil
 }
 
 func (r *PluginRuntime) ProgramFrom(
@@ -66,7 +92,7 @@ func (r *PluginRuntime) ProgramFrom(
 }
 
 func (r *PluginRuntime) Close(ctx context.Context) error {
-	if err := r.wasm.Close(ctx); err != nil {
+	if err := errors.Join(r.wasm.Close(ctx), r.cache.Close(ctx)); err != nil {
 		return fmt.Errorf("close the plugin runtime: %w", err)
 	}
 	return nil

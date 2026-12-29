@@ -24,3 +24,15 @@ func TestModuleOfRefusesAPluginThatIsNotShipped(t *testing.T) {
 		}
 	}
 }
+
+func TestNamesAreThePluginsThatModuleOfGives(t *testing.T) {
+	names := shippedplugins.Names()
+	if len(names) == 0 {
+		t.Fatal("no plugin is shipped")
+	}
+	for _, name := range names {
+		if _, err := shippedplugins.ModuleOf(name); err != nil {
+			t.Errorf("ModuleOf(%s): %v", name, err)
+		}
+	}
+}
