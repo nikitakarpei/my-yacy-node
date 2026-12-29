@@ -65,16 +65,18 @@ func TestLoadServiceConfigReadsTheVisitLinkLifetime(t *testing.T) {
 
 func TestLoadServiceConfigLetsAnOperatorDisableABuiltInSource(t *testing.T) {
 	cfg, err := searchpage.LoadServiceConfig(getenvFrom(map[string]string{
-		searchpage.EnvBuiltInSources:  bothSources,
-		searchpage.EnvSources:         `[{"shortcut":"ya","disabled":true}]`,
-		searchpage.EnvPluginDirectory: "/plugins",
+		searchpage.EnvBuiltInSources:       bothSources,
+		searchpage.EnvSources:              `[{"shortcut":"ya","disabled":true}]`,
+		searchpage.EnvPluginDirectory:      "/plugins",
+		searchpage.EnvPluginCacheDirectory: "/cache",
 	}))
 	if err != nil {
 		t.Fatalf("LoadServiceConfig: %v", err)
 	}
 
 	if len(cfg.Sources) != 2 || cfg.Sources[0].Disabled || !cfg.Sources[1].Disabled ||
-		cfg.PluginDirectory != "/plugins" || cfg.VisitCrawl != nil {
+		cfg.PluginDirectory != "/plugins" ||
+		cfg.PluginCacheDirectory != "/cache" || cfg.VisitCrawl != nil {
 		t.Errorf("config = %+v, want only the YaCy network disabled", cfg)
 	}
 }
