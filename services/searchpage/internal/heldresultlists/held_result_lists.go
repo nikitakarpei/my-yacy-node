@@ -79,7 +79,7 @@ func (h *HeldResultLists) heldListFor(
 	h.dropExpiredLists()
 	key := keyOf(search)
 	held, isHeld := h.lists[key]
-	if isHeld && (!search.IsFirstPage() || !held.lacksPart()) {
+	if isHeld && (!search.IsFirstPage() || !held.hasFailure()) {
 		return held
 	}
 	newList := &heldList{made: make(chan struct{}), expiry: h.clock.Now().Add(h.lifetime)}
@@ -109,16 +109,16 @@ func (h *HeldResultLists) dropExpiredLists() {
 
 func keyOf(search searchqueries.Search) string {
 	parts := []string{search.Language}
-	for _, source := range search.Sources {
-		parts = append(parts, string(source))
+	for _, shortcut := range search.Shortcuts {
+		parts = append(parts, string(shortcut))
 	}
 	return strings.Join(append(append(parts, ""), search.Words...), keySeparator)
 }
 
-func (l *heldList) lacksPart() bool {
+func (l *heldList) hasFailure() bool {
 	select {
 	case <-l.made:
-		return l.list.LacksPart()
+		return l.list.HasFailure()
 	default:
 		return false
 	}

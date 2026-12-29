@@ -24,17 +24,17 @@ type ResultOrdering interface {
 	) ([]searchresults.MergedResult, bool)
 }
 
-type SearchedSource struct {
+type OfferedSource struct {
 	ResultSource ResultSource
-	Source       searchqueries.Source
+	Shortcut     searchqueries.Shortcut
 }
 
 type ResultLists struct {
 	ordering ResultOrdering
-	sources  []SearchedSource
+	sources  []OfferedSource
 }
 
-func New(sources []SearchedSource, ordering ResultOrdering) *ResultLists {
+func New(sources []OfferedSource, ordering ResultOrdering) *ResultLists {
 	return &ResultLists{sources: sources, ordering: ordering}
 }
 
@@ -51,14 +51,14 @@ func (l *ResultLists) ListFor(
 	return searchresults.ResultList{
 		Results:         orderedResults,
 		OrderingFailure: !ordered,
-		SourceReports:   reportsBySource(sources, reports),
+		SourceReports:   reportsByShortcut(sources, reports),
 	}
 }
 
-func (l *ResultLists) sourcesOf(search searchqueries.Search) []SearchedSource {
-	sources := make([]SearchedSource, 0, len(search.Sources))
+func (l *ResultLists) sourcesOf(search searchqueries.Search) []OfferedSource {
+	sources := make([]OfferedSource, 0, len(search.Shortcuts))
 	for _, source := range l.sources {
-		if slices.Contains(search.Sources, source.Source) {
+		if slices.Contains(search.Shortcuts, source.Shortcut) {
 			sources = append(sources, source)
 		}
 	}
@@ -67,15 +67,15 @@ func (l *ResultLists) sourcesOf(search searchqueries.Search) []SearchedSource {
 
 func reportsFrom(
 	ctx context.Context,
-	sources []SearchedSource,
+	sources []OfferedSource,
 	search searchqueries.Search,
 	earlierReports map[string]searchresults.SourceReport,
 ) []searchresults.SourceReport {
 	reports := make([]searchresults.SourceReport, len(sources))
 	var asks sync.WaitGroup
 	for index, source := range sources {
-		earlierReport, reported := earlierReports[string(source.Source)]
-		if reported && earlierReport.State != searchresults.SourceFailure {
+		earlierReport, reported := earlierReports[string(source.Shortcut)]
+		if reported && earlierReport.State != searchresults.SourceFailed {
 			reports[index] = earlierReport
 			continue
 		}
@@ -86,25 +86,25 @@ func reportsFrom(
 }
 
 func sourceResultsIn(
-	sources []SearchedSource,
+	sources []OfferedSource,
 	reports []searchresults.SourceReport,
 ) []searchresults.SourceResults {
 	resultsOfSources := make([]searchresults.SourceResults, 0, len(sources))
 	for index, source := range sources {
 		resultsOfSources = append(resultsOfSources, searchresults.SourceResults{
-			Source: string(source.Source), Results: reports[index].Results,
+			Source: string(source.Shortcut), Results: reports[index].Results,
 		})
 	}
 	return resultsOfSources
 }
 
-func reportsBySource(
-	sources []SearchedSource,
+func reportsByShortcut(
+	sources []OfferedSource,
 	reports []searchresults.SourceReport,
 ) map[string]searchresults.SourceReport {
-	reportsBySource := make(map[string]searchresults.SourceReport, len(sources))
+	reportsByShortcut := make(map[string]searchresults.SourceReport, len(sources))
 	for index, source := range sources {
-		reportsBySource[string(source.Source)] = reports[index]
+		reportsByShortcut[string(source.Shortcut)] = reports[index]
 	}
-	return reportsBySource
+	return reportsByShortcut
 }

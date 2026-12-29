@@ -13,9 +13,9 @@ type Page struct {
 	HasNextPage bool
 }
 
-func (l ResultList) LacksPart() bool {
+func (l ResultList) HasFailure() bool {
 	for _, report := range l.SourceReports {
-		if report.State == SourceFailure {
+		if report.State == SourceFailed {
 			return true
 		}
 	}

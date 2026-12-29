@@ -57,7 +57,7 @@ func heldListsOver(lists *countingLists) *heldresultlists.HeldResultLists {
 
 func searchOf(query string, pageNumber string) searchqueries.Search {
 	return searchqueries.SearchFrom(
-		query, pageNumber, []searchqueries.OfferedSource{{Source: "ct"}, {Source: "ya"}},
+		query, pageNumber, []searchqueries.OfferedSource{{Shortcut: "ct"}, {Shortcut: "ya"}},
 	)
 }
 
@@ -127,7 +127,7 @@ func TestEqualSearchesAtTheSameMomentShareAListThatOutlivesItsStarter(t *testing
 
 func TestOnlyTheFirstPageAsksAgainForWhatFailed(t *testing.T) {
 	lists := &countingLists{states: []searchresults.SourceState{
-		searchresults.SourceFailure, searchresults.PartOfResults,
+		searchresults.SourceFailed, searchresults.SourceIncomplete,
 	}}
 	heldLists := heldListsOver(lists)
 
@@ -139,7 +139,7 @@ func TestOnlyTheFirstPageAsksAgainForWhatFailed(t *testing.T) {
 	heldLists.ListFor(t.Context(), searchOf("yacy", "1"))
 	lists.assertMade(t, 2)
 
-	if earlier := lists.earlierReports[1]["ct"]; earlier.State != searchresults.SourceFailure {
+	if earlier := lists.earlierReports[1]["ct"]; earlier.State != searchresults.SourceFailed {
 		t.Errorf("earlier report = %+v, want the failure", earlier)
 	}
 }

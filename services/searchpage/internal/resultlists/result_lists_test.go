@@ -35,12 +35,12 @@ func (o reversedOrdering) OrderedResultsFor(
 	return orderedResults, true
 }
 
-func sourceGiving(source searchqueries.Source, urls ...string) resultlists.SearchedSource {
+func sourceGiving(shortcut searchqueries.Shortcut, urls ...string) resultlists.OfferedSource {
 	var report searchresults.SourceReport
 	for _, resultURL := range urls {
 		report.Results = append(report.Results, searchresults.Result{URL: resultURL})
 	}
-	return resultlists.SearchedSource{Source: source, ResultSource: fakeSource{report: report}}
+	return resultlists.OfferedSource{Shortcut: shortcut, ResultSource: fakeSource{report: report}}
 }
 
 func urlsOf(list searchresults.ResultList) []string {
@@ -53,17 +53,17 @@ func urlsOf(list searchresults.ResultList) []string {
 
 func TestListForOrdersTheResultsOfTheChosenSources(t *testing.T) {
 	failedSource := fakeSource{
-		report: searchresults.SourceReport{State: searchresults.SourceFailure},
+		report: searchresults.SourceReport{State: searchresults.SourceFailed},
 	}
-	lists := resultlists.New([]resultlists.SearchedSource{
+	lists := resultlists.New([]resultlists.OfferedSource{
 		sourceGiving("ct", "http://ct/1"),
 		sourceGiving("ya", "http://ya/1"),
-		{Source: "br", ResultSource: failedSource},
+		{Shortcut: "br", ResultSource: failedSource},
 		sourceGiving("mw", "http://mw/1"),
 	}, reversedOrdering{})
 
 	list := lists.ListFor(
-		t.Context(), searchqueries.Search{Sources: []searchqueries.Source{"ct", "ya", "br"}},
+		t.Context(), searchqueries.Search{Shortcuts: []searchqueries.Shortcut{"ct", "ya", "br"}},
 		nil,
 	)
 
@@ -71,19 +71,19 @@ func TestListForOrdersTheResultsOfTheChosenSources(t *testing.T) {
 		t.Errorf("urls = %v, want %v", urlsOf(list), want)
 	}
 	if len(list.SourceReports) != 3 || list.OrderingFailure ||
-		list.SourceReports["br"].State != searchresults.SourceFailure {
+		list.SourceReports["br"].State != searchresults.SourceFailed {
 		t.Errorf("list = %+v, want a report of each chosen source", list)
 	}
 }
 
 func TestListForKeepsTheMergedResultsWhenTheOrderingFails(t *testing.T) {
 	lists := resultlists.New(
-		[]resultlists.SearchedSource{sourceGiving("ct", "http://ct/1", "http://ct/2")},
+		[]resultlists.OfferedSource{sourceGiving("ct", "http://ct/1", "http://ct/2")},
 		reversedOrdering{fails: true},
 	)
 
 	list := lists.ListFor(
-		t.Context(), searchqueries.Search{Sources: []searchqueries.Source{"ct"}},
+		t.Context(), searchqueries.Search{Shortcuts: []searchqueries.Shortcut{"ct"}},
 		nil,
 	)
 
@@ -94,16 +94,16 @@ func TestListForKeepsTheMergedResultsWhenTheOrderingFails(t *testing.T) {
 }
 
 func TestListForAsksOnlyTheSourcesThatFailedEarlier(t *testing.T) {
-	lists := resultlists.New([]resultlists.SearchedSource{
+	lists := resultlists.New([]resultlists.OfferedSource{
 		sourceGiving("ct", "http://ct/new"), sourceGiving("ya", "http://ya/new"),
 	}, reversedOrdering{})
 
 	list := lists.ListFor(
 		t.Context(),
-		searchqueries.Search{Sources: []searchqueries.Source{"ct", "ya"}},
+		searchqueries.Search{Shortcuts: []searchqueries.Shortcut{"ct", "ya"}},
 		map[string]searchresults.SourceReport{
 			"ct": {Results: []searchresults.Result{{URL: "http://ct/held"}}},
-			"ya": {State: searchresults.SourceFailure},
+			"ya": {State: searchresults.SourceFailed},
 		},
 	)
 

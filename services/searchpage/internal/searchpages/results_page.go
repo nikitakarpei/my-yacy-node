@@ -90,7 +90,7 @@ func (p resultsPage) sourceChoices() []searchqueries.OfferedSource {
 	choices := make([]searchqueries.OfferedSource, 0, len(p.offeredSources))
 	for _, source := range p.offeredSources {
 		choices = append(choices, searchqueries.OfferedSource{
-			Source:   searchqueries.Source(source.Shortcut),
+			Shortcut: searchqueries.Shortcut(source.Shortcut),
 			Explicit: source.Explicit,
 		})
 	}

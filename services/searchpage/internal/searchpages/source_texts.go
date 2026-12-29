@@ -38,16 +38,16 @@ func noticesFor(offeredSources []OfferedSource, resultList searchresults.ResultL
 
 func noticeFor(sourceName string, report searchresults.SourceReport) string {
 	switch report.State {
-	case searchresults.PartOfResults:
+	case searchresults.SourceIncomplete:
 		return fmt.Sprintf("Got only a part of the results of %s.", sourceName)
-	case searchresults.SourceFailure:
+	case searchresults.SourceFailed:
 		return fmt.Sprintf("Failed to search %s.", sourceName)
-	case searchresults.SourcePause:
+	case searchresults.SourcePaused:
 		return fmt.Sprintf(
 			"Search of %s is paused until %s.",
 			sourceName, report.PauseEnd.UTC().Format(pauseEndLayout),
 		)
-	case searchresults.AllResults:
+	case searchresults.SourceComplete:
 		return ""
 	}
 	return ""

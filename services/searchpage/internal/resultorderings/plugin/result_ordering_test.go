@@ -1,13 +1,12 @@
-package pluginorderings_test
+package plugin_test
 
 import (
 	"context"
 	"encoding/json"
 	"reflect"
-	"strings"
 	"testing"
 
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginorderings"
+	resultorderingsplugin "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultorderings/plugin"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchresults"
 )
@@ -53,7 +52,7 @@ var (
 func TestOrderedResultsForFollowsThePlugin(t *testing.T) {
 	program := programAnswering("order_results", `{"order":[1,0]}`)
 
-	orderedResults, ordered := pluginorderings.
+	orderedResults, ordered := resultorderingsplugin.
 		New(program, json.RawMessage(`{"weights":{}}`), &recordingObserver{}).
 		OrderedResultsFor(t.Context(), search, mergedResults)
 
@@ -80,7 +79,7 @@ func TestOrderedResultsForKeepsTheResultsWithoutAnOrder(t *testing.T) {
 	} {
 		observer := &recordingObserver{}
 
-		results, ordered := pluginorderings.
+		results, ordered := resultorderingsplugin.
 			New(programAnswering("order_results", answer), nil, observer).
 			OrderedResultsFor(t.Context(), search, mergedResults)
 
@@ -100,17 +99,8 @@ func TestOrderedResultsForKeepsTheResultsWithoutAnOrder(t *testing.T) {
 
 func TestOrderedResultsForAsksNothingAboutNoResults(t *testing.T) {
 	program := programAnswering("order_results", `{}`)
-	if _, ordered := pluginorderings.New(program, nil, &recordingObserver{}).
+	if _, ordered := resultorderingsplugin.New(program, nil, &recordingObserver{}).
 		OrderedResultsFor(t.Context(), search, nil); !ordered || len(program.inputs) != 0 {
 		t.Errorf("ordered %t with inputs %v, want no run", ordered, program.inputs)
-	}
-}
-
-func TestAcceptPluginRefusesASourcePlugin(t *testing.T) {
-	program := programAnswering("describe", `{"kind":"source","contract_version":1}`)
-	err := pluginorderings.New(program, nil, &recordingObserver{}).
-		AcceptPlugin(t.Context(), []string{"ct"})
-	if err == nil || !strings.Contains(err.Error(), "ordering") {
-		t.Errorf("AcceptPlugin = %v, want an ordering plugin asked for", err)
 	}
 }

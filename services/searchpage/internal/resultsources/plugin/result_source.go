@@ -1,7 +1,7 @@
-// Package pluginsources searches a source through its plugin. The plugin plans the requests of a
+// Package plugin searches a source through its plugin. The plugin plans the requests of a
 // search step by step, the endpoint of the source answers them, and the plugin reads the answers.
 // A source that asks for a pause is not asked again before the pause ends.
-package pluginsources
+package plugin
 
 import (
 	"context"
@@ -10,7 +10,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginacceptance"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchresults"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpoints"
@@ -23,6 +22,10 @@ const (
 	requestLimit    = 20
 	answerByteLimit = 2 << 20
 )
+
+type PluginProgram interface {
+	Run(ctx context.Context, command string, input any, output any) bool
+}
 
 type SourceEndpoint interface {
 	AnswerTo(
@@ -39,15 +42,14 @@ type Observer interface {
 }
 
 type Configuration struct {
-	URL             string
-	CredentialNames sourcecontract.CredentialNames
-	Settings        json.RawMessage
-	ResultLimit     int
-	Deadline        time.Duration
+	URL         string
+	Settings    json.RawMessage
+	ResultLimit int
+	Deadline    time.Duration
 }
 
-type PluginSource struct {
-	program       pluginacceptance.PluginProgram
+type ResultSource struct {
+	program       PluginProgram
 	endpoint      SourceEndpoint
 	pause         *sourcepauses.SourcePause
 	observer      Observer
@@ -55,13 +57,13 @@ type PluginSource struct {
 }
 
 func New(
-	program pluginacceptance.PluginProgram,
+	program PluginProgram,
 	endpoint SourceEndpoint,
 	configuration Configuration,
 	pause *sourcepauses.SourcePause,
 	observer Observer,
-) *PluginSource {
-	return &PluginSource{
+) *ResultSource {
+	return &ResultSource{
 		program:       program,
 		endpoint:      endpoint,
 		configuration: configuration,
@@ -70,41 +72,25 @@ func New(
 	}
 }
 
-func (s *PluginSource) AcceptPlugin(ctx context.Context) error {
-	return pluginacceptance.Accept(
-		ctx,
-		s.program,
-		pluginacceptance.Contract{
-			Kind:     sourcecontract.Kind,
-			Versions: []int{sourcecontract.Version},
-		},
-		sourcecontract.Configuration{
-			URL:             s.configuration.URL,
-			Settings:        s.configuration.Settings,
-			CredentialNames: s.configuration.CredentialNames,
-		},
-	)
-}
-
-func (s *PluginSource) ReportFor(
+func (s *ResultSource) ReportFor(
 	ctx context.Context,
 	search searchqueries.Search,
 ) searchresults.SourceReport {
 	if pauseEnd, paused := s.pause.End(); paused {
-		return searchresults.SourceReport{State: searchresults.SourcePause, PauseEnd: pauseEnd}
+		return searchresults.SourceReport{State: searchresults.SourcePaused, PauseEnd: pauseEnd}
 	}
-	progress, answered := s.answeredProgressOf(ctx, search)
-	if !answered {
-		return searchresults.SourceReport{State: searchresults.SourceFailure}
+	progress, planned := s.progressAfterStepsOf(ctx, search)
+	if !planned {
+		return searchresults.SourceReport{State: searchresults.SourceFailed}
 	}
 	var findings sourcecontract.Findings
 	if !s.program.Run(ctx, sourcecontract.ReadAnswersCommand, progress, &findings) {
-		return searchresults.SourceReport{State: searchresults.SourceFailure}
+		return searchresults.SourceReport{State: searchresults.SourceFailed}
 	}
 	return s.reportFrom(ctx, findings)
 }
 
-func (s *PluginSource) answeredProgressOf(
+func (s *ResultSource) progressAfterStepsOf(
 	ctx context.Context,
 	search searchqueries.Search,
 ) (sourcecontract.SearchProgress, bool) {
@@ -134,7 +120,7 @@ func (s *PluginSource) answeredProgressOf(
 	return progress, true
 }
 
-func (s *PluginSource) answersTo(
+func (s *ResultSource) answersTo(
 	ctx context.Context,
 	requests []sourcecontract.Request,
 	allowance *sourceendpoints.SearchAllowance,
@@ -148,25 +134,25 @@ func (s *PluginSource) answersTo(
 	return answers
 }
 
-func (s *PluginSource) reportFrom(
+func (s *ResultSource) reportFrom(
 	ctx context.Context,
 	findings sourcecontract.Findings,
 ) searchresults.SourceReport {
 	results := s.usableResultsOf(ctx, findings)
 	switch {
 	case findings.Failure == "":
-		return searchresults.SourceReport{State: searchresults.AllResults, Results: results}
+		return searchresults.SourceReport{State: searchresults.SourceComplete, Results: results}
 	case len(results) > 0:
 		s.observer.SourceGaveOnlyPart(ctx, findings.Failure)
-		return searchresults.SourceReport{State: searchresults.PartOfResults, Results: results}
+		return searchresults.SourceReport{State: searchresults.SourceIncomplete, Results: results}
 	default:
 		s.observer.SourceFailed(ctx, findings.Failure)
 		s.pause.LastAtLeast(time.Duration(findings.PauseSeconds) * time.Second)
-		return searchresults.SourceReport{State: searchresults.SourceFailure}
+		return searchresults.SourceReport{State: searchresults.SourceFailed}
 	}
 }
 
-func (s *PluginSource) usableResultsOf(
+func (s *ResultSource) usableResultsOf(
 	ctx context.Context,
 	findings sourcecontract.Findings,
 ) []searchresults.Result {
