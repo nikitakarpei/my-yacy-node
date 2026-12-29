@@ -25,7 +25,9 @@ and exits with 0. The first argument names the command.
 - A plugin gets no files, network or environment variables. Its clock and randomness are real.
 - A different exit, an output that is not the expected document, or a run past its limits is a
   failed run. searchpage logs stderr at DEBUG.
-- A plugin can rely on 64 MiB of memory and 1 second for each run.
+- A plugin can rely on 64 MiB of memory and 1 second for each run. No run waits for a source:
+  searchpage sends the requests between the runs, and that time counts only against the deadline
+  of the source.
 
 Each plugin answers two commands, which searchpage runs at start:
 
