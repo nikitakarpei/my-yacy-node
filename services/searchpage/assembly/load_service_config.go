@@ -15,23 +15,25 @@ import (
 )
 
 const (
-	EnvListenAddr        = "SEARCHPAGE_LISTEN_ADDR"
-	EnvSources           = "SEARCHPAGE_SOURCES"
-	EnvBuiltInSources    = "SEARCHPAGE_BUILT_IN_SOURCES"
-	EnvPluginDirectory   = "SEARCHPAGE_PLUGIN_DIRECTORY"
-	EnvOrdering          = "SEARCHPAGE_ORDERING"
-	EnvVisitCrawlURL     = "SEARCHPAGE_VISITCRAWL_URL"
-	EnvVisitLinkSecret   = "VISITCRAWL_LINK_SECRET"
-	EnvVisitLinkLifetime = "SEARCHPAGE_VISIT_LINK_LIFETIME"
-	EnvTabBar            = "SEARCHPAGE_TAB_BAR"
-	EnvOpsAddr           = "SEARCHPAGE_OPS_ADDR"
+	EnvListenAddr         = "SEARCHPAGE_LISTEN_ADDR"
+	EnvSources            = "SEARCHPAGE_SOURCES"
+	EnvBuiltInSources     = "SEARCHPAGE_BUILT_IN_SOURCES"
+	EnvPluginDirectory    = "SEARCHPAGE_PLUGIN_DIRECTORY"
+	EnvOrdering           = "SEARCHPAGE_ORDERING"
+	EnvResultListLifetime = "SEARCHPAGE_RESULT_LIST_LIFETIME"
+	EnvVisitCrawlURL      = "SEARCHPAGE_VISITCRAWL_URL"
+	EnvVisitLinkSecret    = "VISITCRAWL_LINK_SECRET"
+	EnvVisitLinkLifetime  = "SEARCHPAGE_VISIT_LINK_LIFETIME"
+	EnvTabBar             = "SEARCHPAGE_TAB_BAR"
+	EnvOpsAddr            = "SEARCHPAGE_OPS_ADDR"
 )
 
 const (
-	DefaultListenAddr        = ":8097"
-	DefaultOrderingPlugin    = "reciprocalrank"
-	DefaultVisitLinkLifetime = 24 * time.Hour
-	DefaultOpsAddr           = ":9090"
+	DefaultListenAddr         = ":8097"
+	DefaultOrderingPlugin     = "reciprocalrank"
+	DefaultResultListLifetime = 10 * time.Minute
+	DefaultVisitLinkLifetime  = 24 * time.Hour
+	DefaultOpsAddr            = ":9090"
 )
 
 var (
@@ -48,6 +50,12 @@ func LoadServiceConfig(getenv func(string) string) (ServiceConfig, error) {
 	if err != nil {
 		return ServiceConfig{}, err
 	}
+	resultListLifetime, err := envconfig.Duration(
+		getenv, EnvResultListLifetime, DefaultResultListLifetime,
+	)
+	if err != nil {
+		return ServiceConfig{}, err
+	}
 	visitCrawl, err := visitCrawlConfigFrom(getenv)
 	if err != nil {
 		return ServiceConfig{}, err
@@ -58,13 +66,14 @@ func LoadServiceConfig(getenv func(string) string) (ServiceConfig, error) {
 	}
 
 	return ServiceConfig{
-		Sources:         sources,
-		VisitCrawl:      visitCrawl,
-		TabBar:          tabBar,
-		ListenAddr:      envconfig.String(getenv, EnvListenAddr, DefaultListenAddr),
-		OpsAddr:         envconfig.String(getenv, EnvOpsAddr, DefaultOpsAddr),
-		PluginDirectory: envconfig.String(getenv, EnvPluginDirectory, ""),
-		Ordering:        ordering,
+		Sources:            sources,
+		VisitCrawl:         visitCrawl,
+		TabBar:             tabBar,
+		ListenAddr:         envconfig.String(getenv, EnvListenAddr, DefaultListenAddr),
+		OpsAddr:            envconfig.String(getenv, EnvOpsAddr, DefaultOpsAddr),
+		PluginDirectory:    envconfig.String(getenv, EnvPluginDirectory, ""),
+		Ordering:           ordering,
+		ResultListLifetime: resultListLifetime,
 	}, nil
 }
 

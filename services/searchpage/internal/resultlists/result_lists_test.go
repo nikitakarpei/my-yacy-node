@@ -64,6 +64,7 @@ func TestListForOrdersTheResultsOfTheChosenSources(t *testing.T) {
 
 	list := lists.ListFor(
 		t.Context(), searchqueries.Search{Sources: []searchqueries.Source{"ct", "ya", "br"}},
+		nil,
 	)
 
 	if want := []string{"http://ya/1", "http://ct/1"}; !slices.Equal(addressesOf(list), want) {
@@ -83,10 +84,30 @@ func TestListForKeepsTheMergedResultsWhenTheOrderingFails(t *testing.T) {
 
 	list := lists.ListFor(
 		t.Context(), searchqueries.Search{Sources: []searchqueries.Source{"ct"}},
+		nil,
 	)
 
 	if want := []string{"http://ct/1", "http://ct/2"}; !list.OrderingFailure ||
 		!slices.Equal(addressesOf(list), want) {
 		t.Errorf("list = %+v, want %v and the failure", list, want)
+	}
+}
+
+func TestListForAsksOnlyTheSourcesThatFailedEarlier(t *testing.T) {
+	lists := resultlists.New([]resultlists.SearchedSource{
+		sourceGiving("ct", "http://ct/new"), sourceGiving("ya", "http://ya/new"),
+	}, reversedOrdering{})
+
+	list := lists.ListFor(
+		t.Context(),
+		searchqueries.Search{Sources: []searchqueries.Source{"ct", "ya"}},
+		map[string]searchresults.SourceReport{
+			"ct": {Results: []searchresults.Result{{Address: "http://ct/held"}}},
+			"ya": {State: searchresults.SourceFailure},
+		},
+	)
+
+	if want := []string{"http://ya/new", "http://ct/held"}; !slices.Equal(addressesOf(list), want) {
+		t.Errorf("addresses = %v, want %v", addressesOf(list), want)
 	}
 }

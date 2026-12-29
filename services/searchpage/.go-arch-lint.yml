@@ -54,6 +54,8 @@ components:
     in: internal/searchqueries/**
   searchresults:
     in: internal/searchresults/**
+  heldresultlists:
+    in: internal/heldresultlists/**
   resultlists:
     in: internal/resultlists/**
   resultlinksvisitcrawl:
@@ -156,6 +158,10 @@ deps:
   pluginprograms:
     canUse:
       - wazero
+  heldresultlists:
+    mayDependOn:
+      - searchqueries
+      - searchresults
   resultlists:
     mayDependOn:
       - searchqueries

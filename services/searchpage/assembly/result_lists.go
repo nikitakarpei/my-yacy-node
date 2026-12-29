@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/heldresultlists"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/installedplugins"
 	pluginorderingobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginorderingobservers/applog"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginorderings"
@@ -17,12 +18,14 @@ import (
 	"github.com/nikitakarpei/yacy-rwi-node/wallclock"
 )
 
+const heldResultListLimit = 200
+
 func resultListsFor(
 	ctx context.Context,
 	cfg ServiceConfig,
 	plugins *installedplugins.InstalledPlugins,
 	dial Dial,
-) (*resultlists.ResultLists, error) {
+) (*heldresultlists.HeldResultLists, error) {
 	sources, err := searchedSourcesFor(ctx, cfg.Sources, plugins, dial)
 	if err != nil {
 		return nil, err
@@ -31,7 +34,12 @@ func resultListsFor(
 	if err != nil {
 		return nil, fmt.Errorf("ordering: %w", err)
 	}
-	return resultlists.New(sources, ordering), nil
+	return heldresultlists.New(
+		resultlists.New(sources, ordering),
+		cfg.ResultListLifetime,
+		heldResultListLimit,
+		wallclock.Clock{},
+	), nil
 }
 
 func searchedSourcesFor(

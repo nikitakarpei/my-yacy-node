@@ -13,6 +13,15 @@ type Page struct {
 	HasNextPage bool
 }
 
+func (l ResultList) LacksPart() bool {
+	for _, report := range l.SourceReports {
+		if report.State == SourceFailure {
+			return true
+		}
+	}
+	return l.OrderingFailure
+}
+
 func (l ResultList) PageAt(pageNumber int) Page {
 	amountOfPages := (len(l.Results) + ResultsPerPage - 1) / ResultsPerPage
 	if pageNumber > amountOfPages {

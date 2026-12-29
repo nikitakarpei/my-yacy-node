@@ -35,8 +35,9 @@ func TestRunServiceServesTheResultsOfBothSourcesAndRelaysVisits(t *testing.T) {
 	registry := prometheus.NewRegistry()
 
 	pageURL := runService(t, searchpage.ServiceConfig{
-		Sources:  sourcesAt(t, corpusText.URL, yacySearch.URL),
-		Ordering: defaultOrdering,
+		Sources:            sourcesAt(t, corpusText.URL, yacySearch.URL),
+		Ordering:           defaultOrdering,
+		ResultListLifetime: time.Minute,
 		VisitCrawl: &searchpage.VisitCrawlConfig{
 			URL:          urlOf(t, visitCrawl.URL),
 			LinkSecret:   "secret",
@@ -66,8 +67,9 @@ func TestRunServiceWithOnlyTheYaCyNetworkLinksResultsStraightToTheirPages(t *tes
 		`"title":"Network page","description":"network"}]}]}`)
 
 	pageURL := runService(t, searchpage.ServiceConfig{
-		Sources:  sourcesAt(t, "", yacySearch.URL),
-		Ordering: defaultOrdering,
+		Sources:            sourcesAt(t, "", yacySearch.URL),
+		Ordering:           defaultOrdering,
+		ResultListLifetime: time.Minute,
 	}, prometheus.NewRegistry())
 
 	page := bodyAt(t, pageURL+"/search?q=page")
@@ -158,8 +160,9 @@ func TestAResultThatBothSourcesRankLowShowsOnTheFirstPageAndNoResultRepeats(t *t
 	corpusText := corpusTextRanking(t, addressesWith(sharedAddress, 8, "crawled"))
 	yacySearch := yacySearchRanking(t, addressesWith(sharedAddress, 15, "network"))
 	pageURL := runService(t, searchpage.ServiceConfig{
-		Sources:  sourcesAt(t, corpusText.URL, yacySearch.URL),
-		Ordering: defaultOrdering,
+		Sources:            sourcesAt(t, corpusText.URL, yacySearch.URL),
+		Ordering:           defaultOrdering,
+		ResultListLifetime: time.Minute,
 	}, prometheus.NewRegistry())
 
 	firstPage := resultAddressesIn(bodyAt(t, pageURL+"/search?q=page"))

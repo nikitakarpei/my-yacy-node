@@ -1,6 +1,6 @@
 // Package resultlists makes the one ordered list of results that every page of a search shows. It
 // asks the sources of the search at the same time, merges what they give, and lets the ordering
-// decide what comes first.
+// decide what comes first. A source that already reported without a failure is not asked again.
 package resultlists
 
 import (
@@ -41,9 +41,10 @@ func New(sources []SearchedSource, ordering ResultOrdering) *ResultLists {
 func (l *ResultLists) ListFor(
 	ctx context.Context,
 	search searchqueries.Search,
+	earlierReports map[string]searchresults.SourceReport,
 ) searchresults.ResultList {
 	sources := l.sourcesOf(search)
-	reports := reportsFrom(ctx, sources, search)
+	reports := reportsFrom(ctx, sources, search, earlierReports)
 	orderedResults, ordered := l.ordering.OrderedResultsFor(
 		ctx, search, searchresults.MergedResultsFrom(sourceResultsIn(sources, reports)),
 	)
@@ -68,10 +69,16 @@ func reportsFrom(
 	ctx context.Context,
 	sources []SearchedSource,
 	search searchqueries.Search,
+	earlierReports map[string]searchresults.SourceReport,
 ) []searchresults.SourceReport {
 	reports := make([]searchresults.SourceReport, len(sources))
 	var asks sync.WaitGroup
 	for index, source := range sources {
+		earlierReport, reported := earlierReports[string(source.Source)]
+		if reported && earlierReport.State != searchresults.SourceFailure {
+			reports[index] = earlierReport
+			continue
+		}
 		asks.Go(func() { reports[index] = source.ResultSource.ReportFor(ctx, search) })
 	}
 	asks.Wait()
