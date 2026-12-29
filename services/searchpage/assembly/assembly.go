@@ -20,6 +20,8 @@ import (
 	resultlinksvisitcrawl "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultlinks/visitcrawl"
 	searchpageobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchpageobservers/applog"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchpages"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceentries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/visitrelay"
 	visitrelayobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/visitrelayobservers/applog"
 	"github.com/nikitakarpei/yacy-rwi-node/serviceruntime/httpaccesslog"
@@ -76,12 +78,13 @@ func RunService(
 		return errors.Join(err, listeners.Close())
 	}
 	defer func() { _ = runtime.Close(context.WithoutCancel(ctx)) }()
-	offeredSources, err := offeredSourcesFor(
-		ctx, cfg.Sources, installedPluginsFor(cfg, runtime, bundledPlugins), dial,
+	resultLists, err := resultListsFor(
+		ctx, cfg, installedPluginsFor(cfg, runtime, bundledPlugins), dial,
 	)
 	if err != nil {
 		return errors.Join(err, listeners.Close())
 	}
+	offeredSources := offeredSourcesIn(cfg.Sources)
 	registry.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{
 		Name: "searchpage_info",
 		Help: "Search page application identity.",
@@ -90,6 +93,7 @@ func RunService(
 	mountVisitRelay(mux, cfg.VisitCrawl, dial)
 	mux.Handle("/", searchpages.New(
 		offeredSources,
+		resultLists,
 		resultLinksFor(cfg.VisitCrawl),
 		cfg.TabBar,
 		searchpageobserversapplog.SearchPageLog{},
@@ -127,7 +131,19 @@ func installedPluginsFor(
 	return installedplugins.In(runtime, os.DirFS(cfg.PluginDirectory), bundledPlugins)
 }
 
-func shortcutsOf(offeredSources []searchpages.OfferedSource) []string {
+func offeredSourcesIn(entries []sourceentries.SourceEntry) []searchqueries.OfferedSource {
+	sources := make([]searchqueries.OfferedSource, 0, len(entries))
+	for _, entry := range entries {
+		if !entry.Disabled {
+			sources = append(sources, searchqueries.OfferedSource{
+				Shortcut: entry.Shortcut, Name: entry.Name, Explicit: entry.Explicit,
+			})
+		}
+	}
+	return sources
+}
+
+func shortcutsOf(offeredSources []searchqueries.OfferedSource) []string {
 	shortcuts := make([]string, 0, len(offeredSources))
 	for _, source := range offeredSources {
 		shortcuts = append(shortcuts, source.Shortcut)

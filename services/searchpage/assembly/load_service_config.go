@@ -1,8 +1,10 @@
 package searchpageassembly
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/url"
 	"slices"
 	"strings"
@@ -19,6 +21,7 @@ const (
 	EnvBuiltInSources       = "SEARCHPAGE_BUILT_IN_SOURCES"
 	EnvPluginDirectory      = "SEARCHPAGE_PLUGIN_DIRECTORY"
 	EnvPluginCacheDirectory = "SEARCHPAGE_PLUGIN_CACHE_DIRECTORY"
+	EnvOrdering             = "SEARCHPAGE_ORDERING"
 	EnvVisitCrawlURL        = "SEARCHPAGE_VISITCRAWL_URL"
 	EnvVisitLinkSecret      = "VISITCRAWL_LINK_SECRET"
 	EnvVisitLinkLifetime    = "SEARCHPAGE_VISIT_LINK_LIFETIME"
@@ -28,17 +31,23 @@ const (
 
 const (
 	DefaultListenAddr        = ":8097"
+	DefaultOrderingPlugin    = "reciprocalrank"
 	DefaultVisitLinkLifetime = 24 * time.Hour
 	DefaultOpsAddr           = ":9090"
 )
 
 var (
-	errNoSource         = errors.New("set at least one source that is not disabled")
-	errHalfOfVisitCrawl = errors.New("set both or neither")
+	errNoSource          = errors.New("set at least one source that is not disabled")
+	errTextAfterOrdering = errors.New("there is text after the ordering")
+	errHalfOfVisitCrawl  = errors.New("set both or neither")
 )
 
 func LoadServiceConfig(getenv func(string) string) (ServiceConfig, error) {
 	sources, err := sourcesFrom(getenv)
+	if err != nil {
+		return ServiceConfig{}, err
+	}
+	ordering, err := orderingConfigFrom(getenv)
 	if err != nil {
 		return ServiceConfig{}, err
 	}
@@ -59,6 +68,7 @@ func LoadServiceConfig(getenv func(string) string) (ServiceConfig, error) {
 		OpsAddr:              envconfig.String(getenv, EnvOpsAddr, DefaultOpsAddr),
 		PluginDirectory:      envconfig.String(getenv, EnvPluginDirectory, ""),
 		PluginCacheDirectory: envconfig.String(getenv, EnvPluginCacheDirectory, ""),
+		Ordering:             ordering,
 	}, nil
 }
 
@@ -73,6 +83,23 @@ func sourcesFrom(getenv func(string) string) ([]sourceentries.SourceEntry, error
 		return nil, fmt.Errorf("%s: %w", EnvSources, errNoSource)
 	}
 	return sources, nil
+}
+
+func orderingConfigFrom(getenv func(string) string) (OrderingConfig, error) {
+	ordering := OrderingConfig{Plugin: DefaultOrderingPlugin}
+	document := strings.TrimSpace(getenv(EnvOrdering))
+	if document == "" {
+		return ordering, nil
+	}
+	decoder := json.NewDecoder(strings.NewReader(document))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&ordering); err != nil {
+		return OrderingConfig{}, fmt.Errorf("%s: %w", EnvOrdering, err)
+	}
+	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
+		return OrderingConfig{}, fmt.Errorf("%s: %w", EnvOrdering, errTextAfterOrdering)
+	}
+	return ordering, nil
 }
 
 func optionalHTTPURL(getenv func(string) string, key string) (*url.URL, error) {

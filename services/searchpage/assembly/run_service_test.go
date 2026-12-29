@@ -37,7 +37,8 @@ func TestRunServiceServesTheResultsOfBothSourcesAndRelaysVisits(t *testing.T) {
 	registry := prometheus.NewRegistry()
 
 	pageURL := runService(t, searchpage.ServiceConfig{
-		Sources: sourcesAt(t, corpusText.URL, yacySearch.URL),
+		Sources:  sourcesAt(t, corpusText.URL, yacySearch.URL),
+		Ordering: defaultOrdering,
 		VisitCrawl: &searchpage.VisitCrawlConfig{
 			URL:          urlOf(t, visitCrawl.URL),
 			LinkSecret:   "secret",
@@ -67,7 +68,8 @@ func TestRunServiceWithOnlyTheYaCyNetworkLinksResultsStraightToTheirPages(t *tes
 		`"title":"Network page","description":"network"}]}]}`)
 
 	pageURL := runService(t, searchpage.ServiceConfig{
-		Sources: sourcesAt(t, "", yacySearch.URL),
+		Sources:  sourcesAt(t, "", yacySearch.URL),
+		Ordering: defaultOrdering,
 	}, prometheus.NewRegistry())
 
 	page := bodyAt(t, pageURL+"/search?q=page")
@@ -82,6 +84,28 @@ func TestRunServiceWithOnlyTheYaCyNetworkLinksResultsStraightToTheirPages(t *tes
 	if status := statusOf(t, pageURL+"/visit?url=https%3A%2F%2Fnetwork.example%2F"); status !=
 		http.StatusNotFound {
 		t.Errorf("visit answered %d, want no visit route", status)
+	}
+}
+
+var defaultOrdering = searchpage.OrderingConfig{Plugin: searchpage.DefaultOrderingPlugin}
+
+func TestRunServiceStopsOverAnOrderingThatItCannotUse(t *testing.T) {
+	err := searchpage.RunService(
+		t.Context(),
+		searchpage.ServiceConfig{
+			Sources: sourcesAt(t, "", "http://127.0.0.1:1"),
+			Ordering: searchpage.OrderingConfig{
+				Plugin: searchpage.DefaultOrderingPlugin, Settings: []byte(`{"weights":{"br":1}}`),
+			},
+		},
+		searchpage.Listeners{Page: listenerFor(t)},
+		(&net.Dialer{}).DialContext,
+		os.DirFS(pluginDirectory),
+		prometheus.NewRegistry(),
+	)
+
+	if err == nil || !strings.Contains(err.Error(), "ordering") {
+		t.Errorf("RunService = %v, want the ordering named", err)
 	}
 }
 
@@ -145,7 +169,8 @@ func TestAResultThatBothSourcesRankLowShowsOnTheFirstPageAndNoResultRepeats(t *t
 	corpusText := corpusTextRanking(t, urlsWith(sharedURL, 8, "crawled"))
 	yacySearch := yacySearchRanking(t, urlsWith(sharedURL, 15, "network"))
 	pageURL := runService(t, searchpage.ServiceConfig{
-		Sources: sourcesAt(t, corpusText.URL, yacySearch.URL),
+		Sources:  sourcesAt(t, corpusText.URL, yacySearch.URL),
+		Ordering: defaultOrdering,
 	}, prometheus.NewRegistry())
 
 	firstPage := resultURLsIn(bodyAt(t, pageURL+"/search?q=page"))

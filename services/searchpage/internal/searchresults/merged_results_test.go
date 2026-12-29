@@ -69,3 +69,11 @@ func mergedURLsOf(mergedResults []searchresults.MergedResult) []string {
 	}
 	return urls
 }
+
+func resultsAt(urls ...string) []searchresults.Result {
+	results := make([]searchresults.Result, 0, len(urls))
+	for _, resultURL := range urls {
+		results = append(results, searchresults.Result{URL: resultURL})
+	}
+	return results
+}

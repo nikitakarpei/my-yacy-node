@@ -3,32 +3,52 @@ package searchpages
 import (
 	"fmt"
 
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchresults"
 )
 
 const (
-	noSourceNotice = "Every source here needs its shortcut in the query."
-	pauseEndLayout = "2006-01-02 15:04 UTC"
+	noSourceNotice        = "Every source here needs its shortcut in the query."
+	orderingFailureNotice = "Failed to order the results."
+	pauseEndLayout        = "2006-01-02 15:04 UTC"
 )
 
-func operatorMeaningOf(source OfferedSource) string {
+func operatorMeaningOf(source searchqueries.OfferedSource) string {
 	if source.Explicit {
 		return fmt.Sprintf("only %s; searched only with this shortcut", source.Name)
 	}
 	return "only " + source.Name
 }
 
-func noticesFor(sources []OfferedSource, reports []searchresults.SourceReport) []string {
-	if len(sources) == 0 {
+func noticesFor(
+	offeredSources []searchqueries.OfferedSource,
+	resultList searchresults.ResultList,
+) []string {
+	if len(resultList.SourceReports) == 0 {
 		return []string{noSourceNotice}
 	}
 	var notices []string
-	for index, report := range reports {
-		if notice := noticeFor(sources[index].Name, report); notice != "" {
+	for _, report := range resultList.SourceReports {
+		if notice := noticeFor(sourceNameOf(report, offeredSources), report); notice != "" {
 			notices = append(notices, notice)
 		}
 	}
+	if resultList.OrderingFailure {
+		notices = append(notices, orderingFailureNotice)
+	}
 	return notices
+}
+
+func sourceNameOf(
+	report searchresults.SourceReport,
+	offeredSources []searchqueries.OfferedSource,
+) string {
+	for _, source := range offeredSources {
+		if source.Shortcut == report.Shortcut {
+			return source.Name
+		}
+	}
+	return report.Shortcut
 }
 
 func noticeFor(sourceName string, report searchresults.SourceReport) string {

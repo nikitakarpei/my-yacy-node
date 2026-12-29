@@ -22,16 +22,6 @@ type fakeSource struct {
 	report searchresults.SourceReport
 }
 
-func (s fakeSource) ReportFor(
-	_ context.Context,
-	search searchqueries.Search,
-) searchresults.SourceReport {
-	if s.asked != nil {
-		*s.asked = append(*s.asked, search)
-	}
-	return s.report
-}
-
 var failedSource = fakeSource{
 	report: searchresults.SourceReport{State: searchresults.SourceFailed},
 }
@@ -40,11 +30,32 @@ func reportOf(results ...searchresults.Result) searchresults.SourceReport {
 	return searchresults.SourceReport{Results: results}
 }
 
-func networkFrom(source fakeSource) searchpages.OfferedSource {
-	return searchpages.OfferedSource{
-		Shortcut: "ya", Name: "the YaCy network", ResultSource: source,
-	}
+type fakeResultLists struct {
+	sources         map[string]fakeSource
+	orderingFailure bool
 }
+
+func (l fakeResultLists) ResultListFor(
+	_ context.Context,
+	search searchqueries.Search,
+) searchresults.ResultList {
+	list := searchresults.ResultList{OrderingFailure: l.orderingFailure}
+	for _, shortcut := range search.Shortcuts {
+		if asked := l.sources[shortcut].asked; asked != nil {
+			*asked = append(*asked, search)
+		}
+		report := l.sources[shortcut].report
+		report.Shortcut = shortcut
+		list.SourceReports = append(list.SourceReports, report)
+	}
+	list.Results = searchresults.MergedResultsFrom(list.SourceReports)
+	return list
+}
+
+var (
+	crawledPagesSource = searchqueries.OfferedSource{Shortcut: "ct", Name: "your crawled pages"}
+	yacyNetworkSource  = searchqueries.OfferedSource{Shortcut: "ya", Name: "the YaCy network"}
+)
 
 type prefixedResultLinks struct{}
 
@@ -100,7 +111,7 @@ func TestAResultOpensItsPageInANewTab(t *testing.T) {
 
 	if opened := strings.Count(page, `target="_blank"`); opened != 2 {
 		t.Errorf(
-			"page has %d links that open a new tab, want the title and the address of the result",
+			"page has %d links that open a new tab, want the title and the URL of the result",
 			opened,
 		)
 	}
@@ -195,12 +206,28 @@ func TestASourceThatIsIncompleteOrPausedHasANotice(t *testing.T) {
 	)
 }
 
+func TestAFailedOrderingHasANoticeAboveTheResults(t *testing.T) {
+	handler := searchpages.New(
+		[]searchqueries.OfferedSource{yacyNetworkSource},
+		fakeResultLists{orderingFailure: true, sources: map[string]fakeSource{
+			"ya": {report: reportOf(searchresults.Result{Title: "T", URL: "http://a.example"})},
+		}},
+		prefixedResultLinks{},
+		webuistyle.TabBar{},
+		&recordingObserver{},
+	)
+
+	assertContains(t, bodyOf(t, handler, "/search?q=yacy"),
+		"Failed to order the results.", ">T</a>")
+}
+
 func TestAnExplicitSourceSaysSoAndIsNotAskedWithoutItsOperator(t *testing.T) {
 	var asked []searchqueries.Search
 	handler := searchpages.New(
-		[]searchpages.OfferedSource{{
-			Shortcut: "br", Name: "Brave", Explicit: true, ResultSource: fakeSource{asked: &asked},
+		[]searchqueries.OfferedSource{{
+			Shortcut: "br", Name: "Brave", Explicit: true,
 		}},
+		fakeResultLists{sources: map[string]fakeSource{"br": {asked: &asked}}},
 		prefixedResultLinks{},
 		webuistyle.TabBar{},
 		&recordingObserver{},
@@ -217,8 +244,8 @@ func TestAnExplicitSourceSaysSoAndIsNotAskedWithoutItsOperator(t *testing.T) {
 }
 
 func TestASourceThatFillsThePageLinksTheNextPageAndALaterPageThePreviousOne(t *testing.T) {
-	fullRanking := make([]searchresults.Result, 0, searchresults.SourceRankingDepth)
-	for position := range searchresults.SourceRankingDepth {
+	fullRanking := make([]searchresults.Result, 0, 5*searchresults.ResultsPerPage)
+	for position := range 5 * searchresults.ResultsPerPage {
 		fullRanking = append(fullRanking, searchresults.Result{
 			URL: fmt.Sprintf("https://example.org/%d", position),
 		})
@@ -252,7 +279,8 @@ func TestAShortWordIsNotHighlighted(t *testing.T) {
 func TestASourceThatIsNotOfferedHasNoOperatorAndItsShortcutIsAQueryWord(t *testing.T) {
 	var asked []searchqueries.Search
 	handler := searchpages.New(
-		[]searchpages.OfferedSource{networkFrom(fakeSource{asked: &asked})},
+		[]searchqueries.OfferedSource{yacyNetworkSource},
+		fakeResultLists{sources: map[string]fakeSource{"ya": {asked: &asked}}},
 		prefixedResultLinks{},
 		webuistyle.TabBar{},
 		&recordingObserver{},
@@ -309,7 +337,8 @@ func TestThePageLinksTheWebUIStylesheetAndServesIt(t *testing.T) {
 
 func TestEveryPageShowsTheTabBar(t *testing.T) {
 	handler := searchpages.New(
-		[]searchpages.OfferedSource{networkFrom(fakeSource{})},
+		[]searchqueries.OfferedSource{yacyNetworkSource},
+		fakeResultLists{sources: map[string]fakeSource{"ya": {}}},
 		prefixedResultLinks{},
 		webuistyle.TabBar{Tabs: []webuistyle.Tab{
 			{Title: "Search", URL: "http://search.example", Current: true},
@@ -334,10 +363,12 @@ func TestAPageWithoutATabBarShowsNone(t *testing.T) {
 
 func searchPagesWith(crawledPages, yacyNetwork fakeSource) http.Handler {
 	return searchpages.New(
-		[]searchpages.OfferedSource{
-			{Shortcut: "ct", Name: "your crawled pages", ResultSource: crawledPages},
-			networkFrom(yacyNetwork),
+		[]searchqueries.OfferedSource{
+			crawledPagesSource, yacyNetworkSource,
 		},
+		fakeResultLists{sources: map[string]fakeSource{
+			"ct": crawledPages, "ya": yacyNetwork,
+		}},
 		prefixedResultLinks{},
 		webuistyle.TabBar{},
 		&recordingObserver{},

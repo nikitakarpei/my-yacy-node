@@ -1,6 +1,7 @@
 package searchpageassembly
 
 import (
+	"encoding/json"
 	"net/url"
 	"time"
 
@@ -16,6 +17,12 @@ type ServiceConfig struct {
 	OpsAddr              string
 	PluginDirectory      string
 	PluginCacheDirectory string
+	Ordering             OrderingConfig
+}
+
+type OrderingConfig struct {
+	Plugin   string          `json:"plugin"`
+	Settings json.RawMessage `json:"settings"`
 }
 
 type VisitCrawlConfig struct {
