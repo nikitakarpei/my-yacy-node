@@ -25,11 +25,13 @@ the results on one page that the server renders. A plugin knows how to search on
   without one.
 * A `!` and the shortcut of a source SHALL limit a search to that source, and more than one to
   those sources. A query without one SHALL search every source that is not explicit.
+* A `+!` and the shortcut of a source SHALL add that source to the other sources of the query.
 * The service SHALL say so when a query without a shortcut finds only explicit sources.
 * A disabled source SHALL NOT be searched, and its shortcut SHALL stay a query word.
 * The operator `:xx` SHALL limit a search to pages in the language `xx`. A query without it
   SHALL search all languages.
-* A word that starts with `!` and names no source that the operator sets SHALL stay a query word.
+* A word that starts with `!` or `+!` and names no source that the operator sets SHALL stay a
+  query word.
 * The service SHALL show the results of the chosen sources in one list, in the order that the
   ordering plugin gives. The operator sets the ordering plugin.
 * When the ordering plugin fails, the list SHALL alternate the sources by position, and the page

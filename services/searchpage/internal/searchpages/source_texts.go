@@ -13,11 +13,15 @@ const (
 	pauseEndLayout        = "2006-01-02 15:04 UTC"
 )
 
-func operatorMeaningOf(source searchqueries.OfferedSource) string {
-	if source.Explicit {
-		return fmt.Sprintf("only %s; searched only with this shortcut", source.Name)
-	}
+func limitingMeaningOf(source searchqueries.OfferedSource) string {
 	return "only " + source.Name
+}
+
+func addingMeaningOf(source searchqueries.OfferedSource) string {
+	if !source.Explicit {
+		return ""
+	}
+	return fmt.Sprintf("also %s, which is searched only with its shortcut", source.Name)
 }
 
 func noticesFor(

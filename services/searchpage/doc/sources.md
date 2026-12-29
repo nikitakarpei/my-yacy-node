@@ -4,7 +4,7 @@
 
 | Field | Default | Meaning |
 |---|---|---|
-| `shortcut` | none | Lowercase letters and digits. `!ct` limits a search to the source `ct`. |
+| `shortcut` | none | Lowercase letters and digits. `!ct` limits a search to the source `ct`, and `+!ct` adds it to the other sources. |
 | `name` | none | What the page calls the source, such as `your crawled pages`. |
 | `plugin` | none | Name of the plugin. `brave` is the file `brave.wasm` in the plugin directory. `yacypeer` also has plugins of its own. |
 | `url` | none | HTTP URL of the source. |

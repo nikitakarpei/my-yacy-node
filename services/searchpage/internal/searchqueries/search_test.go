@@ -82,6 +82,31 @@ func TestAnExplicitSourceIsAskedOnlyThroughItsOperator(t *testing.T) {
 	}
 }
 
+func TestAnAddingOperatorAddsItsSourceToTheOtherSourcesOfTheQuery(t *testing.T) {
+	offeredSources := []searchqueries.OfferedSource{
+		{Shortcut: "ct"},
+		{Shortcut: "ya"},
+		{Shortcut: "mw", Explicit: true},
+	}
+
+	for query, want := range map[string][]string{
+		"+!mw yacy":     {"ct", "ya", "mw"},
+		"yacy +!ya":     {"ct", "ya"},
+		"!ct +!mw yacy": {"ct", "mw"},
+	} {
+		search := searchqueries.SearchFrom(query, "", offeredSources)
+
+		if !slices.Equal(search.Shortcuts, want) || search.Text() != "yacy" {
+			t.Errorf("%q asks %v for %q, want %v", query, search.Shortcuts, search.Text(), want)
+		}
+	}
+	if search := searchqueries.SearchFrom(
+		"+!xyz +mw +1", "", offeredSources,
+	); search.Text() != "+!xyz +mw +1" {
+		t.Errorf("text = %q, want the words that name no source kept", search.Text())
+	}
+}
+
 func TestALanguageOperatorChoosesTheLanguageInLowerCase(t *testing.T) {
 	search := searchqueries.SearchFrom("yacy :DE", "", offeredSources)
 
