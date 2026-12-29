@@ -6,7 +6,7 @@ allow:
   deepScan: false
 
 components:
-  releasedenials:
+  boundeddownload:
     in: .
 
 excludeFiles:

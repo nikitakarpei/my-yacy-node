@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"time"
 )
 
 type CacheObserver interface {
@@ -17,9 +16,7 @@ type CacheObserver interface {
 }
 
 type CachedRefresh struct {
-	DenialsReadAt time.Time        `json:"denialsReadAt"`
-	Releases      []TrustedRelease `json:"releases"`
-	Denials       []Denial         `json:"denials"`
+	Releases []TrustedRelease `json:"releases"`
 }
 
 type ReleaseCache struct {

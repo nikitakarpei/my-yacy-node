@@ -28,4 +28,5 @@ The service is configured entirely through environment variables.
 | `PAGERWI_OPS_ADDR` | `:9090` | Address serving `/metrics`. Not used with a connection channel. |
 | `PAGERWI_CONNECTION_CHANNEL` | none | Number of the open socket through which the service opens and accepts all its connections. Without it, the service uses the network. |
 | `PAGERWI_STATEMENT_SIGNER_URL` | none | HTTP address of the statement signer. Without it, the service attests nothing. |
+| `PAGERWI_BUILT_AT` | none | RFC 3339 time that this program was built at, for its page RWI statements. Necessary with a statement signer. |
 | `LOG_LEVEL` | `INFO` | Minimum structured log level. |

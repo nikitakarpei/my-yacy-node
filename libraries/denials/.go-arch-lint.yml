@@ -1,0 +1,27 @@
+version: 3
+workdir: .
+
+allow:
+  depOnAnyVendor: false
+  deepScan: false
+
+components:
+  denials:
+    in: .
+  denialobserversapplog:
+    in: denialobservers/applog/**
+
+vendors:
+  boundeddownload:
+    in: github.com/nikitakarpei/yacy-rwi-node/boundeddownload
+  filereplacement:
+    in: github.com/nikitakarpei/yacy-rwi-node/filereplacement
+
+deps:
+  denials:
+    canUse:
+      - boundeddownload
+      - filereplacement
+
+excludeFiles:
+  - "_test\\.go"

@@ -10,13 +10,11 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/nikitakarpei/yacy-rwi-node/trustedappreleases"
 )
 
 var (
-	refreshTime     = time.Date(2026, 11, 13, 10, 0, 0, 0, time.UTC)
 	errUnreachable  = errors.New("unreachable")
 	errOtherSubject = errors.New("the bundle attests another subject")
 )
@@ -58,25 +56,12 @@ func (p *publishedReleases) ReleaseOf(
 	return p.releases[tag], nil
 }
 
-type fakeDenials struct {
-	err     error
-	denials []trustedappreleases.Denial
-}
-
-func (d *fakeDenials) Denials(context.Context) ([]trustedappreleases.Denial, error) {
-	return d.denials, d.err
-}
-
 type refreshEvents struct {
 	events []string
 }
 
 func (r *refreshEvents) Refreshed(_ context.Context, amountOfTrustedReleases int) {
 	r.events = append(r.events, fmt.Sprintf("refreshed %d", amountOfTrustedReleases))
-}
-
-func (r *refreshEvents) DenialsUnread(context.Context, error) {
-	r.events = append(r.events, "denials unread")
 }
 
 func (r *refreshEvents) ReleasesUnlisted(context.Context, error) {
@@ -115,7 +100,6 @@ func (a attestedRecords) ProvenanceOf(
 
 type refreshSetup struct {
 	published *publishedReleases
-	denied    *fakeDenials
 	observed  *refreshEvents
 	attested  attestedRecords
 	cachePath string
@@ -126,7 +110,6 @@ func newRefreshSetup(t *testing.T) *refreshSetup {
 
 	return &refreshSetup{
 		published: newPublishedReleases(),
-		denied:    &fakeDenials{},
 		observed:  &refreshEvents{},
 		attested:  attestedRecords{},
 		cachePath: filepath.Join(t.TempDir(), "trusted-releases.json"),
@@ -141,7 +124,6 @@ func (s *refreshSetup) open(t *testing.T) *trustedappreleases.TrustedReleases {
 		workflow,
 		s.attested,
 		s.published,
-		s.denied,
 		s.observed,
 	)
 }
@@ -188,19 +170,11 @@ func certificateNumbered(number int) string {
 func assertCurrent(
 	t *testing.T,
 	releases *trustedappreleases.TrustedReleases,
-	denialsReadAt time.Time,
 	want ...trustedappreleases.TrustedRelease,
 ) {
 	t.Helper()
-	current, currentDenialsReadAt := releases.Releases(), releases.DenialsReadAt()
-	if !slices.Equal(current, want) || !currentDenialsReadAt.Equal(denialsReadAt) {
-		t.Errorf(
-			"current = %+v with denials read at %v, want %+v with denials read at %v",
-			current,
-			currentDenialsReadAt,
-			want,
-			denialsReadAt,
-		)
+	if current := releases.Releases(); !slices.Equal(current, want) {
+		t.Errorf("current = %+v, want %+v", current, want)
 	}
 }
 
@@ -210,9 +184,9 @@ func TestARefreshTrustsTheAttestedReleasesOfTheWorkflow(t *testing.T) {
 	second := setup.publishAttested("app-v1.1.0", certificateNumbered(2))
 	releases := setup.open(t)
 
-	releases.Refresh(t.Context(), refreshTime)
+	releases.Refresh(t.Context())
 
-	assertCurrent(t, releases, refreshTime, first, second)
+	assertCurrent(t, releases, first, second)
 	if want := []string{"refreshed 2"}; !slices.Equal(setup.observed.events, want) {
 		t.Errorf("events = %v, want %v", setup.observed.events, want)
 	}
@@ -223,9 +197,9 @@ func TestARefreshReadsOnlyNewReleasesOfTheWorkflow(t *testing.T) {
 	setup.publishAttested("app-v1.0.0", certificateNumbered(1))
 	setup.published.tags = append(setup.published.tags, "other-v1.0.0")
 	releases := setup.open(t)
-	releases.Refresh(t.Context(), refreshTime)
+	releases.Refresh(t.Context())
 
-	releases.Refresh(t.Context(), refreshTime.Add(time.Hour))
+	releases.Refresh(t.Context())
 
 	if setup.published.readings["app-v1.0.0"] != 1 ||
 		setup.published.readings["other-v1.0.0"] != 0 {
@@ -237,82 +211,24 @@ func TestAReleaseThatIsNoLongerListedStaysTrusted(t *testing.T) {
 	setup := newRefreshSetup(t)
 	trusted := setup.publishAttested("app-v1.0.0", certificateNumbered(1))
 	releases := setup.open(t)
-	releases.Refresh(t.Context(), refreshTime)
+	releases.Refresh(t.Context())
 	setup.published.tags = nil
 
-	releases.Refresh(t.Context(), refreshTime.Add(time.Hour))
+	releases.Refresh(t.Context())
 
-	assertCurrent(t, releases, refreshTime.Add(time.Hour), trusted)
+	assertCurrent(t, releases, trusted)
 }
 
-func TestTheEarliestDenialOfACertificateDeniesItsReleases(t *testing.T) {
-	setup := newRefreshSetup(t)
-	denied := setup.publishAttested("app-v1.0.0", certificateNumbered(1))
-	other := setup.publishAttested("app-v1.1.0", certificateNumbered(2))
-	setup.denied.denials = []trustedappreleases.Denial{
-		{SigningCertificate: denied.SigningCertificate, DeniedFrom: refreshTime.Add(-time.Hour)},
-		{
-			SigningCertificate: denied.SigningCertificate,
-			DeniedFrom:         refreshTime.Add(-2 * time.Hour),
-		},
-	}
-	releases := setup.open(t)
-
-	releases.Refresh(t.Context(), refreshTime)
-
-	denied.DeniedFrom = refreshTime.Add(-2 * time.Hour)
-	assertCurrent(t, releases, refreshTime, denied, other)
-}
-
-func TestARemovedDenialNoLongerDeniesTheRelease(t *testing.T) {
-	setup := newRefreshSetup(t)
-	trusted := setup.publishAttested("app-v1.0.0", certificateNumbered(1))
-	setup.denied.denials = []trustedappreleases.Denial{
-		{SigningCertificate: trusted.SigningCertificate, DeniedFrom: refreshTime},
-	}
-	releases := setup.open(t)
-	releases.Refresh(t.Context(), refreshTime)
-	setup.denied.denials = nil
-
-	releases.Refresh(t.Context(), refreshTime.Add(time.Hour))
-
-	assertCurrent(t, releases, refreshTime.Add(time.Hour), trusted)
-}
-
-func TestUnreadDenialsKeepTheLastDenialsAndTheirReadTime(t *testing.T) {
-	setup := newRefreshSetup(t)
-	first := setup.publishAttested("app-v1.0.0", certificateNumbered(1))
-	setup.denied.denials = []trustedappreleases.Denial{
-		{SigningCertificate: first.SigningCertificate, DeniedFrom: refreshTime},
-	}
-	releases := setup.open(t)
-	releases.Refresh(t.Context(), refreshTime)
-	setup.denied.err = errUnreachable
-	second := setup.publishAttested("app-v1.1.0", certificateNumbered(2))
-
-	releases.Refresh(t.Context(), refreshTime.Add(time.Hour))
-
-	first.DeniedFrom = refreshTime
-	assertCurrent(t, releases, refreshTime, first, second)
-	if !slices.Contains(setup.observed.events, "denials unread") {
-		t.Errorf("events = %v, want the denials unread", setup.observed.events)
-	}
-}
-
-func TestDenialsApplyWhileTheReleasesAreUnlisted(t *testing.T) {
+func TestUnlistedReleasesKeepTheTrustedOnes(t *testing.T) {
 	setup := newRefreshSetup(t)
 	trusted := setup.publishAttested("app-v1.0.0", certificateNumbered(1))
 	releases := setup.open(t)
-	releases.Refresh(t.Context(), refreshTime)
+	releases.Refresh(t.Context())
 	setup.published.listingErr = errUnreachable
-	setup.denied.denials = []trustedappreleases.Denial{
-		{SigningCertificate: trusted.SigningCertificate, DeniedFrom: refreshTime},
-	}
 
-	releases.Refresh(t.Context(), refreshTime.Add(time.Hour))
+	releases.Refresh(t.Context())
 
-	trusted.DeniedFrom = refreshTime
-	assertCurrent(t, releases, refreshTime.Add(time.Hour), trusted)
+	assertCurrent(t, releases, trusted)
 	if !slices.Contains(setup.observed.events, "releases unlisted") {
 		t.Errorf("events = %v, want the releases unlisted", setup.observed.events)
 	}
@@ -333,11 +249,11 @@ func TestAReleaseThatIsUnreadOrUntrustedIsNotTrustedAndIsReadAgain(t *testing.T)
 		},
 	)
 	releases := setup.open(t)
-	releases.Refresh(t.Context(), refreshTime)
+	releases.Refresh(t.Context())
 
-	releases.Refresh(t.Context(), refreshTime.Add(time.Hour))
+	releases.Refresh(t.Context())
 
-	assertCurrent(t, releases, refreshTime.Add(time.Hour), trusted)
+	assertCurrent(t, releases, trusted)
 	for _, event := range []string{"unread app-v1.1.0", "untrusted app-v1.2.0", "refreshed 1"} {
 		if !slices.Contains(setup.observed.events, event) {
 			t.Errorf("events = %v, want %q", setup.observed.events, event)
@@ -351,25 +267,21 @@ func TestAReleaseThatIsUnreadOrUntrustedIsNotTrustedAndIsReadAgain(t *testing.T)
 func TestReopenedReleasesAreThoseOfTheLastRefresh(t *testing.T) {
 	setup := newRefreshSetup(t)
 	trusted := setup.publishAttested("app-v1.0.0", certificateNumbered(1))
-	setup.denied.denials = []trustedappreleases.Denial{
-		{SigningCertificate: trusted.SigningCertificate, DeniedFrom: refreshTime},
-	}
-	setup.open(t).Refresh(t.Context(), refreshTime)
+	setup.open(t).Refresh(t.Context())
 	setup.published.tags = nil
 
 	reopened := setup.open(t)
 
-	trusted.DeniedFrom = refreshTime
-	assertCurrent(t, reopened, refreshTime, trusted)
+	assertCurrent(t, reopened, trusted)
 }
 
 func TestAReopenedReleaseIsNotReadAgain(t *testing.T) {
 	setup := newRefreshSetup(t)
 	setup.publishAttested("app-v1.0.0", certificateNumbered(1))
-	setup.open(t).Refresh(t.Context(), refreshTime)
+	setup.open(t).Refresh(t.Context())
 	reopened := setup.open(t)
 
-	reopened.Refresh(t.Context(), refreshTime.Add(time.Hour))
+	reopened.Refresh(t.Context())
 
 	if readings := setup.published.readings["app-v1.0.0"]; readings != 1 {
 		t.Errorf("readings = %d, want the one before the reopening", readings)
@@ -384,7 +296,7 @@ func TestAnUnreadableCacheGivesNoTrustedReleases(t *testing.T) {
 
 	releases := setup.open(t)
 
-	assertCurrent(t, releases, time.Time{})
+	assertCurrent(t, releases)
 	if want := []string{"cache unread"}; !slices.Equal(setup.observed.events, want) {
 		t.Errorf("events = %v, want %v", setup.observed.events, want)
 	}
@@ -396,9 +308,9 @@ func TestAnUnwritableCacheKeepsTheRefreshInMemory(t *testing.T) {
 	trusted := setup.publishAttested("app-v1.0.0", certificateNumbered(1))
 	releases := setup.open(t)
 
-	releases.Refresh(t.Context(), refreshTime)
+	releases.Refresh(t.Context())
 
-	assertCurrent(t, releases, refreshTime, trusted)
+	assertCurrent(t, releases, trusted)
 	if !slices.ContainsFunc(setup.observed.events, func(event string) bool {
 		return strings.HasPrefix(event, "cache unwritten")
 	}) {
@@ -410,12 +322,12 @@ func TestAReleaseThatReusesTheCertificateOfATrustedReleaseIsNotTrusted(t *testin
 	setup := newRefreshSetup(t)
 	trusted := setup.publishAttested("app-v1.0.0", certificateNumbered(1))
 	releases := setup.open(t)
-	releases.Refresh(t.Context(), refreshTime)
+	releases.Refresh(t.Context())
 	setup.publishAttested("app-v1.1.0", certificateNumbered(1))
 
-	releases.Refresh(t.Context(), refreshTime.Add(time.Hour))
+	releases.Refresh(t.Context())
 
-	assertCurrent(t, releases, refreshTime.Add(time.Hour), trusted)
+	assertCurrent(t, releases, trusted)
 	if !slices.Contains(setup.observed.events, "untrusted app-v1.1.0") {
 		t.Errorf(
 			"events = %v, want the release that reuses a certificate untrusted",
@@ -430,7 +342,7 @@ func TestOfTwoNewReleasesWithOneCertificateOnlyTheOlderIsTrusted(t *testing.T) {
 	setup.publishAttested("app-v1.1.0", certificateNumbered(1))
 	releases := setup.open(t)
 
-	releases.Refresh(t.Context(), refreshTime)
+	releases.Refresh(t.Context())
 
-	assertCurrent(t, releases, refreshTime, older)
+	assertCurrent(t, releases, older)
 }

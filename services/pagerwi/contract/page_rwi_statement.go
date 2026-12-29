@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/nikitakarpei/yacy-rwi-node/canonicalurl"
 	"github.com/nikitakarpei/yacy-rwi-node/intotostatements"
@@ -29,7 +30,16 @@ type PageRWIStatement struct {
 	PageURL      canonicalurl.CanonicalURL
 	LandedURL    canonicalurl.CanonicalURL
 	StartedAfter json.RawMessage
-	PagerwiBuild string
+	Pagerwi      PagerwiProgram
+}
+
+type PagerwiProgram struct {
+	Commit  string    `json:"commit"`
+	BuiltAt time.Time `json:"builtAt"`
+}
+
+func (p PagerwiProgram) IsNamed() bool {
+	return p.Commit != "" && !p.BuiltAt.IsZero()
 }
 
 func PageRWIStatementOf(
@@ -37,14 +47,14 @@ func PageRWIStatementOf(
 	pageURL canonicalurl.CanonicalURL,
 	landedURL canonicalurl.CanonicalURL,
 	startedAfter json.RawMessage,
-	pagerwiBuild string,
+	pagerwi PagerwiProgram,
 ) PageRWIStatement {
 	return PageRWIStatement{
 		PageRWIRoot:  root,
 		PageURL:      pageURL,
 		LandedURL:    landedURL,
 		StartedAfter: startedAfter,
-		PagerwiBuild: pagerwiBuild,
+		Pagerwi:      pagerwi,
 	}
 }
 
@@ -52,14 +62,14 @@ type pageRWIPredicateWire struct {
 	PageURL      canonicalurl.CanonicalURL `json:"pageURL"`
 	LandedURL    canonicalurl.CanonicalURL `json:"landedURL,omitzero"`
 	StartedAfter json.RawMessage           `json:"startedAfter"`
-	PagerwiBuild string                    `json:"pagerwiBuild"`
+	Pagerwi      PagerwiProgram            `json:"pagerwi"`
 }
 
 func MarshalPageRWIStatement(statement PageRWIStatement) []byte {
 	predicate := pageRWIPredicateWire{
 		PageURL:      statement.PageURL,
 		StartedAfter: statement.StartedAfter,
-		PagerwiBuild: statement.PagerwiBuild,
+		Pagerwi:      statement.Pagerwi,
 	}
 	if statement.LandedURL != statement.PageURL {
 		predicate.LandedURL = statement.LandedURL
@@ -82,8 +92,11 @@ func UnmarshalPageRWIStatement(data []byte) (PageRWIStatement, error) {
 	if err := json.Unmarshal(statement.Predicate, &predicate); err != nil {
 		return PageRWIStatement{}, fmt.Errorf("%w: predicate: %w", ErrNotAPageRWIStatement, err)
 	}
-	if predicate.PagerwiBuild == "" {
-		return PageRWIStatement{}, fmt.Errorf("%w: no pagerwi build", ErrNotAPageRWIStatement)
+	if !predicate.Pagerwi.IsNamed() {
+		return PageRWIStatement{}, fmt.Errorf(
+			"%w: no pagerwi commit or build time",
+			ErrNotAPageRWIStatement,
+		)
 	}
 	landedURL := predicate.LandedURL
 	if landedURL == (canonicalurl.CanonicalURL{}) {
@@ -95,6 +108,6 @@ func UnmarshalPageRWIStatement(data []byte) (PageRWIStatement, error) {
 		PageURL:      predicate.PageURL,
 		LandedURL:    landedURL,
 		StartedAfter: predicate.StartedAfter,
-		PagerwiBuild: predicate.PagerwiBuild,
+		Pagerwi:      predicate.Pagerwi,
 	}, nil
 }

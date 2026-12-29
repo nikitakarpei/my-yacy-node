@@ -2,6 +2,7 @@ package pagerwiassembly_test
 
 import (
 	"testing"
+	"time"
 
 	pagerwi "github.com/nikitakarpei/yacy-rwi-node/pagerwi/assembly"
 )
@@ -59,6 +60,7 @@ func TestLoadServiceConfigReadsEverySetting(t *testing.T) {
 	env[pagerwi.EnvPageRWINATSInboxPrefix] = "_INBOX.rwis"
 	env[pagerwi.EnvConnectionChannel] = "3"
 	env[pagerwi.EnvStatementSignerURL] = "http://signer:80"
+	env[pagerwi.EnvBuiltAt] = "2026-12-23T01:43:30Z"
 
 	cfg, err := pagerwi.LoadServiceConfig(envFrom(env))
 	if err != nil {
@@ -69,7 +71,8 @@ func TestLoadServiceConfigReadsEverySetting(t *testing.T) {
 		cfg.ProvisionsStreams || cfg.OpsAddr != ":9191" ||
 		cfg.PageOfferNATSInboxPrefix != "_INBOX.offers" ||
 		cfg.PageRWINATSInboxPrefix != "_INBOX.rwis" || cfg.ConnectionChannel != 3 ||
-		cfg.StatementSignerURL.String() != "http://signer:80" {
+		cfg.StatementSignerURL.String() != "http://signer:80" ||
+		!cfg.Program.BuiltAt.Equal(time.Date(2026, time.December, 23, 1, 43, 30, 0, time.UTC)) {
 		t.Errorf("config = %+v, want every setting read", cfg)
 	}
 }
@@ -82,6 +85,7 @@ func TestLoadServiceConfigRejectsAnInvalidSetting(t *testing.T) {
 		pagerwi.EnvProvisionStreams:           "sometimes",
 		pagerwi.EnvConnectionChannel:          "-1",
 		pagerwi.EnvStatementSignerURL:         "ftp://signer",
+		pagerwi.EnvBuiltAt:                    "yesterday",
 	} {
 		env := requiredEnv()
 		env[key] = value

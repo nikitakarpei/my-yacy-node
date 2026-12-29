@@ -58,10 +58,11 @@ func TestATrustedReleaseAttestsOnlyStatementsStampedBeforeItIsDenied(t *testing.
 		"denied later":  {setup.stampedAt.Add(time.Hour), true},
 		"denied before": {setup.stampedAt.Add(-time.Hour), false},
 	} {
-		release := setup.trustedRelease()
-		release.DeniedFrom = test.deniedFrom
+		renewal := setup.renewingVerifierOf(t, setup.trustedRelease())
+		renewal.denials.denyAppFrom(test.deniedFrom)
+		renewal.start(t)
 
-		verdict := setup.verifierFor(t, release).verdictOn(t, row, setup.attestationOf(t, row))
+		verdict := renewal.verdictOn(t, row, setup.attestationOf(t, row))
 
 		if verdict.Attested != test.attested {
 			t.Errorf("%s: verdict = %+v, want attested %v", name, verdict, test.attested)
@@ -106,7 +107,7 @@ func TestTrustedReleasesAttestRowsForTwoDaysAfterTheDenialsAreRead(t *testing.T)
 		reason error
 	}{
 		"47 hours old": {47 * time.Hour, nil},
-		"49 hours old": {49 * time.Hour, pageattestations.ErrStaleReleaseDenials},
+		"49 hours old": {49 * time.Hour, pageattestations.ErrStaleDenials},
 	} {
 		pageVerifier := setup.verifierWithDenialsReadBefore(t, test.age, setup.trustedRelease())
 

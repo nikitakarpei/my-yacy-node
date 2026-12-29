@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"time"
 )
 
 var ErrReusedSigningCertificate = errors.New(
@@ -17,22 +16,18 @@ var ErrReusedSigningCertificate = errors.New(
 
 type TrustedReleases struct {
 	trusted            map[string]TrustedRelease
-	denialsReadAt      time.Time
-	denials            []Denial
 	cache              *ReleaseCache
 	workflow           ReleaseWorkflow
 	provenanceVerifier ProvenanceVerifier
 	releaseSource      ReleaseSource
-	denialSource       DenialSource
 	observer           RefreshObserver
 }
 
-func New( //nolint:revive // argument-limit: each argument is one collaborator of the refresh.
+func New(
 	cache *ReleaseCache,
 	workflow ReleaseWorkflow,
 	provenanceVerifier ProvenanceVerifier,
 	releaseSource ReleaseSource,
-	denialSource DenialSource,
 	observer RefreshObserver,
 ) *TrustedReleases {
 	lastRefresh := cache.LastRefresh()
@@ -43,33 +38,18 @@ func New( //nolint:revive // argument-limit: each argument is one collaborator o
 
 	return &TrustedReleases{
 		trusted:            trusted,
-		denialsReadAt:      lastRefresh.DenialsReadAt,
-		denials:            lastRefresh.Denials,
 		cache:              cache,
 		workflow:           workflow,
 		provenanceVerifier: provenanceVerifier,
 		releaseSource:      releaseSource,
-		denialSource:       denialSource,
 		observer:           observer,
 	}
 }
 
-func (r *TrustedReleases) Refresh(ctx context.Context, now time.Time) {
-	r.readDenials(ctx, now)
+func (r *TrustedReleases) Refresh(ctx context.Context) {
 	r.trustListedReleases(ctx)
 	r.cache.Write(ctx, r.cachedRefresh())
 	r.observer.Refreshed(ctx, len(r.trusted))
-}
-
-func (r *TrustedReleases) readDenials(ctx context.Context, now time.Time) {
-	denials, err := r.denialSource.Denials(ctx)
-	if err != nil {
-		r.observer.DenialsUnread(ctx, err)
-
-		return
-	}
-	r.denials = denials
-	r.denialsReadAt = now
 }
 
 func (r *TrustedReleases) trustListedReleases(ctx context.Context) {
@@ -134,40 +114,13 @@ func (r *TrustedReleases) trustsSigningCertificate(signingCertificate string) bo
 }
 
 func (r *TrustedReleases) cachedRefresh() CachedRefresh {
-	return CachedRefresh{
-		DenialsReadAt: r.denialsReadAt,
-		Releases:      slices.SortedFunc(maps.Values(r.trusted), byTag),
-		Denials:       r.denials,
-	}
+	return CachedRefresh{Releases: r.Releases()}
 }
 
 func (r *TrustedReleases) Releases() []TrustedRelease {
-	releases := make([]TrustedRelease, 0, len(r.trusted))
-	for _, release := range r.trusted {
-		release.DeniedFrom = deniedFromOf(release.SigningCertificate, r.denials)
-		releases = append(releases, release)
-	}
-	slices.SortFunc(releases, byTag)
-
-	return releases
+	return slices.SortedFunc(maps.Values(r.trusted), byTag)
 }
 
 func byTag(a, b TrustedRelease) int {
 	return cmp.Compare(a.Tag, b.Tag)
-}
-
-func deniedFromOf(signingCertificate string, denials []Denial) time.Time {
-	var deniedFrom time.Time
-	for _, denial := range denials {
-		if denial.SigningCertificate == signingCertificate &&
-			(deniedFrom.IsZero() || denial.DeniedFrom.Before(deniedFrom)) {
-			deniedFrom = denial.DeniedFrom
-		}
-	}
-
-	return deniedFrom
-}
-
-func (r *TrustedReleases) DenialsReadAt() time.Time {
-	return r.denialsReadAt
 }

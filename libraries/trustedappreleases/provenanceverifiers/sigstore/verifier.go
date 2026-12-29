@@ -2,15 +2,16 @@
 // bundle verifies when its certificate chains to the trusted root, has a certificate timestamp
 // of a log, is in the transparency log, comes from the GitHub Actions token issuer, and its
 // statement has the subject. The trusted root is fetched again for each bundle. The provenance is
-// the claims of the certificate about the run.
+// the claims of the certificate about the run, and the earliest verified time of the bundle.
 package sigstore
 
 import (
 	"crypto/sha256"
 	"fmt"
+	"slices"
+	"time"
 
 	"github.com/sigstore/sigstore-go/pkg/bundle"
-	"github.com/sigstore/sigstore-go/pkg/fulcio/certificate"
 	"github.com/sigstore/sigstore-go/pkg/root"
 	"github.com/sigstore/sigstore-go/pkg/verify"
 
@@ -39,18 +40,18 @@ func (v Verifier) ProvenanceOf(
 	if err := parsedBundle.UnmarshalJSON(signedBundle); err != nil {
 		return trustedappreleases.Provenance{}, fmt.Errorf("read the bundle: %w", err)
 	}
-	summary, err := v.verifiedCertificateOf(&parsedBundle, subject)
+	result, err := v.verificationOf(&parsedBundle, subject)
 	if err != nil {
 		return trustedappreleases.Provenance{}, err
 	}
 
-	return provenanceFrom(summary), nil
+	return provenanceFrom(result), nil
 }
 
-func (v Verifier) verifiedCertificateOf(
+func (v Verifier) verificationOf(
 	parsedBundle *bundle.Bundle,
 	subject [sha256.Size]byte,
-) (*certificate.Summary, error) {
+) (*verify.VerificationResult, error) {
 	trustedRoot, err := v.trustedRootSource.TrustedRoot()
 	if err != nil {
 		return nil, fmt.Errorf("fetch the Sigstore trusted root: %w", err)
@@ -75,11 +76,14 @@ func (v Verifier) verifiedCertificateOf(
 		return nil, fmt.Errorf("verify the bundle: %w", err)
 	}
 
-	return result.Signature.Certificate, nil
+	return result, nil
 }
 
-func provenanceFrom(summary *certificate.Summary) trustedappreleases.Provenance {
+func provenanceFrom(result *verify.VerificationResult) trustedappreleases.Provenance {
+	summary := result.Signature.Certificate
+
 	return trustedappreleases.Provenance{
+		AttestedAt:        earliestOf(result.VerifiedTimestamps),
 		WorkflowAddress:   summary.BuildSignerURI,
 		RepositoryAddress: summary.SourceRepositoryURI,
 		RepositoryID:      summary.SourceRepositoryIdentifier,
@@ -89,4 +93,10 @@ func provenanceFrom(summary *certificate.Summary) trustedappreleases.Provenance 
 		Runner:            summary.RunnerEnvironment,
 		Visibility:        summary.SourceRepositoryVisibilityAtSigning,
 	}
+}
+
+func earliestOf(timestamps []verify.TimestampVerificationResult) time.Time {
+	return slices.MinFunc(timestamps, func(a, b verify.TimestampVerificationResult) int {
+		return a.Timestamp.Compare(b.Timestamp)
+	}).Timestamp.UTC()
 }

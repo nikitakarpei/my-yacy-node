@@ -56,6 +56,7 @@ var unreadSettings = []string{
 	pagerwiassembly.EnvPageRWINATSInboxPrefix,
 	pagescrapeassembly.EnvStatementSignerURL,
 	pagerwiassembly.EnvStatementSignerURL,
+	pagerwiassembly.EnvBuiltAt,
 	crawlconsoleassembly.EnvOpsAddr,
 	crawlscrapebridgeassembly.EnvOpsAddr,
 	visitcrawlassembly.EnvOpsAddr,

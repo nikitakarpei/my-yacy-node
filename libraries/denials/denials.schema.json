@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Denied releases of the companion app and denied programs of the services",
+  "description": "Peers and the companion app do not accept what is denied here. Remove an entry to lift the denial.",
+  "type": "object",
+  "required": ["deniedAppReleases", "deniedServicePrograms"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "deniedAppReleases": {
+      "description": "Peers do not trust page attestations of a denied app release that are time-stamped from its deniedFrom time on. Attestations time-stamped before it stay trusted.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["signingCertificate", "deniedFrom"],
+        "additionalProperties": false,
+        "properties": {
+          "signingCertificate": {
+            "description": "SHA-256 digest of the signing certificate of the app release, as in its release-record.json: lowercase hex, or the colon-separated form that keytool writes.",
+            "type": "string",
+            "pattern": "^([0-9a-f]{64}|[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){31})$"
+          },
+          "deniedFrom": {
+            "description": "RFC 3339 time after 1970-01-01T00:00:00Z. Attestations time-stamped from this time on are not trusted.",
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "deniedServicePrograms": {
+      "description": "Denies each program of the service that was built in the period. The companion app does not run it, and peers do not trust the RWIs of a denied pagerwi program.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["service"],
+        "anyOf": [{ "required": ["builtFrom"] }, { "required": ["builtBefore"] }],
+        "additionalProperties": false,
+        "properties": {
+          "service": {
+            "enum": ["pagerwi", "pagescrape"]
+          },
+          "builtFrom": {
+            "description": "RFC 3339 time of the first denied build. Without it, each build before builtBefore is denied.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "builtBefore": {
+            "description": "RFC 3339 time after builtFrom, at or before the build that has the fix. Without it, each build from builtFrom on is denied.",
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}

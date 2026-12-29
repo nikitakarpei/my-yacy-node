@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/sigstore/sigstore-go/pkg/root"
 
@@ -37,6 +38,7 @@ func TestAnAttestedSubjectHasTheProvenanceOfItsWorkflowRun(t *testing.T) {
 	}
 
 	want := trustedappreleases.Provenance{
+		AttestedAt:        time.Date(2026, time.November, 12, 21, 13, 32, 0, time.UTC),
 		WorkflowAddress:   "https://github.com/nikitakarpei/my-yacy-node/.github/workflows/build-yacypeer.yml@refs/heads/main",
 		RepositoryAddress: "https://github.com/nikitakarpei/my-yacy-node",
 		RepositoryID:      "1273925787",

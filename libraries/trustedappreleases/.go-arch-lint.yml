@@ -12,8 +12,6 @@ components:
     in: provenanceverifiers/sigstore/**
   releasesourcesgithub:
     in: releasesources/github/**
-  denialsourceshttp:
-    in: denialsources/http/**
   trustedrootsourcestuf:
     in: trustedrootsources/tuf/**
   refreshobserversapplog:
@@ -30,9 +28,6 @@ deps:
     canUse:
       - sigstore
   releasesourcesgithub:
-    mayDependOn:
-      - trustedappreleases
-  denialsourceshttp:
     mayDependOn:
       - trustedappreleases
   trustedrootsourcestuf:

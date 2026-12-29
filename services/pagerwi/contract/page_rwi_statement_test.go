@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nikitakarpei/yacy-rwi-node/canonicalurl/canonicalurltest"
 	"github.com/nikitakarpei/yacy-rwi-node/pagerwicontract"
@@ -14,7 +15,14 @@ import (
 
 var startedAfter = json.RawMessage(`{"drand":{"chain":"c","round":1,"signature":"s"}}`)
 
-const pagerwiBuild = "4f3d6f19b768c1d1f0c5a4b3a2918f7e6d5c4b3a"
+const (
+	pagerwiCommit    = "4f3d6f19b768c1d1f0c5a4b3a2918f7e6d5c4b3a"
+	pagerwiBuildTime = "2026-12-23T01:43:30Z"
+)
+
+var pagerwiProgram = pagerwicontract.PagerwiProgram{
+	Commit: pagerwiCommit, BuiltAt: time.Date(2026, time.December, 23, 1, 43, 30, 0, time.UTC),
+}
 
 func TestPageRWIStatementRoundTripsEveryFact(t *testing.T) {
 	statement := pagerwicontract.PageRWIStatementOf(
@@ -22,7 +30,7 @@ func TestPageRWIStatementRoundTripsEveryFact(t *testing.T) {
 		canonicalurltest.CanonicalURLOf(t, pageAddress),
 		canonicalurltest.CanonicalURLOf(t, "https://example.org/landed"),
 		startedAfter,
-		pagerwiBuild,
+		pagerwiProgram,
 	)
 
 	read, err := pagerwicontract.UnmarshalPageRWIStatement(
@@ -44,7 +52,7 @@ func TestPageRWIStatementLeavesOutALandedURLThatIsThePageURL(t *testing.T) {
 		pageURL,
 		pageURL,
 		startedAfter,
-		pagerwiBuild,
+		pagerwiProgram,
 	)
 
 	data := pagerwicontract.MarshalPageRWIStatement(statement)
@@ -65,14 +73,14 @@ func TestPageRWIStatementSubjectIsThePageRWIRoot(t *testing.T) {
 	root := pageRWIRootOf(t)
 	data := string(pagerwicontract.MarshalPageRWIStatement(pagerwicontract.PageRWIStatementOf(
 		root, canonicalurltest.CanonicalURLOf(t, pageAddress),
-		canonicalurltest.CanonicalURLOf(t, pageAddress), startedAfter, pagerwiBuild,
+		canonicalurltest.CanonicalURLOf(t, pageAddress), startedAfter, pagerwiProgram,
 	)))
 
 	for _, part := range []string{
 		`"_type":"https://in-toto.io/Statement/v1"`,
 		`"predicateType":"` + pagerwicontract.PageRWIPredicateType + `"`,
 		`"name":"pageRWIRoot"`,
-		`"pagerwiBuild":"` + pagerwiBuild + `"`,
+		`"pagerwi":{"commit":"` + pagerwiCommit + `","builtAt":"` + pagerwiBuildTime + `"}`,
 	} {
 		if !strings.Contains(data, part) {
 			t.Errorf("statement %s holds no %s", data, part)
@@ -83,7 +91,7 @@ func TestPageRWIStatementSubjectIsThePageRWIRoot(t *testing.T) {
 func TestUnmarshalPageRWIStatementRefusesOtherStatements(t *testing.T) {
 	statement := string(pagerwicontract.MarshalPageRWIStatement(pagerwicontract.PageRWIStatementOf(
 		pageRWIRootOf(t), canonicalurltest.CanonicalURLOf(t, pageAddress),
-		canonicalurltest.CanonicalURLOf(t, pageAddress), startedAfter, pagerwiBuild,
+		canonicalurltest.CanonicalURLOf(t, pageAddress), startedAfter, pagerwiProgram,
 	)))
 	for name, data := range map[string]string{
 		"no json":       "not a statement",
@@ -91,7 +99,8 @@ func TestUnmarshalPageRWIStatementRefusesOtherStatements(t *testing.T) {
 		"other subject": strings.Replace(statement, `"name":"pageRWIRoot"`, `"name":"body"`, 1),
 		"short digest":  strings.Replace(statement, `"sha256":"`, `"sha256":"00`, 1),
 		"no hex digest": strings.Replace(statement, `"sha256":"`, `"sha256":"x`, 1),
-		"no build":      strings.Replace(statement, pagerwiBuild, "", 1),
+		"no commit":     strings.Replace(statement, pagerwiCommit, "", 1),
+		"no build time": strings.Replace(statement, pagerwiBuildTime, "0001-01-01T00:00:00Z", 1),
 	} {
 		if _, err := pagerwicontract.UnmarshalPageRWIStatement([]byte(data)); err == nil {
 			t.Errorf("%s: unmarshal accepted %s", name, data)

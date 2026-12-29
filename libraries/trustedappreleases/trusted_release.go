@@ -6,16 +6,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"time"
 )
 
 var ErrMalformedRecord = errors.New("the release record is malformed")
 
 type TrustedRelease struct {
-	DeniedFrom         time.Time `json:"deniedFrom,omitzero"`
-	Tag                string    `json:"tag"`
-	SigningCertificate string    `json:"signingCertificate"`
-	VersionCode        int64     `json:"versionCode"`
+	Tag                string `json:"tag"`
+	SigningCertificate string `json:"signingCertificate"`
+	VersionCode        int64  `json:"versionCode"`
 }
 
 type releaseRecord struct {

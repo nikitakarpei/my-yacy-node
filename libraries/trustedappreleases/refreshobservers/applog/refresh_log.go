@@ -9,7 +9,6 @@ import (
 
 const (
 	msgRefreshed        = "trusted app releases refreshed"
-	msgDenialsUnread    = "app release denials unread, trusted app releases not refreshed"
 	msgReleasesUnlisted = "app releases not listed, trusted app releases not refreshed"
 	msgReleaseUnread    = "app release unread, not trusted yet"
 	msgReleaseUntrusted = "app release not trusted"
@@ -25,10 +24,6 @@ func (RefreshLog) Refreshed(ctx context.Context, amountOfTrustedReleases int) {
 		msgRefreshed,
 		slog.Int("amountOfTrustedReleases", amountOfTrustedReleases),
 	)
-}
-
-func (RefreshLog) DenialsUnread(ctx context.Context, cause error) {
-	slog.WarnContext(ctx, msgDenialsUnread, slog.Any("error", cause))
 }
 
 func (RefreshLog) ReleasesUnlisted(ctx context.Context, cause error) {

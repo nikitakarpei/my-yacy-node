@@ -28,6 +28,7 @@ import (
 	rwiattestationobserversapplog "github.com/nikitakarpei/yacy-rwi-node/pagerwi/internal/rwiattestationobservers/applog"
 	rwiattestersattested "github.com/nikitakarpei/yacy-rwi-node/pagerwi/internal/rwiattesters/attested"
 	rwiattestersunattested "github.com/nikitakarpei/yacy-rwi-node/pagerwi/internal/rwiattesters/unattested"
+	"github.com/nikitakarpei/yacy-rwi-node/pagerwicontract"
 	"github.com/nikitakarpei/yacy-rwi-node/pagescrapecontract"
 	"github.com/nikitakarpei/yacy-rwi-node/serviceruntime/jetstreamconnect"
 	"github.com/nikitakarpei/yacy-rwi-node/serviceruntime/pullintake"
@@ -78,7 +79,7 @@ func RunService(
 	if err != nil {
 		return err
 	}
-	rwiAttester, err := rwiAttesterFor(statementSigner, cfg.Build)
+	rwiAttester, err := rwiAttesterFor(statementSigner, cfg.Program)
 	if err != nil {
 		return err
 	}
@@ -263,14 +264,19 @@ func openPageOfferConsumer(
 
 type StatementSigner = rwiattestersattested.StatementSigner
 
-var ErrNoBuild = errors.New("a pagerwi with a statement signer has no build to name")
+var ErrUnnamedProgram = errors.New(
+	"a pagerwi with a statement signer has no commit or build time to name",
+)
 
-func rwiAttesterFor(statementSigner StatementSigner, build string) (pageintake.RWIAttester, error) {
+func rwiAttesterFor(
+	statementSigner StatementSigner,
+	program pagerwicontract.PagerwiProgram,
+) (pageintake.RWIAttester, error) {
 	if statementSigner == nil {
 		return rwiattestersunattested.RWIAttester{}, nil
 	}
-	if build == "" {
-		return nil, ErrNoBuild
+	if !program.IsNamed() {
+		return nil, ErrUnnamedProgram
 	}
 	drandChain, err := verifier.DrandQuicknet()
 	if err != nil {
@@ -278,6 +284,6 @@ func rwiAttesterFor(statementSigner StatementSigner, build string) (pageintake.R
 	}
 
 	return rwiattestersattested.New(
-		statementSigner, drandChain, rwiattestationobserversapplog.RWIAttestationLog{}, build,
+		statementSigner, drandChain, rwiattestationobserversapplog.RWIAttestationLog{}, program,
 	), nil
 }
