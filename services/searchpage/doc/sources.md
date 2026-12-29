@@ -33,6 +33,7 @@ These plugins are in this repository:
 |---|---|
 | [`corpustext`](../../../plugins/searchpage/corpustext/doc/configuration.md) | Searches the crawled pages. |
 | [`yacysearch`](../../../plugins/searchpage/yacysearch/doc/configuration.md) | Searches the YaCy network. |
+| [`brave`](../../../plugins/searchpage/brave/doc/configuration.md) | Searches the web through the Brave Search API. |
 | [`reciprocalrank`](../../../plugins/searchpage/reciprocalrank/doc/configuration.md) | Orders the results of all sources. |
 
 `yacypeer` has the built-in sources `ct` and `ya`. To change one, give its shortcut and only the
@@ -41,3 +42,12 @@ fields that change. For example, this entry disables the YaCy network:
 ```sh
 SEARCHPAGE_SOURCES='[{"shortcut":"ya","disabled":true}]'
 ```
+
+## Your own plugins
+
+A plugin is a WebAssembly program for WASI preview 1. Put its `.wasm` file in
+`SEARCHPAGE_PLUGIN_DIRECTORY`. A file there replaces the plugin of `yacypeer` with the same name.
+These records give the commands that it must answer:
+[how a plugin runs](adr/0001-run-source-and-ordering-plugins-with-wazero.md),
+[source plugins](adr/0002-let-source-plugins-describe-requests-in-steps.md), and
+[ordering plugins](adr/0003-order-results-with-one-ordering-plugin.md).

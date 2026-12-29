@@ -1,0 +1,33 @@
+version: 3
+workdir: .
+
+allow:
+  depOnAnyVendor: false
+  deepScan: false
+
+components:
+  brave:
+    in: .
+  bravecmd:
+    in: cmd/brave/**
+
+vendors:
+  sourcecontract:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract
+  sourceprogram:
+    in:
+      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourceprogram
+
+deps:
+  brave:
+    canUse:
+      - sourcecontract
+  bravecmd:
+    mayDependOn:
+      - brave
+    canUse:
+      - sourceprogram
+
+excludeFiles:
+  - "_test\\.go"
