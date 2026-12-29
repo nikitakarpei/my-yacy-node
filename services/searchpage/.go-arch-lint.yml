@@ -20,6 +20,10 @@ components:
     in: internal/sourceplugins/yacysearch/**
   pluginacceptance:
     in: internal/pluginacceptance/**
+  pluginsources:
+    in: internal/pluginsources/**
+  pluginsourceobserversapplog:
+    in: internal/pluginsourceobservers/applog/**
   sourceentries:
     in: internal/sourceentries/**
   sourceendpoints:
@@ -83,6 +87,13 @@ deps:
   pluginacceptance:
     mayDependOn:
       - plugincontract
+  pluginsources:
+    mayDependOn:
+      - pluginacceptance
+      - searchqueries
+      - searchresults
+      - sourcecontract
+      - sourceendpoints
   sourceentries:
     mayDependOn:
       - sourceendpoints
