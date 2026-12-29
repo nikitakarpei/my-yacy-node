@@ -8,8 +8,8 @@ Proposed
 
 ## Context
 
-A visit link has one address, which `visitcrawl` crawls and opens. A search page can want a result
-to open another address, for example a private front end, while the original page is crawled.
+A visit link has one URL, which `visitcrawl` crawls and opens. A search page can want a result
+to open another URL, for example a private front end, while the original page is crawled.
 
 ## Decision
 
