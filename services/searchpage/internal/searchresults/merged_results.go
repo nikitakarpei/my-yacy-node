@@ -2,11 +2,6 @@ package searchresults
 
 import "github.com/nikitakarpei/yacy-rwi-node/canonicalurl"
 
-type SourceResults struct {
-	Source  string
-	Results []Result
-}
-
 type MergedResult struct {
 	Title      string
 	URL        string
@@ -20,10 +15,10 @@ type Placement struct {
 	Position int
 }
 
-func MergedResultsFrom(resultsOfSources []SourceResults) []MergedResult {
+func MergedResultsFrom(reports []SourceReport) []MergedResult {
 	var mergedResults []MergedResult
 	indexesByURL := map[string]int{}
-	for _, placement := range alternatingPlacementsIn(resultsOfSources) {
+	for _, placement := range alternatingPlacementsIn(reports) {
 		comparableURL := comparableURLOf(placement.Result)
 		index, merged := indexesByURL[comparableURL]
 		if !merged {
@@ -36,16 +31,16 @@ func MergedResultsFrom(resultsOfSources []SourceResults) []MergedResult {
 	return mergedResults
 }
 
-func alternatingPlacementsIn(resultsOfSources []SourceResults) []Placement {
+func alternatingPlacementsIn(reports []SourceReport) []Placement {
 	var placements []Placement
 	for index, isLast := 0, false; !isLast; index++ {
 		isLast = true
-		for _, sourceResults := range resultsOfSources {
-			if index < len(sourceResults.Results) {
+		for _, report := range reports {
+			if index < len(report.Results) {
 				isLast = false
 				placements = append(placements, Placement{
-					Result:   sourceResults.Results[index],
-					Source:   sourceResults.Source,
+					Result:   report.Results[index],
+					Source:   report.Shortcut,
 					Position: index + 1,
 				})
 			}

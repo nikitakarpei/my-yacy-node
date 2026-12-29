@@ -12,7 +12,6 @@ import (
 	resultorderingsplugin "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultorderings/plugin"
 	resultsourceobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultsourceobservers/applog"
 	resultsourcesplugin "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultsources/plugin"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	sourceendpointobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpointobservers/applog"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpoints"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceentries"
@@ -64,7 +63,7 @@ func offeredSourcesFor(
 		}
 		sources = append(sources, sourcesearch.OfferedSource{
 			ResultSource: source,
-			Shortcut:     searchqueries.Shortcut(entry.Shortcut),
+			Shortcut:     entry.Shortcut,
 		})
 	}
 	return sources, nil

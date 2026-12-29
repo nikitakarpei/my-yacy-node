@@ -1,9 +1,11 @@
 package searchresults
 
+import "slices"
+
 const ResultsPerPage = 10
 
 type ResultList struct {
-	SourceReports   map[string]SourceReport
+	SourceReports   []SourceReport
 	Results         []MergedResult
 	OrderingFailure bool
 }
@@ -14,12 +16,7 @@ type Page struct {
 }
 
 func (l ResultList) HasFailure() bool {
-	for _, report := range l.SourceReports {
-		if report.State == SourceFailed {
-			return true
-		}
-	}
-	return l.OrderingFailure
+	return l.OrderingFailure || slices.ContainsFunc(l.SourceReports, SourceReport.IsUnanswered)
 }
 
 func (l ResultList) PageAt(pageNumber int) Page {

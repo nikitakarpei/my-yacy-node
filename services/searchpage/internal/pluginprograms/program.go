@@ -21,10 +21,6 @@ type Program struct {
 	runLimits RunLimits
 }
 
-func (p *Program) Name() string {
-	return p.name
-}
-
 func (p *Program) Run(ctx context.Context, command string, input any, output any) bool {
 	document, err := p.runCommand(ctx, command, input)
 	if err == nil {

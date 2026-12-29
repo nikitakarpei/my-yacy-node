@@ -38,7 +38,7 @@ the results on one page that the server renders. A plugin knows how to search on
   a URL that an earlier page of the same search shows.
 * The service SHALL keep the list of a search for a time that the operator sets, and SHALL ask no
   source for a later page while it keeps the list. Equal searches SHALL share one list.
-* The first page of a kept list SHALL ask only the sources that failed again.
+* The first page of a kept list SHALL ask only the sources that failed or were paused again.
 * The list SHALL show a URL that more than one source gives once.
 * The service SHALL show a notice above the results for each chosen source that failed, gave only
   a part of its results, or is paused.
@@ -66,7 +66,7 @@ the results on one page that the server renders. A plugin knows how to search on
 ## Known Limitations
 
 * The pages of a search can change after the kept list expires, or when a source that failed
-  answers later.
+  or was paused answers later.
 * There is no login. Anyone who reaches the page can search. With `visitcrawl`, they can also
   make the crawler visit the pages of the results.
 * A search waits for its slowest source, up to the deadline that the operator sets.

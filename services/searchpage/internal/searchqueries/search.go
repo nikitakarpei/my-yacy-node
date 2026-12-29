@@ -9,10 +9,9 @@ import (
 	"strings"
 )
 
-type Shortcut string
-
 type OfferedSource struct {
-	Shortcut Shortcut
+	Shortcut string
+	Name     string
 	Explicit bool
 }
 
@@ -26,13 +25,13 @@ const (
 type Search struct {
 	Language   string
 	Words      []string
-	Shortcuts  []Shortcut
+	Shortcuts  []string
 	PageNumber int
 }
 
 func SearchFrom(query string, pageNumber string, offeredSources []OfferedSource) Search {
 	search := Search{PageNumber: pageNumberFrom(pageNumber)}
-	chosenShortcuts := map[Shortcut]bool{}
+	chosenShortcuts := map[string]bool{}
 	for _, word := range strings.Fields(query) {
 		if shortcut, isOperator := shortcutOf(word, offeredSources); isOperator {
 			chosenShortcuts[shortcut] = true
@@ -56,13 +55,13 @@ func pageNumberFrom(pageNumber string) int {
 	return number
 }
 
-func shortcutOf(word string, offeredSources []OfferedSource) (Shortcut, bool) {
+func shortcutOf(word string, offeredSources []OfferedSource) (string, bool) {
 	operand, isOperator := strings.CutPrefix(word, sourceOperator)
 	if !isOperator {
 		return "", false
 	}
 	for _, offeredSource := range offeredSources {
-		if string(offeredSource.Shortcut) == operand {
+		if offeredSource.Shortcut == operand {
 			return offeredSource.Shortcut, true
 		}
 	}
@@ -83,8 +82,8 @@ func languageOf(word string) (string, bool) {
 	return code, true
 }
 
-func shortcutsFrom(chosenShortcuts map[Shortcut]bool, offeredSources []OfferedSource) []Shortcut {
-	var shortcuts []Shortcut
+func shortcutsFrom(chosenShortcuts map[string]bool, offeredSources []OfferedSource) []string {
+	var shortcuts []string
 	for _, offeredSource := range offeredSources {
 		if chosenShortcuts[offeredSource.Shortcut] ||
 			(len(chosenShortcuts) == 0 && !offeredSource.Explicit) {

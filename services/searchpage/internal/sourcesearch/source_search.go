@@ -1,6 +1,6 @@
 // Package sourcesearch makes the one ordered list of results that every page of a search shows. It
 // asks the sources of the search at the same time, merges what they give, and lets the ordering
-// decide what comes first. A source that already reported without a failure is not asked again.
+// decide what comes first. A source that already answered is not asked again.
 package sourcesearch
 
 import (
@@ -26,7 +26,7 @@ type ResultOrdering interface {
 
 type OfferedSource struct {
 	ResultSource ResultSource
-	Shortcut     searchqueries.Shortcut
+	Shortcut     string
 }
 
 type SourceSearch struct {
@@ -41,17 +41,17 @@ func New(sources []OfferedSource, ordering ResultOrdering) *SourceSearch {
 func (s *SourceSearch) ResultListFor(
 	ctx context.Context,
 	search searchqueries.Search,
-	earlierReports map[string]searchresults.SourceReport,
+	earlierReports []searchresults.SourceReport,
 ) searchresults.ResultList {
 	sources := s.sourcesOf(search)
 	reports := reportsFrom(ctx, sources, search, earlierReports)
 	orderedResults, ordered := s.ordering.OrderedResultsFor(
-		ctx, search, searchresults.MergedResultsFrom(sourceResultsIn(sources, reports)),
+		ctx, search, searchresults.MergedResultsFrom(reports),
 	)
 	return searchresults.ResultList{
 		Results:         orderedResults,
 		OrderingFailure: !ordered,
-		SourceReports:   reportsByShortcut(sources, reports),
+		SourceReports:   reports,
 	}
 }
 
@@ -69,42 +69,31 @@ func reportsFrom(
 	ctx context.Context,
 	sources []OfferedSource,
 	search searchqueries.Search,
-	earlierReports map[string]searchresults.SourceReport,
+	earlierReports []searchresults.SourceReport,
 ) []searchresults.SourceReport {
 	reports := make([]searchresults.SourceReport, len(sources))
 	var asks sync.WaitGroup
 	for index, source := range sources {
-		earlierReport, reported := earlierReports[string(source.Shortcut)]
-		if reported && earlierReport.State != searchresults.SourceFailed {
-			reports[index] = earlierReport
+		if report, answered := source.answeredReportIn(earlierReports); answered {
+			reports[index] = report
 			continue
 		}
-		asks.Go(func() { reports[index] = source.ResultSource.ReportFor(ctx, search) })
+		asks.Go(func() {
+			reports[index] = source.ResultSource.ReportFor(ctx, search)
+			reports[index].Shortcut = source.Shortcut
+		})
 	}
 	asks.Wait()
 	return reports
 }
 
-func sourceResultsIn(
-	sources []OfferedSource,
-	reports []searchresults.SourceReport,
-) []searchresults.SourceResults {
-	resultsOfSources := make([]searchresults.SourceResults, 0, len(sources))
-	for index, source := range sources {
-		resultsOfSources = append(resultsOfSources, searchresults.SourceResults{
-			Source: string(source.Shortcut), Results: reports[index].Results,
-		})
+func (s OfferedSource) answeredReportIn(
+	earlierReports []searchresults.SourceReport,
+) (searchresults.SourceReport, bool) {
+	for _, report := range earlierReports {
+		if report.Shortcut == s.Shortcut {
+			return report, !report.IsUnanswered()
+		}
 	}
-	return resultsOfSources
-}
-
-func reportsByShortcut(
-	sources []OfferedSource,
-	reports []searchresults.SourceReport,
-) map[string]searchresults.SourceReport {
-	reportsByShortcut := make(map[string]searchresults.SourceReport, len(sources))
-	for index, source := range sources {
-		reportsByShortcut[string(source.Shortcut)] = reports[index]
-	}
-	return reportsByShortcut
+	return searchresults.SourceReport{}, false
 }

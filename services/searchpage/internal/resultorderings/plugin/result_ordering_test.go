@@ -36,8 +36,8 @@ func (o *recordingObserver) OrderRefused(_ context.Context, err error) {
 
 var (
 	search        = searchqueries.Search{Words: []string{"peer"}, Language: "de"}
-	mergedResults = searchresults.MergedResultsFrom([]searchresults.SourceResults{
-		{Source: "ct", Results: []searchresults.Result{
+	mergedResults = searchresults.MergedResultsFrom([]searchresults.SourceReport{
+		{Shortcut: "ct", Results: []searchresults.Result{
 			{
 				Title:           "A",
 				URL:             "http://a",

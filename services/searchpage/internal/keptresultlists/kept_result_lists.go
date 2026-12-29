@@ -19,7 +19,7 @@ type SourceSearch interface {
 	ResultListFor(
 		ctx context.Context,
 		search searchqueries.Search,
-		earlierReports map[string]searchresults.SourceReport,
+		earlierReports []searchresults.SourceReport,
 	) searchresults.ResultList
 }
 
@@ -83,7 +83,7 @@ func (l *KeptResultLists) startedListFor(
 		return kept
 	}
 	newList := &keptList{listMade: make(chan struct{}), expiry: l.clock.Now().Add(l.lifetime)}
-	var earlierReports map[string]searchresults.SourceReport
+	var earlierReports []searchresults.SourceReport
 	if isKept {
 		newList.expiry = kept.expiry
 		earlierReports = kept.list.SourceReports
@@ -112,10 +112,7 @@ func (l *KeptResultLists) dropExpiredLists() {
 }
 
 func keyOf(search searchqueries.Search) string {
-	parts := []string{search.Language}
-	for _, shortcut := range search.Shortcuts {
-		parts = append(parts, string(shortcut))
-	}
+	parts := append([]string{search.Language}, search.Shortcuts...)
 	return strings.Join(append(append(parts, ""), search.Words...), keySeparator)
 }
 

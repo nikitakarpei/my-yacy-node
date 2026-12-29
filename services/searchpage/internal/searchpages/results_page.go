@@ -33,7 +33,7 @@ type resultsPage struct {
 	tabBar         template.HTML
 	template       *template.Template
 	resultLists    ResultLists
-	offeredSources []OfferedSource
+	offeredSources []searchqueries.OfferedSource
 }
 
 type pageView struct {
@@ -62,7 +62,7 @@ type resultView struct {
 }
 
 func newResultsPage(
-	offeredSources []OfferedSource,
+	offeredSources []searchqueries.OfferedSource,
 	resultLists ResultLists,
 	resultLinks ResultLinks,
 	tabBar webuistyle.TabBar,
@@ -82,19 +82,8 @@ func newResultsPage(
 
 func (p resultsPage) show(w http.ResponseWriter, r *http.Request) {
 	query := strings.TrimSpace(r.URL.Query().Get(queryParam))
-	search := searchqueries.SearchFrom(query, r.URL.Query().Get(pageParam), p.sourceChoices())
+	search := searchqueries.SearchFrom(query, r.URL.Query().Get(pageParam), p.offeredSources)
 	p.render(w, r, p.viewFor(r.Context(), query, search))
-}
-
-func (p resultsPage) sourceChoices() []searchqueries.OfferedSource {
-	choices := make([]searchqueries.OfferedSource, 0, len(p.offeredSources))
-	for _, source := range p.offeredSources {
-		choices = append(choices, searchqueries.OfferedSource{
-			Shortcut: searchqueries.Shortcut(source.Shortcut),
-			Explicit: source.Explicit,
-		})
-	}
-	return choices
 }
 
 func (p resultsPage) viewFor(
@@ -121,7 +110,7 @@ func (p resultsPage) viewFor(
 	return view
 }
 
-func operatorViewsOf(offeredSources []OfferedSource) []operatorView {
+func operatorViewsOf(offeredSources []searchqueries.OfferedSource) []operatorView {
 	views := make([]operatorView, 0, len(offeredSources))
 	for _, source := range offeredSources {
 		views = append(views, operatorView{

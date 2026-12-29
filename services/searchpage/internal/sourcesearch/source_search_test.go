@@ -35,7 +35,7 @@ func (o reversedOrdering) OrderedResultsFor(
 	return orderedResults, true
 }
 
-func sourceGiving(shortcut searchqueries.Shortcut, urls ...string) sourcesearch.OfferedSource {
+func sourceGiving(shortcut string, urls ...string) sourcesearch.OfferedSource {
 	var report searchresults.SourceReport
 	for _, resultURL := range urls {
 		report.Results = append(report.Results, searchresults.Result{URL: resultURL})
@@ -63,7 +63,7 @@ func TestResultListForOrdersTheResultsOfTheChosenSources(t *testing.T) {
 	}, reversedOrdering{})
 
 	list := sourceSearch.ResultListFor(
-		t.Context(), searchqueries.Search{Shortcuts: []searchqueries.Shortcut{"ct", "ya", "br"}},
+		t.Context(), searchqueries.Search{Shortcuts: []string{"ct", "ya", "br"}},
 		nil,
 	)
 
@@ -71,7 +71,7 @@ func TestResultListForOrdersTheResultsOfTheChosenSources(t *testing.T) {
 		t.Errorf("urls = %v, want %v", urlsOf(list), want)
 	}
 	if len(list.SourceReports) != 3 || list.OrderingFailure ||
-		list.SourceReports["br"].State != searchresults.SourceFailed {
+		list.SourceReports[2].State != searchresults.SourceFailed {
 		t.Errorf("list = %+v, want a report of each chosen source", list)
 	}
 }
@@ -83,7 +83,7 @@ func TestResultListForKeepsTheMergedResultsWhenTheOrderingFails(t *testing.T) {
 	)
 
 	list := sourceSearch.ResultListFor(
-		t.Context(), searchqueries.Search{Shortcuts: []searchqueries.Shortcut{"ct"}},
+		t.Context(), searchqueries.Search{Shortcuts: []string{"ct"}},
 		nil,
 	)
 
@@ -93,21 +93,26 @@ func TestResultListForKeepsTheMergedResultsWhenTheOrderingFails(t *testing.T) {
 	}
 }
 
-func TestResultListForAsksOnlyTheSourcesThatFailedEarlier(t *testing.T) {
+func TestResultListForAsksOnlyTheSourcesThatDidNotAnswerEarlier(t *testing.T) {
 	sourceSearch := sourcesearch.New([]sourcesearch.OfferedSource{
-		sourceGiving("ct", "http://ct/new"), sourceGiving("ya", "http://ya/new"),
+		sourceGiving("ct", "http://ct/new"),
+		sourceGiving("ya", "http://ya/new"),
+		sourceGiving("br", "http://br/new"),
 	}, reversedOrdering{})
 
 	list := sourceSearch.ResultListFor(
 		t.Context(),
-		searchqueries.Search{Shortcuts: []searchqueries.Shortcut{"ct", "ya"}},
-		map[string]searchresults.SourceReport{
-			"ct": {Results: []searchresults.Result{{URL: "http://ct/earlier"}}},
-			"ya": {State: searchresults.SourceFailed},
+		searchqueries.Search{Shortcuts: []string{"ct", "ya", "br"}},
+		[]searchresults.SourceReport{
+			{Shortcut: "ct", Results: []searchresults.Result{{URL: "http://ct/earlier"}}},
+			{Shortcut: "ya", State: searchresults.SourceFailed},
+			{Shortcut: "br", State: searchresults.SourcePaused},
 		},
 	)
 
-	if want := []string{"http://ya/new", "http://ct/earlier"}; !slices.Equal(urlsOf(list), want) {
+	if want := []string{
+		"http://br/new", "http://ya/new", "http://ct/earlier",
+	}; !slices.Equal(urlsOf(list), want) {
 		t.Errorf("urls = %v, want %v", urlsOf(list), want)
 	}
 }

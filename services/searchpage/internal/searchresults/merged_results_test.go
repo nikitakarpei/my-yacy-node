@@ -8,10 +8,10 @@ import (
 )
 
 func TestMergedResultsAlternateTheSourcesByPosition(t *testing.T) {
-	mergedResults := searchresults.MergedResultsFrom([]searchresults.SourceResults{
-		{Source: "ct", Results: resultsAt("http://a.example/1")},
-		{Source: "ya", Results: resultsAt("http://b.example/1", "http://b.example/2")},
-		{Source: "br"},
+	mergedResults := searchresults.MergedResultsFrom([]searchresults.SourceReport{
+		{Shortcut: "ct", Results: resultsAt("http://a.example/1")},
+		{Shortcut: "ya", Results: resultsAt("http://b.example/1", "http://b.example/2")},
+		{Shortcut: "br"},
 	})
 
 	want := []string{"http://a.example/1", "http://b.example/1", "http://b.example/2"}
@@ -28,12 +28,12 @@ func TestMergedResultsHoldAURLOnceWithItsPlaceInEachSource(t *testing.T) {
 		Snippet: "text",
 	}
 
-	mergedResults := searchresults.MergedResultsFrom([]searchresults.SourceResults{
+	mergedResults := searchresults.MergedResultsFrom([]searchresults.SourceReport{
 		{
-			Source:  "ct",
-			Results: []searchresults.Result{first, {URL: "http://a.example/"}, second},
+			Shortcut: "ct",
+			Results:  []searchresults.Result{first, {URL: "http://a.example/"}, second},
 		},
-		{Source: "ya", Results: []searchresults.Result{{URL: "http://b.example/"}, second}},
+		{Shortcut: "ya", Results: []searchresults.Result{{URL: "http://b.example/"}, second}},
 	})
 
 	want := searchresults.MergedResult{
@@ -49,9 +49,9 @@ func TestMergedResultsHoldAURLOnceWithItsPlaceInEachSource(t *testing.T) {
 }
 
 func TestMergedResultsTakeAMissingTitleFromTheNextSource(t *testing.T) {
-	mergedResults := searchresults.MergedResultsFrom([]searchresults.SourceResults{
-		{Source: "ct", Results: []searchresults.Result{{URL: "not a web URL"}}},
-		{Source: "ya", Results: []searchresults.Result{{Title: "T", URL: "not a web URL"}}},
+	mergedResults := searchresults.MergedResultsFrom([]searchresults.SourceReport{
+		{Shortcut: "ct", Results: []searchresults.Result{{URL: "not a web URL"}}},
+		{Shortcut: "ya", Results: []searchresults.Result{{Title: "T", URL: "not a web URL"}}},
 	})
 
 	if len(mergedResults) != 1 || mergedResults[0].Title != "T" {

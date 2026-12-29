@@ -39,29 +39,22 @@ var (
 var shortcutPattern = regexp.MustCompile(`^[a-z0-9]+$`)
 
 type SourceEntry struct {
-	URL         *url.URL
-	Credentials sourceendpoints.Credentials
-	Shortcut    string
-	Name        string
-	Plugin      string
-	Settings    json.RawMessage
-	ResultLimit int
-	Deadline    time.Duration
-	Explicit    bool
-	Disabled    bool
-}
-
-type entryWireForm struct {
+	URL         *url.URL                    `json:"-"`
 	Credentials sourceendpoints.Credentials `json:"credentials"`
 	Shortcut    string                      `json:"shortcut"`
 	Name        string                      `json:"name"`
 	Plugin      string                      `json:"plugin"`
-	URL         string                      `json:"url"`
-	Deadline    string                      `json:"deadline"`
 	Settings    json.RawMessage             `json:"settings"`
 	ResultLimit int                         `json:"result_limit"`
+	Deadline    time.Duration               `json:"-"`
 	Explicit    bool                        `json:"explicit"`
 	Disabled    bool                        `json:"disabled"`
+}
+
+type entryWireForm struct {
+	URL      string `json:"url"`
+	Deadline string `json:"deadline"`
+	SourceEntry
 }
 
 func EntriesFrom(builtInList string, operatorList string) ([]SourceEntry, error) {
@@ -108,7 +101,10 @@ func wireFormsFrom(list string, builtInForms []entryWireForm) ([]entryWireForm, 
 }
 
 func wireFormFrom(document []byte, builtInForms []entryWireForm) (entryWireForm, error) {
-	form := entryWireForm{ResultLimit: defaultResultLimit, Deadline: defaultDeadline}
+	form := entryWireForm{
+		Deadline:    defaultDeadline,
+		SourceEntry: SourceEntry{ResultLimit: defaultResultLimit},
+	}
 	if err := decodeStrictly(document, &form); err != nil {
 		return entryWireForm{}, err
 	}
@@ -117,7 +113,8 @@ func wireFormFrom(document []byte, builtInForms []entryWireForm) (entryWireForm,
 		return form, nil
 	}
 	changedForm := builtInForms[index]
-	return changedForm, decodeStrictly(document, &changedForm)
+	err := decodeStrictly(document, &changedForm)
+	return changedForm, err
 }
 
 func decodeStrictly(document []byte, target any) error {
@@ -167,18 +164,10 @@ func entryFrom(form entryWireForm) (SourceEntry, error) {
 	case hasEmptyValue(form.Credentials.Headers) || hasEmptyValue(form.Credentials.Query):
 		return SourceEntry{}, errEmptyCredential
 	}
-	return SourceEntry{
-		Shortcut:    form.Shortcut,
-		Name:        form.Name,
-		Plugin:      form.Plugin,
-		URL:         sourceURL,
-		ResultLimit: form.ResultLimit,
-		Deadline:    deadline,
-		Settings:    form.Settings,
-		Credentials: form.Credentials,
-		Explicit:    form.Explicit,
-		Disabled:    form.Disabled,
-	}, nil
+	entry := form.SourceEntry
+	entry.URL = sourceURL
+	entry.Deadline = deadline
+	return entry, nil
 }
 
 func isHTTPURL(sourceURL *url.URL) bool {

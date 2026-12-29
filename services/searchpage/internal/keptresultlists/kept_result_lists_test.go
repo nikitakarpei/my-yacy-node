@@ -21,7 +21,7 @@ const (
 )
 
 type countingSourceSearch struct {
-	earlierReports []map[string]searchresults.SourceReport
+	earlierReports [][]searchresults.SourceReport
 	states         []searchresults.SourceState
 	searchTime     time.Duration
 	mutex          sync.Mutex
@@ -30,7 +30,7 @@ type countingSourceSearch struct {
 func (s *countingSourceSearch) ResultListFor(
 	ctx context.Context,
 	_ searchqueries.Search,
-	earlierReports map[string]searchresults.SourceReport,
+	earlierReports []searchresults.SourceReport,
 ) searchresults.ResultList {
 	select {
 	case <-ctx.Done():
@@ -47,7 +47,7 @@ func (s *countingSourceSearch) ResultListFor(
 		Results: []searchresults.MergedResult{
 			{URL: fmt.Sprintf("http://list/%d", len(s.earlierReports))},
 		},
-		SourceReports: map[string]searchresults.SourceReport{"ct": report},
+		SourceReports: []searchresults.SourceReport{report},
 	}
 }
 
@@ -125,22 +125,28 @@ func TestEqualSearchesAtTheSameMomentShareAListThatOutlivesItsStarter(t *testing
 	})
 }
 
-func TestOnlyTheFirstPageAsksAgainForWhatFailed(t *testing.T) {
-	sourceSearch := &countingSourceSearch{states: []searchresults.SourceState{
-		searchresults.SourceFailed, searchresults.SourceIncomplete,
-	}}
-	keptLists := keptListsOver(sourceSearch)
+func TestOnlyTheFirstPageAsksAgainForAnUnansweredSource(t *testing.T) {
+	for name, state := range map[string]searchresults.SourceState{
+		"failed": searchresults.SourceFailed, "paused": searchresults.SourcePaused,
+	} {
+		t.Run(name, func(t *testing.T) {
+			sourceSearch := &countingSourceSearch{
+				states: []searchresults.SourceState{state, searchresults.SourceIncomplete},
+			}
+			keptLists := keptListsOver(sourceSearch)
 
-	keptLists.ListFor(t.Context(), searchOf("yacy", "1"))
-	keptLists.ListFor(t.Context(), searchOf("yacy", "2"))
-	sourceSearch.assertMade(t, 1)
-	keptLists.ListFor(t.Context(), searchOf("yacy", "1"))
-	sourceSearch.assertMade(t, 2)
-	keptLists.ListFor(t.Context(), searchOf("yacy", "1"))
-	sourceSearch.assertMade(t, 2)
+			keptLists.ListFor(t.Context(), searchOf("yacy", "1"))
+			keptLists.ListFor(t.Context(), searchOf("yacy", "2"))
+			sourceSearch.assertMade(t, 1)
+			keptLists.ListFor(t.Context(), searchOf("yacy", "1"))
+			sourceSearch.assertMade(t, 2)
+			keptLists.ListFor(t.Context(), searchOf("yacy", "1"))
+			sourceSearch.assertMade(t, 2)
 
-	if earlier := sourceSearch.earlierReports[1]["ct"]; earlier.State != searchresults.SourceFailed {
-		t.Errorf("earlier report = %+v, want the failure", earlier)
+			if earlier := sourceSearch.earlierReports[1][0]; earlier.State != state {
+				t.Errorf("earlier report = %+v, want the state %v", earlier, state)
+			}
+		})
 	}
 }
 

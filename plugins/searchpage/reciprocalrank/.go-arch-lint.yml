@@ -15,9 +15,6 @@ vendors:
   orderingcontract:
     in:
       - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/orderingcontract
-  plugincommands:
-    in:
-      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/plugincommands
   orderingprogram:
     in:
       - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/orderingprogram
@@ -30,7 +27,6 @@ deps:
     mayDependOn:
       - reciprocalrank
     canUse:
-      - plugincommands
       - orderingprogram
 
 excludeFiles:

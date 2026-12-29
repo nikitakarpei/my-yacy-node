@@ -94,6 +94,17 @@ func TestLoadServiceConfigReadsTheOrdering(t *testing.T) {
 	}
 }
 
+func TestLoadServiceConfigRefusesTextAfterTheOrdering(t *testing.T) {
+	settings := everySetting()
+	settings[searchpage.EnvOrdering] = `{} {}`
+
+	_, err := searchpage.LoadServiceConfig(getenvFrom(settings))
+
+	if err == nil || !strings.Contains(err.Error(), searchpage.EnvOrdering) {
+		t.Errorf("LoadServiceConfig = %v, want %s named", err, searchpage.EnvOrdering)
+	}
+}
+
 func TestLoadServiceConfigReadsTheTabBar(t *testing.T) {
 	settings := everySetting()
 	settings[searchpage.EnvTabBar] = `{"tabs": [{"title": "Search", "url": "http://search:8097", "current": true}]}`

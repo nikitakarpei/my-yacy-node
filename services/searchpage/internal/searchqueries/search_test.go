@@ -9,7 +9,7 @@ import (
 
 var (
 	offeredSources = []searchqueries.OfferedSource{{Shortcut: "ct"}, {Shortcut: "ya"}}
-	everyShortcut  = []searchqueries.Shortcut{"ct", "ya"}
+	everyShortcut  = []string{"ct", "ya"}
 )
 
 func TestASearchWithoutOperatorsAsksEverySourceInAllLanguages(t *testing.T) {
@@ -32,7 +32,7 @@ func TestASearchWithoutOperatorsAsksEverySourceInAllLanguages(t *testing.T) {
 func TestASourceOperatorChoosesItsSourceAndLeavesTheQueryWords(t *testing.T) {
 	search := searchqueries.SearchFrom("!ya yacy", "", offeredSources)
 
-	if !slices.Equal(search.Shortcuts, []searchqueries.Shortcut{"ya"}) {
+	if !slices.Equal(search.Shortcuts, []string{"ya"}) {
 		t.Errorf("sources = %v, want only the YaCy network", search.Shortcuts)
 	}
 	if search.Text() != "yacy" {
@@ -66,12 +66,12 @@ func TestAnExplicitSourceIsAskedOnlyThroughItsOperator(t *testing.T) {
 	}
 
 	if search := searchqueries.SearchFrom("yacy", "", offeredSources); !slices.Equal(
-		search.Shortcuts, []searchqueries.Shortcut{"ya"},
+		search.Shortcuts, []string{"ya"},
 	) {
 		t.Errorf("sources = %v, want only the source that is not explicit", search.Shortcuts)
 	}
 	if search := searchqueries.SearchFrom("!br yacy", "", offeredSources); !slices.Equal(
-		search.Shortcuts, []searchqueries.Shortcut{"br"},
+		search.Shortcuts, []string{"br"},
 	) {
 		t.Errorf("sources = %v, want the explicit source", search.Shortcuts)
 	}

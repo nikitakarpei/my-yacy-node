@@ -15,9 +15,6 @@ vendors:
   sourcecontract:
     in:
       - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract
-  plugincommands:
-    in:
-      - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/plugincommands
   sourceprogram:
     in:
       - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourceprogram
@@ -30,7 +27,6 @@ deps:
     mayDependOn:
       - brave
     canUse:
-      - plugincommands
       - sourceprogram
 
 excludeFiles:

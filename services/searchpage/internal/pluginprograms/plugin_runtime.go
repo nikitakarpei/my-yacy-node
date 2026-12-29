@@ -17,7 +17,10 @@ import (
 	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
 )
 
-const memoryPagesPerMebibyte = 16
+const (
+	DefaultMemoryMebibytes = 64
+	memoryPagesPerMebibyte = 16
+)
 
 type Observer interface {
 	RunFailed(ctx context.Context, plugin string, command string, err error)

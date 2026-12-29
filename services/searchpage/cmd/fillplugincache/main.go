@@ -26,7 +26,7 @@ func main() {
 func fillCache(ctx context.Context, directory fs.FS, cacheDirectory string) error {
 	runtime, err := pluginprograms.New(
 		ctx,
-		pluginprograms.RunLimits{MemoryMebibytes: 64},
+		pluginprograms.RunLimits{MemoryMebibytes: pluginprograms.DefaultMemoryMebibytes},
 		cacheDirectory,
 		applog.PluginProgramLog{},
 	)
