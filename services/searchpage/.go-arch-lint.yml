@@ -16,6 +16,8 @@ components:
     in: internal/pluginsources/**
   pluginsourceobserversapplog:
     in: internal/pluginsourceobservers/applog/**
+  sourcepauses:
+    in: internal/sourcepauses/**
   sourceentries:
     in: internal/sourceentries/**
   sourceendpoints:
@@ -104,6 +106,7 @@ deps:
       - searchqueries
       - searchresults
       - sourceendpoints
+      - sourcepauses
     canUse:
       - sourcecontract
   sourceentries:

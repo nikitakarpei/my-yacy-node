@@ -15,6 +15,7 @@ import (
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchresults"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpoints"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourcepauses"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/plugincommands"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourceprogram"
@@ -122,7 +123,7 @@ func (s *sourceSetup) sourceWith(plugin pagedPlugin) *pluginsources.PluginSource
 		goProgram{commands: sourceprogram.CommandsOf(plugin)},
 		s.endpoint,
 		pluginsources.Configuration{Depth: 3, Deadline: time.Minute},
-		&s.clock,
+		sourcepauses.New(&s.clock),
 		&s.observer,
 	)
 }

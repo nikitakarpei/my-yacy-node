@@ -15,6 +15,7 @@ import (
 	sourceendpointobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpointobservers/applog"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpoints"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceentries"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourcepauses"
 	"github.com/nikitakarpei/yacy-rwi-node/wallclock"
 )
 
@@ -90,7 +91,7 @@ func pluginSourceFor(
 			Depth:           entry.Depth,
 			Deadline:        entry.Deadline,
 		},
-		wallclock.Clock{},
+		sourcepauses.New(wallclock.Clock{}),
 		pluginsourceobserversapplog.For(entry.Shortcut),
 	)
 	return source, source.AcceptPlugin(ctx)

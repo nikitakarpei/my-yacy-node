@@ -14,6 +14,7 @@ import (
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchresults"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpoints"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourcepauses"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract"
 )
 
@@ -31,10 +32,6 @@ type SourceEndpoint interface {
 	) sourcecontract.Answer
 }
 
-type Clock interface {
-	Now() time.Time
-}
-
 type Observer interface {
 	SourceFailed(ctx context.Context, failure string)
 	SourceGaveOnlyPart(ctx context.Context, failure string)
@@ -50,27 +47,25 @@ type Configuration struct {
 }
 
 type PluginSource struct {
-	pauseEnd      time.Time
 	program       pluginacceptance.PluginProgram
 	endpoint      SourceEndpoint
-	clock         Clock
+	pause         *sourcepauses.SourcePause
 	observer      Observer
 	configuration Configuration
-	pauseMutex    sync.Mutex
 }
 
 func New(
 	program pluginacceptance.PluginProgram,
 	endpoint SourceEndpoint,
 	configuration Configuration,
-	clock Clock,
+	pause *sourcepauses.SourcePause,
 	observer Observer,
 ) *PluginSource {
 	return &PluginSource{
 		program:       program,
 		endpoint:      endpoint,
 		configuration: configuration,
-		clock:         clock,
+		pause:         pause,
 		observer:      observer,
 	}
 }
@@ -95,7 +90,7 @@ func (s *PluginSource) ReportFor(
 	ctx context.Context,
 	search searchqueries.Search,
 ) searchresults.SourceReport {
-	if pauseEnd, paused := s.currentPause(); paused {
+	if pauseEnd, paused := s.pause.End(); paused {
 		return searchresults.SourceReport{State: searchresults.SourcePause, PauseEnd: pauseEnd}
 	}
 	progress, answered := s.answeredProgressOf(ctx, search)
@@ -107,12 +102,6 @@ func (s *PluginSource) ReportFor(
 		return searchresults.SourceReport{State: searchresults.SourceFailure}
 	}
 	return s.reportFrom(ctx, findings)
-}
-
-func (s *PluginSource) currentPause() (time.Time, bool) {
-	s.pauseMutex.Lock()
-	defer s.pauseMutex.Unlock()
-	return s.pauseEnd, s.clock.Now().Before(s.pauseEnd)
 }
 
 func (s *PluginSource) answeredProgressOf(
@@ -172,7 +161,7 @@ func (s *PluginSource) reportFrom(
 		return searchresults.SourceReport{State: searchresults.PartOfResults, Results: results}
 	default:
 		s.observer.SourceFailed(ctx, findings.Failure)
-		s.pauseFor(time.Duration(findings.RetryAfter) * time.Second)
+		s.pause.LastAtLeast(time.Duration(findings.RetryAfter) * time.Second)
 		return searchresults.SourceReport{State: searchresults.SourceFailure}
 	}
 }
@@ -197,10 +186,4 @@ func isWebAddress(address string) bool {
 	parsedAddress, err := url.Parse(address)
 	return err == nil && parsedAddress.Host != "" &&
 		(parsedAddress.Scheme == "http" || parsedAddress.Scheme == "https")
-}
-
-func (s *PluginSource) pauseFor(duration time.Duration) {
-	s.pauseMutex.Lock()
-	defer s.pauseMutex.Unlock()
-	s.pauseEnd = s.clock.Now().Add(duration)
 }
