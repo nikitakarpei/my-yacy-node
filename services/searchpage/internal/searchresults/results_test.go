@@ -15,8 +15,8 @@ func TestThePageAlternatesTheSourcesByPositionTheFirstSourceFirst(t *testing.T) 
 	}, 1)
 
 	want := []string{"crawled-1", "network-1", "crawled-2", "network-2"}
-	if got := addressesOf(page); !slices.Equal(got, want) {
-		t.Errorf("addresses = %v, want %v", got, want)
+	if got := urlsOf(page); !slices.Equal(got, want) {
+		t.Errorf("urls = %v, want %v", got, want)
 	}
 }
 
@@ -27,8 +27,8 @@ func TestAnAddressThatBothSourcesHoldShowsOnceAndRanksHigher(t *testing.T) {
 	}, 1)
 
 	want := []string{"shared", "crawled-1", "network-2"}
-	if got := addressesOf(page); !slices.Equal(got, want) {
-		t.Errorf("addresses = %v, want %v", got, want)
+	if got := urlsOf(page); !slices.Equal(got, want) {
+		t.Errorf("urls = %v, want %v", got, want)
 	}
 }
 
@@ -39,15 +39,15 @@ func TestAnAddressThatBothSourcesHoldLowerRanksAboveTheFirstOfOneSource(t *testi
 	}, 1)
 
 	want := []string{"shared", "crawled-1", "network-1"}
-	if got := addressesOf(page); !slices.Equal(got, want) {
-		t.Errorf("addresses = %v, want %v", got, want)
+	if got := urlsOf(page); !slices.Equal(got, want) {
+		t.Errorf("urls = %v, want %v", got, want)
 	}
 }
 
 func TestThePageKeepsTheResultOfTheFirstSourceThatHoldsTheAddress(t *testing.T) {
 	page := searchresults.PageFrom([]searchresults.SourceRanking{
-		{{Title: "crawled title", Address: "shared"}},
-		{{Title: "network title", Address: "shared"}},
+		{{Title: "crawled title", URL: "shared"}},
+		{{Title: "network title", URL: "shared"}},
 	}, 1)
 
 	if page.Results[0].Title != "crawled title" {
@@ -61,16 +61,16 @@ func TestALaterPageContinuesTheMergedListOfTheEarlierPages(t *testing.T) {
 		rankingOf("network", searchresults.ResultsPerPage/2),
 	}
 
-	firstPage := addressesOf(searchresults.PageFrom(sourceRankings, 1))
-	secondPage := addressesOf(searchresults.PageFrom(sourceRankings, 2))
+	firstPage := urlsOf(searchresults.PageFrom(sourceRankings, 1))
+	secondPage := urlsOf(searchresults.PageFrom(sourceRankings, 2))
 
 	if len(firstPage) != searchresults.ResultsPerPage ||
 		len(secondPage) != searchresults.ResultsPerPage {
 		t.Fatalf("pages = %v and %v, want two full pages", firstPage, secondPage)
 	}
-	for _, address := range secondPage {
-		if slices.Contains(firstPage, address) {
-			t.Errorf("address %s shows on both pages", address)
+	for _, resultURL := range secondPage {
+		if slices.Contains(firstPage, resultURL) {
+			t.Errorf("resultURL %s shows on both pages", resultURL)
 		}
 	}
 	if !slices.Contains(secondPage, "crawled-11") {
@@ -130,10 +130,10 @@ func TestThePageOfNoSourceRankingsIsEmpty(t *testing.T) {
 	}
 }
 
-func resultsAt(addresses ...string) searchresults.SourceRanking {
-	ranking := make(searchresults.SourceRanking, 0, len(addresses))
-	for _, address := range addresses {
-		ranking = append(ranking, searchresults.Result{Address: address})
+func resultsAt(urls ...string) searchresults.SourceRanking {
+	ranking := make(searchresults.SourceRanking, 0, len(urls))
+	for _, resultURL := range urls {
+		ranking = append(ranking, searchresults.Result{URL: resultURL})
 	}
 	return ranking
 }
@@ -143,16 +143,16 @@ func rankingOf(source string, amountOfResults int) searchresults.SourceRanking {
 	for position := 1; position <= amountOfResults; position++ {
 		ranking = append(
 			ranking,
-			searchresults.Result{Address: fmt.Sprintf("%s-%d", source, position)},
+			searchresults.Result{URL: fmt.Sprintf("%s-%d", source, position)},
 		)
 	}
 	return ranking
 }
 
-func addressesOf(page searchresults.Page) []string {
-	addresses := make([]string, 0, len(page.Results))
+func urlsOf(page searchresults.Page) []string {
+	urls := make([]string, 0, len(page.Results))
 	for _, result := range page.Results {
-		addresses = append(addresses, result.Address)
+		urls = append(urls, result.URL)
 	}
-	return addresses
+	return urls
 }

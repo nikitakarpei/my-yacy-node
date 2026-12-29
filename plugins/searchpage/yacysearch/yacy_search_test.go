@@ -15,8 +15,8 @@ func searchProgress(
 	answers ...sourcecontract.Answer,
 ) sourcecontract.SearchProgress {
 	progress := sourcecontract.SearchProgress{
-		Search: sourcecontract.Search{Words: []string{"free", "software"}, Language: language},
-		Depth:  50,
+		Search:      sourcecontract.Search{Words: []string{"free", "software"}, Language: language},
+		ResultLimit: 50,
 	}
 	if len(answers) > 0 {
 		progress.Answers = [][]sourcecontract.Answer{answers}
@@ -24,8 +24,8 @@ func searchProgress(
 	return progress
 }
 
-func TestRequestsForAsksOnceForTheWholeDepth(t *testing.T) {
-	requests := plugin.RequestsFor(searchProgress("de"))
+func TestNextRequestsForAsksOnceForAllResults(t *testing.T) {
+	requests := plugin.NextRequestsFor(searchProgress("de"))
 
 	want := []sourcecontract.Request{{
 		Method: "GET",
@@ -37,15 +37,15 @@ func TestRequestsForAsksOnceForTheWholeDepth(t *testing.T) {
 	if !reflect.DeepEqual(requests, want) {
 		t.Errorf("requests = %+v, want %+v", requests, want)
 	}
-	if later := plugin.RequestsFor(
+	if later := plugin.NextRequestsFor(
 		searchProgress("de", sourcecontract.Answer{Status: 200}),
 	); len(later) != 0 {
 		t.Errorf("requests after the answer = %+v, want none", later)
 	}
 }
 
-func TestRequestsForASearchInAllLanguagesNameNoLanguage(t *testing.T) {
-	if _, named := plugin.RequestsFor(searchProgress(""))[0].Query["lr"]; named {
+func TestNextRequestsForASearchInAllLanguagesNameNoLanguage(t *testing.T) {
+	if _, named := plugin.NextRequestsFor(searchProgress(""))[0].Query["lr"]; named {
 		t.Error("a search in all languages names a language")
 	}
 }
@@ -61,10 +61,10 @@ func TestFindingsFromGivesTheItemsOfAllChannelsInTheirOrder(t *testing.T) {
 
 	want := sourcecontract.Findings{Results: []sourcecontract.Result{
 		{
-			Title: "A", Address: "https://a.example/", Snippet: "first",
+			Title: "A", URL: "https://a.example/", Snippet: "first",
 			PublicationDate: "2026-05-05T10:00:00+02:00",
 		},
-		{Title: "B", Address: "https://b.example/", Snippet: "second"},
+		{Title: "B", URL: "https://b.example/", Snippet: "second"},
 	}}
 	if !reflect.DeepEqual(findings, want) {
 		t.Errorf("findings = %+v, want %+v", findings, want)

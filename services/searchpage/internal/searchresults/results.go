@@ -18,7 +18,7 @@ const (
 
 type Result struct {
 	Title           string
-	Address         string
+	URL             string
 	Snippet         string
 	PublicationDate string
 }
@@ -46,22 +46,22 @@ func PageFrom(sourceRankings []SourceRanking, pageNumber int) Page {
 func mergedFrom(sourceRankings []SourceRanking) []Result {
 	scores := map[string]float64{}
 	resultsByAddress := map[string]Result{}
-	var addresses []string
+	var urls []string
 	for _, sourceRanking := range sourceRankings {
 		for index, result := range sourceRanking {
-			if _, seen := resultsByAddress[result.Address]; !seen {
-				resultsByAddress[result.Address] = result
-				addresses = append(addresses, result.Address)
+			if _, seen := resultsByAddress[result.URL]; !seen {
+				resultsByAddress[result.URL] = result
+				urls = append(urls, result.URL)
 			}
-			scores[result.Address] += 1 / float64(rankConstant+index+1)
+			scores[result.URL] += 1 / float64(rankConstant+index+1)
 		}
 	}
-	slices.SortStableFunc(addresses, func(first, second string) int {
+	slices.SortStableFunc(urls, func(first, second string) int {
 		return cmp.Compare(scores[second], scores[first])
 	})
-	mergedResults := make([]Result, 0, len(addresses))
-	for _, address := range addresses {
-		mergedResults = append(mergedResults, resultsByAddress[address])
+	mergedResults := make([]Result, 0, len(urls))
+	for _, resultURL := range urls {
+		mergedResults = append(mergedResults, resultsByAddress[resultURL])
 	}
 	return mergedResults
 }

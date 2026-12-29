@@ -104,7 +104,7 @@ func sourceRankingOf(matches searchdocument.PageMatches) searchresults.SourceRan
 	for _, match := range matches.Matches {
 		ranking = append(ranking, searchresults.Result{
 			Title:   match.Title,
-			Address: match.URL,
+			URL:     match.URL,
 			Snippet: match.Snippet,
 		})
 	}

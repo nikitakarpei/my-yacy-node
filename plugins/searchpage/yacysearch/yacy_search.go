@@ -20,7 +20,7 @@ const (
 
 type YaCySearch struct{}
 
-type searchPageWireForm struct {
+type resultPageWireForm struct {
 	Channels []struct {
 		Items []struct {
 			Title       string `json:"title"`
@@ -38,7 +38,7 @@ func (YaCySearch) ConfigurationFailureOf(configuration sourcecontract.Configurat
 	return ""
 }
 
-func (YaCySearch) RequestsFor(progress sourcecontract.SearchProgress) []sourcecontract.Request {
+func (YaCySearch) NextRequestsFor(progress sourcecontract.SearchProgress) []sourcecontract.Request {
 	if len(progress.Answers) > 0 {
 		return nil
 	}
@@ -54,17 +54,17 @@ func (YaCySearch) FindingsFrom(progress sourcecontract.SearchProgress) sourcecon
 	if failure := answer.Failure(); failure != "" {
 		return sourcecontract.Findings{Failure: failure}
 	}
-	var searchPage searchPageWireForm
-	if err := json.Unmarshal(answer.Body, &searchPage); err != nil {
+	var resultPage resultPageWireForm
+	if err := json.Unmarshal(answer.Body, &resultPage); err != nil {
 		return sourcecontract.Findings{Failure: err.Error()}
 	}
-	return sourcecontract.Findings{Results: resultsOf(searchPage)}
+	return sourcecontract.Findings{Results: resultsOf(resultPage)}
 }
 
 func searchFormOf(progress sourcecontract.SearchProgress) map[string][]string {
 	form := map[string][]string{
 		fieldQuery:          {progress.Search.Text()},
-		fieldMaximumRecords: {strconv.Itoa(progress.Depth)},
+		fieldMaximumRecords: {strconv.Itoa(progress.ResultLimit)},
 	}
 	if progress.Search.Language != "" {
 		form[fieldLanguage] = []string{languagePrefix + progress.Search.Language}
@@ -72,13 +72,13 @@ func searchFormOf(progress sourcecontract.SearchProgress) map[string][]string {
 	return form
 }
 
-func resultsOf(searchPage searchPageWireForm) []sourcecontract.Result {
+func resultsOf(resultPage resultPageWireForm) []sourcecontract.Result {
 	var results []sourcecontract.Result
-	for _, channel := range searchPage.Channels {
+	for _, channel := range resultPage.Channels {
 		for _, item := range channel.Items {
 			results = append(results, sourcecontract.Result{
 				Title:           item.Title,
-				Address:         item.Link,
+				URL:             item.Link,
 				Snippet:         item.Description,
 				PublicationDate: publicationDateFrom(item.PubDate),
 			})

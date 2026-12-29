@@ -54,7 +54,7 @@ func TestTheRankingHoldsTheMatchesOfTheSearch(t *testing.T) {
 		t.Fatalf("answered = false, failures %v", observer.failures)
 	}
 	want := searchresults.SourceRanking{
-		{Title: "Example", Address: "https://example.org/", Snippet: "An example page"},
+		{Title: "Example", URL: "https://example.org/", Snippet: "An example page"},
 	}
 	if len(ranking) != 1 || ranking[0] != want[0] {
 		t.Errorf("ranking = %+v, want %+v", ranking, want)

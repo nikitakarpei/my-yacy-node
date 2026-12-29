@@ -1,5 +1,5 @@
-// Package sourceprogram turns a source plugin that is written in Go into the commands of the source
-// contract.
+// Package sourceprogram runs a source plugin that is written in Go as a program that answers the
+// commands of the source contract.
 package sourceprogram
 
 import (
@@ -10,8 +10,12 @@ import (
 
 type SourcePlugin interface {
 	ConfigurationFailureOf(configuration sourcecontract.Configuration) string
-	RequestsFor(progress sourcecontract.SearchProgress) []sourcecontract.Request
+	NextRequestsFor(progress sourcecontract.SearchProgress) []sourcecontract.Request
 	FindingsFrom(progress sourcecontract.SearchProgress) sourcecontract.Findings
+}
+
+func Run(plugin SourcePlugin) {
+	plugincommands.RunProcess(CommandsOf(plugin))
 }
 
 func CommandsOf(plugin SourcePlugin) map[string]plugincommands.Command {
@@ -33,7 +37,7 @@ func CommandsOf(plugin SourcePlugin) map[string]plugincommands.Command {
 		),
 		sourcecontract.PlanRequestsCommand: plugincommands.CommandFrom(
 			func(progress sourcecontract.SearchProgress) sourcecontract.RequestPlan {
-				return sourcecontract.RequestPlan{Requests: plugin.RequestsFor(progress)}
+				return sourcecontract.RequestPlan{Requests: plugin.NextRequestsFor(progress)}
 			},
 		),
 		sourcecontract.ReadAnswersCommand: plugincommands.CommandFrom(plugin.FindingsFrom),
