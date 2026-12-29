@@ -1,7 +1,7 @@
-// Package pluginsources searches a source through its plugin. The plugin plans the requests of a
+// Package plugin searches a source through its plugin. The plugin plans the requests of a
 // search step by step, the endpoint of the source answers them, and the plugin reads the answers.
 // A source that asks for a pause is not asked again before the pause ends.
-package pluginsources
+package plugin
 
 import (
 	"context"
@@ -10,10 +10,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginacceptance"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchresults"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpoints"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourcepauses"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract"
 )
 
@@ -23,6 +23,10 @@ const (
 	answerByteLimit = 2 << 20
 )
 
+type PluginProgram interface {
+	Run(ctx context.Context, command string, input any, output any) bool
+}
+
 type SourceEndpoint interface {
 	AnswerTo(
 		ctx context.Context,
@@ -31,103 +35,74 @@ type SourceEndpoint interface {
 	) sourcecontract.Answer
 }
 
-type Clock interface {
-	Now() time.Time
-}
-
 type Observer interface {
 	SourceFailed(ctx context.Context, failure string)
 	SourceGaveOnlyPart(ctx context.Context, failure string)
-	ResultsDropped(ctx context.Context, count int)
+	ResultsDropped(ctx context.Context, amount int)
 }
 
 type Configuration struct {
-	Address         string
-	CredentialNames sourcecontract.CredentialNames
-	Settings        json.RawMessage
-	Depth           int
-	Deadline        time.Duration
+	URL         string
+	Settings    json.RawMessage
+	ResultLimit int
+	Deadline    time.Duration
 }
 
-type PluginSource struct {
-	pauseEnd      time.Time
-	program       pluginacceptance.PluginProgram
+type ResultSource struct {
+	program       PluginProgram
 	endpoint      SourceEndpoint
-	clock         Clock
+	pause         *sourcepauses.SourcePause
 	observer      Observer
 	configuration Configuration
-	pauseMutex    sync.Mutex
 }
 
 func New(
-	program pluginacceptance.PluginProgram,
+	program PluginProgram,
 	endpoint SourceEndpoint,
 	configuration Configuration,
-	clock Clock,
+	pause *sourcepauses.SourcePause,
 	observer Observer,
-) *PluginSource {
-	return &PluginSource{
+) *ResultSource {
+	return &ResultSource{
 		program:       program,
 		endpoint:      endpoint,
 		configuration: configuration,
-		clock:         clock,
+		pause:         pause,
 		observer:      observer,
 	}
 }
 
-func (s *PluginSource) AcceptPlugin(ctx context.Context) error {
-	return pluginacceptance.Accept(
-		ctx,
-		s.program,
-		pluginacceptance.Contract{
-			Kind:     sourcecontract.Kind,
-			Versions: []int{sourcecontract.Version},
-		},
-		sourcecontract.Configuration{
-			Address:         s.configuration.Address,
-			Settings:        s.configuration.Settings,
-			CredentialNames: s.configuration.CredentialNames,
-		},
-	)
-}
-
-func (s *PluginSource) ReportFor(
+func (s *ResultSource) ReportFor(
 	ctx context.Context,
 	search searchqueries.Search,
 ) searchresults.SourceReport {
-	if pauseEnd, paused := s.currentPause(); paused {
-		return searchresults.SourceReport{State: searchresults.SourcePause, PauseEnd: pauseEnd}
+	if pauseEnd, paused := s.pause.End(); paused {
+		return searchresults.SourceReport{State: searchresults.SourcePaused, PauseEnd: pauseEnd}
 	}
-	progress, answered := s.answeredProgressOf(ctx, search)
-	if !answered {
-		return searchresults.SourceReport{State: searchresults.SourceFailure}
+	progress, planned := s.progressAfterStepsOf(ctx, search)
+	if !planned {
+		return searchresults.SourceReport{State: searchresults.SourceFailed}
 	}
 	var findings sourcecontract.Findings
 	if !s.program.Run(ctx, sourcecontract.ReadAnswersCommand, progress, &findings) {
-		return searchresults.SourceReport{State: searchresults.SourceFailure}
+		return searchresults.SourceReport{State: searchresults.SourceFailed}
 	}
 	return s.reportFrom(ctx, findings)
 }
 
-func (s *PluginSource) currentPause() (time.Time, bool) {
-	s.pauseMutex.Lock()
-	defer s.pauseMutex.Unlock()
-	return s.pauseEnd, s.clock.Now().Before(s.pauseEnd)
-}
-
-func (s *PluginSource) answeredProgressOf(
+func (s *ResultSource) progressAfterStepsOf(
 	ctx context.Context,
 	search searchqueries.Search,
 ) (sourcecontract.SearchProgress, bool) {
 	ctx, cancel := context.WithTimeout(ctx, s.configuration.Deadline)
 	defer cancel()
-	allowance := sourceendpoints.SearchAllowanceOf(requestLimit, answerByteLimit)
+	allowance := sourceendpoints.SearchAllowanceFrom(requestLimit, answerByteLimit)
 	progress := sourcecontract.SearchProgress{
-		Address:  s.configuration.Address,
-		Settings: s.configuration.Settings,
-		Search:   sourcecontract.Search{Words: search.Words, Language: search.Language},
-		Depth:    s.configuration.Depth,
-		Answers:  [][]sourcecontract.Answer{},
+		URL:         s.configuration.URL,
+		Settings:    s.configuration.Settings,
+		Search:      sourcecontract.Search{Words: search.Words, Language: search.Language},
+		ResultLimit: s.configuration.ResultLimit,
+		Answers:     [][]sourcecontract.Answer{},
 	}
 	for range stepLimit {
 		var plan sourcecontract.RequestPlan
@@ -145,7 +120,7 @@ func (s *PluginSource) answeredProgressOf(
 	return progress, true
 }
 
-func (s *PluginSource) answersTo(
+func (s *ResultSource) answersTo(
 	ctx context.Context,
 	requests []sourcecontract.Request,
 	allowance *sourceendpoints.SearchAllowance,
@@ -159,48 +134,42 @@ func (s *PluginSource) answersTo(
 	return answers
 }
 
-func (s *PluginSource) reportFrom(
+func (s *ResultSource) reportFrom(
 	ctx context.Context,
 	findings sourcecontract.Findings,
 ) searchresults.SourceReport {
 	results := s.usableResultsOf(ctx, findings)
 	switch {
 	case findings.Failure == "":
-		return searchresults.SourceReport{State: searchresults.AllResults, Results: results}
+		return searchresults.SourceReport{State: searchresults.SourceComplete, Results: results}
 	case len(results) > 0:
 		s.observer.SourceGaveOnlyPart(ctx, findings.Failure)
-		return searchresults.SourceReport{State: searchresults.PartOfResults, Results: results}
+		return searchresults.SourceReport{State: searchresults.SourceIncomplete, Results: results}
 	default:
 		s.observer.SourceFailed(ctx, findings.Failure)
-		s.pauseFor(time.Duration(findings.RetryAfter) * time.Second)
-		return searchresults.SourceReport{State: searchresults.SourceFailure}
+		s.pause.LastAtLeast(time.Duration(findings.PauseSeconds) * time.Second)
+		return searchresults.SourceReport{State: searchresults.SourceFailed}
 	}
 }
 
-func (s *PluginSource) usableResultsOf(
+func (s *ResultSource) usableResultsOf(
 	ctx context.Context,
 	findings sourcecontract.Findings,
 ) []searchresults.Result {
 	results := make([]searchresults.Result, 0, len(findings.Results))
 	for _, result := range findings.Results {
-		if isWebAddress(result.Address) {
+		if isWebURL(result.URL) {
 			results = append(results, searchresults.Result(result))
 		}
 	}
 	if dropped := len(findings.Results) - len(results); dropped > 0 {
 		s.observer.ResultsDropped(ctx, dropped)
 	}
-	return results[:min(len(results), s.configuration.Depth)]
+	return results[:min(len(results), s.configuration.ResultLimit)]
 }
 
-func isWebAddress(address string) bool {
-	parsedAddress, err := url.Parse(address)
-	return err == nil && parsedAddress.Host != "" &&
-		(parsedAddress.Scheme == "http" || parsedAddress.Scheme == "https")
-}
-
-func (s *PluginSource) pauseFor(duration time.Duration) {
-	s.pauseMutex.Lock()
-	defer s.pauseMutex.Unlock()
-	s.pauseEnd = s.clock.Now().Add(duration)
+func isWebURL(resultURL string) bool {
+	parsedURL, err := url.Parse(resultURL)
+	return err == nil && parsedURL.Host != "" &&
+		(parsedURL.Scheme == "http" || parsedURL.Scheme == "https")
 }

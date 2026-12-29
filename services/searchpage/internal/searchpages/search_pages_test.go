@@ -77,7 +77,7 @@ func TestTheFrontPageShowsOnlyTheSearchBoxAndItsOperators(t *testing.T) {
 func TestAResultOpensItsPageInANewTab(t *testing.T) {
 	handler := searchPagesWith(
 		fakeSource{answered: true, ranking: searchresults.SourceRanking{{
-			Title: "Crawled", Address: "https://www.crawled.example/", Snippet: "about yacy",
+			Title: "Crawled", URL: "https://www.crawled.example/", Snippet: "about yacy",
 		}}},
 		fakeSource{answered: true},
 	)
@@ -95,10 +95,10 @@ func TestAResultOpensItsPageInANewTab(t *testing.T) {
 func TestTheResultsPageMergesTheSourcesThroughTheResultLinks(t *testing.T) {
 	handler := searchPagesWith(
 		fakeSource{answered: true, ranking: searchresults.SourceRanking{{
-			Title: "Crawled", Address: "https://www.crawled.example/", Snippet: "about yacy",
+			Title: "Crawled", URL: "https://www.crawled.example/", Snippet: "about yacy",
 		}}},
 		fakeSource{answered: true, ranking: searchresults.SourceRanking{{
-			Title: "Network", Address: "https://network.example/page", Snippet: "YaCy & peers",
+			Title: "Network", URL: "https://network.example/page", Snippet: "YaCy & peers",
 		}}},
 	)
 
@@ -142,7 +142,7 @@ func TestASearchWithoutResultsSaysSo(t *testing.T) {
 func TestASourceThatFailedHasANoticeAboveTheOtherResults(t *testing.T) {
 	handler := searchPagesWith(
 		fakeSource{answered: true, ranking: searchresults.SourceRanking{{
-			Title: "Crawled", Address: "https://crawled.example/",
+			Title: "Crawled", URL: "https://crawled.example/",
 		}}},
 		fakeSource{answered: false},
 	)
@@ -167,7 +167,7 @@ func TestASourceThatFillsThePageLinksTheNextPageAndALaterPageThePreviousOne(t *t
 	fullRanking := make(searchresults.SourceRanking, 0, searchresults.SourceRankingDepth)
 	for position := range searchresults.SourceRankingDepth {
 		fullRanking = append(fullRanking, searchresults.Result{
-			Address: fmt.Sprintf("https://example.org/%d", position),
+			URL: fmt.Sprintf("https://example.org/%d", position),
 		})
 	}
 	handler := searchPagesWith(fakeSource{answered: true, ranking: fullRanking}, fakeSource{})
@@ -188,7 +188,7 @@ func TestASourceThatFillsThePageLinksTheNextPageAndALaterPageThePreviousOne(t *t
 func TestAShortWordIsNotHighlighted(t *testing.T) {
 	handler := searchPagesWith(
 		fakeSource{answered: true, ranking: searchresults.SourceRanking{{
-			Address: "https://example.org/", Snippet: "a yacy peer",
+			URL: "https://example.org/", Snippet: "a yacy peer",
 		}}},
 		fakeSource{answered: true},
 	)

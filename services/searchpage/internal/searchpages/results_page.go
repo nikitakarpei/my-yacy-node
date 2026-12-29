@@ -193,8 +193,8 @@ func (p resultsPage) resultViewsOf(
 	for _, result := range results {
 		views = append(views, resultView{
 			Title:        result.Title,
-			Link:         p.resultLinks.LinkFor(result.Address),
-			ShownAddress: shownAddressOf(result.Address),
+			Link:         p.resultLinks.LinkFor(result.URL),
+			ShownAddress: shownAddressOf(result.URL),
 			Snippet:      highlightedIn(result.Snippet, wordPattern),
 		})
 	}

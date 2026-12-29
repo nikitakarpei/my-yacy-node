@@ -8,10 +8,10 @@ allow:
 components:
   pluginacceptance:
     in: internal/pluginacceptance/**
-  pluginsources:
-    in: internal/pluginsources/**
-  pluginsourceobserversapplog:
-    in: internal/pluginsourceobservers/applog/**
+  resultsourcesplugin:
+    in: internal/resultsources/plugin/**
+  sourcepauses:
+    in: internal/sourcepauses/**
   sourceentries:
     in: internal/sourceentries/**
   sourceendpoints:
@@ -77,12 +77,12 @@ deps:
   pluginacceptance:
     canUse:
       - plugincontract
-  pluginsources:
+  resultsourcesplugin:
     mayDependOn:
-      - pluginacceptance
       - searchqueries
       - searchresults
       - sourceendpoints
+      - sourcepauses
     canUse:
       - sourcecontract
   sourceentries:
