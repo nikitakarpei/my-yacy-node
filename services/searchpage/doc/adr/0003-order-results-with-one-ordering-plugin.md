@@ -18,7 +18,7 @@ that have the same address in canonical form.
 
 `check` gets `{settings, sources}`, with the shortcuts of the sources.
 
-`order` gets `{settings, search, results}` and gives `{order: [index]}`. A result is
+`order_results` gets `{settings, search, results}` and gives `{order: [index]}`. A result is
 `{address, placements: [{source, position, title, snippet, publication_date}]}`.
 
 - `results` holds each address once, with a placement for each source that gave it. `source` is the shortcut of
