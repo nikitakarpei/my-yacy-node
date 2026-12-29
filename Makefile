@@ -114,9 +114,9 @@ cover-go cover-check-go test-go build-go: searchpage-plugins
 
 searchpage-plugins:
 	@echo "==> searchpage-plugins"
-	@plugins/searchpage/build plugins/searchpage/.modules
-	@plugins/searchpage/build distributions/yacypeer/internal/bundledplugins/modules
-	@cd services/searchpage && go run ./cmd/compileplugins ../../plugins/searchpage/.modules ../../plugins/searchpage/.plugin-cache
+	@plugins/searchpage/build plugins/searchpage/.plugins
+	@plugins/searchpage/build distributions/yacypeer/internal/bundledplugins/files
+	@cd services/searchpage && go run ./cmd/fillplugincache ../../plugins/searchpage/.plugins ../../plugins/searchpage/.plugin-cache
 
 vulnerabilities-go:
 	@echo "==> vulnerabilities-go"; \

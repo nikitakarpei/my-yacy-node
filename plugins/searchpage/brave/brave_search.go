@@ -18,15 +18,15 @@ import (
 )
 
 const (
-	searchPath         = "/res/v1/web/search"
-	keyHeader          = "X-Subscription-Token"
-	limitResetHeader   = "X-Ratelimit-Reset"
-	quotaLimitedCode   = "QUOTA_LIMITED"
-	largestPageSize    = 20
-	largestPageAmount  = 10
-	statusLimited      = 429
-	pageAgeLayout      = "2006-01-02T15:04:05"
-	limitResetSplitter = ","
+	searchPath           = "/res/v1/web/search"
+	keyHeader            = "X-Subscription-Token"
+	limitResetHeader     = "X-Ratelimit-Reset"
+	quotaLimitedCode     = "QUOTA_LIMITED"
+	largestPageSize      = 20
+	largestAmountOfPages = 10
+	statusLimited        = 429
+	pageAgeLayout        = "2006-01-02T15:04:05"
+	limitResetSplitter   = ","
 )
 
 type BraveSearch struct{}
@@ -36,7 +36,7 @@ type searchSettings struct {
 	SafeSearch string `json:"safe_search"`
 }
 
-type searchPageWireForm struct {
+type resultPageWireForm struct {
 	Query struct {
 		MoreResultsAvailable bool `json:"more_results_available"`
 	} `json:"query"`
@@ -87,13 +87,16 @@ func isKeyHeader(header string) bool {
 	return textproto.CanonicalMIMEHeaderKey(header) == keyHeader
 }
 
-func (BraveSearch) RequestsFor(progress sourcecontract.SearchProgress) []sourcecontract.Request {
-	pageAmount := len(progress.Answers)
-	if pageAmount*largestPageSize >= progress.Depth || pageAmount == largestPageAmount {
+func (BraveSearch) NextRequestsFor(
+	progress sourcecontract.SearchProgress,
+) []sourcecontract.Request {
+	amountOfPages := len(progress.Answers)
+	if amountOfPages*largestPageSize >= progress.ResultLimit ||
+		amountOfPages == largestAmountOfPages {
 		return nil
 	}
-	if pageAmount > 0 {
-		lastPage, failure := searchPageFrom(progress.Answers[pageAmount-1][0])
+	if amountOfPages > 0 {
+		lastPage, failure := resultPageFrom(progress.Answers[amountOfPages-1][0])
 		if failure != "" || !lastPage.Query.MoreResultsAvailable {
 			return nil
 		}
@@ -109,7 +112,7 @@ func (BraveSearch) RequestsFor(progress sourcecontract.SearchProgress) []sourcec
 func searchFormOf(progress sourcecontract.SearchProgress) map[string][]string {
 	form := map[string][]string{
 		"q":                {progress.Search.Text()},
-		"count":            {strconv.Itoa(min(progress.Depth, largestPageSize))},
+		"count":            {strconv.Itoa(min(progress.ResultLimit, largestPageSize))},
 		"offset":           {strconv.Itoa(len(progress.Answers))},
 		"result_filter":    {"web"},
 		"text_decorations": {"false"},
@@ -143,26 +146,26 @@ func braveLanguageOf(language string) string {
 func (BraveSearch) FindingsFrom(progress sourcecontract.SearchProgress) sourcecontract.Findings {
 	var findings sourcecontract.Findings
 	for _, answers := range progress.Answers {
-		searchPage, failure := searchPageFrom(answers[0])
+		resultPage, failure := resultPageFrom(answers[0])
 		if failure != "" {
 			findings.Failure = failure
-			findings.RetryAfter = retryAfterFrom(answers[0])
+			findings.PauseSeconds = pauseSecondsFrom(answers[0])
 			break
 		}
-		findings.Results = append(findings.Results, resultsOf(searchPage)...)
+		findings.Results = append(findings.Results, resultsOf(resultPage)...)
 	}
 	return findings
 }
 
-func searchPageFrom(answer sourcecontract.Answer) (searchPageWireForm, string) {
-	var searchPage searchPageWireForm
+func resultPageFrom(answer sourcecontract.Answer) (resultPageWireForm, string) {
+	var resultPage resultPageWireForm
 	if failure := answer.Failure(); failure != "" {
-		return searchPage, strings.TrimSpace(failure + " " + failureCodeOf(answer))
+		return resultPage, strings.TrimSpace(failure + " " + failureCodeOf(answer))
 	}
-	if err := json.Unmarshal(answer.Body, &searchPage); err != nil {
-		return searchPage, err.Error()
+	if err := json.Unmarshal(answer.Body, &resultPage); err != nil {
+		return resultPage, err.Error()
 	}
-	return searchPage, ""
+	return resultPage, ""
 }
 
 func failureCodeOf(answer sourcecontract.Answer) string {
@@ -171,7 +174,7 @@ func failureCodeOf(answer sourcecontract.Answer) string {
 	return failure.Error.Code
 }
 
-func retryAfterFrom(answer sourcecontract.Answer) int {
+func pauseSecondsFrom(answer sourcecontract.Answer) int {
 	resets := strings.Split(strings.Join(answer.Headers[limitResetHeader], limitResetSplitter),
 		limitResetSplitter)
 	if answer.Status != statusLimited {
@@ -188,12 +191,12 @@ func retryAfterFrom(answer sourcecontract.Answer) int {
 	return seconds
 }
 
-func resultsOf(searchPage searchPageWireForm) []sourcecontract.Result {
-	results := make([]sourcecontract.Result, 0, len(searchPage.Web.Results))
-	for _, result := range searchPage.Web.Results {
+func resultsOf(resultPage resultPageWireForm) []sourcecontract.Result {
+	results := make([]sourcecontract.Result, 0, len(resultPage.Web.Results))
+	for _, result := range resultPage.Web.Results {
 		results = append(results, sourcecontract.Result{
 			Title:           html.UnescapeString(result.Title),
-			Address:         result.URL,
+			URL:             result.URL,
 			Snippet:         html.UnescapeString(result.Description),
 			PublicationDate: publicationDateFrom(result.PageAge),
 		})

@@ -16,7 +16,7 @@ type Configuration struct {
 	Sources  []string        `json:"sources"`
 }
 
-type SearchResults struct {
+type MergedResults struct {
 	Settings json.RawMessage `json:"settings,omitempty"`
 	Search   Search          `json:"search"`
 	Results  []Result        `json:"results"`
@@ -28,7 +28,7 @@ type Search struct {
 }
 
 type Result struct {
-	Address    string      `json:"address"`
+	URL        string      `json:"url"`
 	Placements []Placement `json:"placements"`
 }
 

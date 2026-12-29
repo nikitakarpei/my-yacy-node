@@ -6,7 +6,7 @@ type searchSource struct {
 	Shortcut string `json:"shortcut"`
 	Name     string `json:"name"`
 	Plugin   string `json:"plugin"`
-	Address  string `json:"address"`
+	URL      string `json:"url"`
 }
 
 func searchSourcesSettingFor(upstreamURLs serviceURLs) string {
@@ -15,13 +15,13 @@ func searchSourcesSettingFor(upstreamURLs serviceURLs) string {
 			Shortcut: "ct",
 			Name:     "your crawled pages",
 			Plugin:   "corpustext",
-			Address:  upstreamURLs[corpustextService].String(),
+			URL:      upstreamURLs[corpustextService].String(),
 		},
 		{
 			Shortcut: "ya",
 			Name:     "the YaCy network",
 			Plugin:   "yacysearch",
-			Address:  upstreamURLs[yacydhtsearchService].String(),
+			URL:      upstreamURLs[yacydhtsearchService].String(),
 		},
 	})
 	return string(setting)

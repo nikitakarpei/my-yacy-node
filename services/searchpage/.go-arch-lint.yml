@@ -8,14 +8,16 @@ allow:
 components:
   pluginacceptance:
     in: internal/pluginacceptance/**
-  pluginorderings:
-    in: internal/pluginorderings/**
-  pluginorderingobserversapplog:
-    in: internal/pluginorderingobservers/applog/**
-  pluginsources:
-    in: internal/pluginsources/**
-  pluginsourceobserversapplog:
-    in: internal/pluginsourceobservers/applog/**
+  resultorderingsplugin:
+    in: internal/resultorderings/plugin/**
+  resultorderingobserversapplog:
+    in: internal/resultorderingobservers/applog/**
+  resultsourcesplugin:
+    in: internal/resultsources/plugin/**
+  resultsourceobserversapplog:
+    in: internal/resultsourceobservers/applog/**
+  sourcepauses:
+    in: internal/sourcepauses/**
   sourceentries:
     in: internal/sourceentries/**
   sourceendpoints:
@@ -32,10 +34,10 @@ components:
     in: internal/searchqueries/**
   searchresults:
     in: internal/searchresults/**
-  heldresultlists:
-    in: internal/heldresultlists/**
-  resultlists:
-    in: internal/resultlists/**
+  keptresultlists:
+    in: internal/keptresultlists/**
+  sourcesearch:
+    in: internal/sourcesearch/**
   resultlinksvisitcrawl:
     in: internal/resultlinks/visitcrawl/**
   resultlinksdirect:
@@ -52,8 +54,8 @@ components:
     in: assembly/**
   searchpagecmd:
     in: cmd/searchpage/**
-  compilepluginscmd:
-    in: cmd/compileplugins/**
+  fillplugincachecmd:
+    in: cmd/fillplugincache/**
 
 vendors:
   canonicalurl:
@@ -85,9 +87,8 @@ deps:
   searchresults:
     canUse:
       - canonicalurl
-  pluginorderings:
+  resultorderingsplugin:
     mayDependOn:
-      - pluginacceptance
       - searchqueries
       - searchresults
     canUse:
@@ -98,12 +99,12 @@ deps:
   pluginacceptance:
     canUse:
       - plugincontract
-  pluginsources:
+  resultsourcesplugin:
     mayDependOn:
-      - pluginacceptance
       - searchqueries
       - searchresults
       - sourceendpoints
+      - sourcepauses
     canUse:
       - sourcecontract
   sourceentries:
@@ -115,11 +116,11 @@ deps:
   pluginprograms:
     canUse:
       - wazero
-  heldresultlists:
+  keptresultlists:
     mayDependOn:
       - searchqueries
       - searchresults
-  resultlists:
+  sourcesearch:
     mayDependOn:
       - searchqueries
       - searchresults
@@ -132,7 +133,7 @@ deps:
   searchpageassembly:
     anyProjectDeps: true
     anyVendorDeps: true
-  compilepluginscmd:
+  fillplugincachecmd:
     mayDependOn:
       - installedplugins
       - pluginprogramobserversapplog

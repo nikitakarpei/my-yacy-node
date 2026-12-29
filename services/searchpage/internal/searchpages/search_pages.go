@@ -26,12 +26,6 @@ type ResultLists interface {
 	ListFor(ctx context.Context, search searchqueries.Search) searchresults.ResultList
 }
 
-type OfferedSource struct {
-	Shortcut string
-	Name     string
-	Explicit bool
-}
-
 type ResultLinks interface {
 	LinkFor(page string) string
 }
@@ -41,7 +35,7 @@ type PageObserver interface {
 }
 
 func New(
-	offeredSources []OfferedSource,
+	offeredSources []searchqueries.OfferedSource,
 	resultLists ResultLists,
 	resultLinks ResultLinks,
 	tabBar webuistyle.TabBar,

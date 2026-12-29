@@ -2,14 +2,9 @@ package searchresults
 
 import "github.com/nikitakarpei/yacy-rwi-node/canonicalurl"
 
-type SourceResults struct {
-	Source  string
-	Results []Result
-}
-
 type MergedResult struct {
 	Title      string
-	Address    string
+	URL        string
 	Snippet    string
 	Placements []Placement
 }
@@ -20,14 +15,14 @@ type Placement struct {
 	Position int
 }
 
-func MergedResultsFrom(resultsOfSources []SourceResults) []MergedResult {
+func MergedResultsFrom(reports []SourceReport) []MergedResult {
 	var mergedResults []MergedResult
-	indexesByAddress := map[string]int{}
-	for _, placement := range alternatingPlacementsIn(resultsOfSources) {
-		address := comparableAddressOf(placement.Result)
-		index, merged := indexesByAddress[address]
+	indexesByURL := map[string]int{}
+	for _, placement := range alternatingPlacementsIn(reports) {
+		comparableURL := comparableURLOf(placement.Result)
+		index, merged := indexesByURL[comparableURL]
 		if !merged {
-			indexesByAddress[address] = len(mergedResults)
+			indexesByURL[comparableURL] = len(mergedResults)
 			mergedResults = append(mergedResults, mergedResultFrom(placement))
 			continue
 		}
@@ -36,16 +31,16 @@ func MergedResultsFrom(resultsOfSources []SourceResults) []MergedResult {
 	return mergedResults
 }
 
-func alternatingPlacementsIn(resultsOfSources []SourceResults) []Placement {
+func alternatingPlacementsIn(reports []SourceReport) []Placement {
 	var placements []Placement
 	for index, isLast := 0, false; !isLast; index++ {
 		isLast = true
-		for _, sourceResults := range resultsOfSources {
-			if index < len(sourceResults.Results) {
+		for _, report := range reports {
+			if index < len(report.Results) {
 				isLast = false
 				placements = append(placements, Placement{
-					Result:   sourceResults.Results[index],
-					Source:   sourceResults.Source,
+					Result:   report.Results[index],
+					Source:   report.Shortcut,
 					Position: index + 1,
 				})
 			}
@@ -54,10 +49,10 @@ func alternatingPlacementsIn(resultsOfSources []SourceResults) []Placement {
 	return placements
 }
 
-func comparableAddressOf(result Result) string {
-	canonicalURL, err := canonicalurl.CanonicalURLOf(result.Address)
+func comparableURLOf(result Result) string {
+	canonicalURL, err := canonicalurl.CanonicalURLOf(result.URL)
 	if err != nil {
-		return result.Address
+		return result.URL
 	}
 	return canonicalURL.String()
 }
@@ -65,7 +60,7 @@ func comparableAddressOf(result Result) string {
 func mergedResultFrom(placement Placement) MergedResult {
 	return MergedResult{
 		Title:      placement.Result.Title,
-		Address:    placement.Result.Address,
+		URL:        placement.Result.URL,
 		Snippet:    placement.Result.Snippet,
 		Placements: []Placement{placement},
 	}

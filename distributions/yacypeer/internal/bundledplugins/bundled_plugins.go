@@ -7,10 +7,10 @@ import (
 	"io/fs"
 )
 
-//go:embed all:modules
-var modules embed.FS
+//go:embed all:files
+var embeddedFiles embed.FS
 
-func Modules() fs.FS {
-	files, _ := fs.Sub(modules, "modules")
+func Files() fs.FS {
+	files, _ := fs.Sub(embeddedFiles, "files")
 	return files
 }

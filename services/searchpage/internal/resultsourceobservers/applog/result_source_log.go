@@ -10,28 +10,28 @@ import (
 const (
 	msgSourceFailed       = "source failed"
 	msgSourceGaveOnlyPart = "source gave only a part of its results"
-	msgResultsDropped     = "source gave results without a web address"
+	msgResultsDropped     = "source gave results without a web URL"
 )
 
-type PluginSourceLog struct {
+type ResultSourceLog struct {
 	source string
 }
 
-func For(source string) PluginSourceLog {
-	return PluginSourceLog{source: source}
+func For(source string) ResultSourceLog {
+	return ResultSourceLog{source: source}
 }
 
-func (l PluginSourceLog) SourceFailed(ctx context.Context, failure string) {
+func (l ResultSourceLog) SourceFailed(ctx context.Context, failure string) {
 	slog.WarnContext(ctx, msgSourceFailed,
 		slog.String("source", l.source), slog.String("failure", failure))
 }
 
-func (l PluginSourceLog) SourceGaveOnlyPart(ctx context.Context, failure string) {
+func (l ResultSourceLog) SourceGaveOnlyPart(ctx context.Context, failure string) {
 	slog.WarnContext(ctx, msgSourceGaveOnlyPart,
 		slog.String("source", l.source), slog.String("failure", failure))
 }
 
-func (l PluginSourceLog) ResultsDropped(ctx context.Context, count int) {
+func (l ResultSourceLog) ResultsDropped(ctx context.Context, amount int) {
 	slog.WarnContext(ctx, msgResultsDropped,
-		slog.String("source", l.source), slog.Int("count", count))
+		slog.String("source", l.source), slog.Int("amount", amount))
 }
