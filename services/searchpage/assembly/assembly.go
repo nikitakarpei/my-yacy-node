@@ -18,6 +18,7 @@ import (
 	resultlinksvisitcrawl "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultlinks/visitcrawl"
 	searchpageobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchpageobservers/applog"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchpages"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceentries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/visitrelay"
 	visitrelayobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/visitrelayobservers/applog"
 	"github.com/nikitakarpei/yacy-rwi-node/serviceruntime/httpaccesslog"
@@ -74,12 +75,13 @@ func RunService(
 		return errors.Join(err, listeners.Close())
 	}
 	defer func() { _ = runtime.Close(context.WithoutCancel(ctx)) }()
-	offeredSources, err := offeredSourcesFor(
-		ctx, cfg.Sources, installedplugins.In(cfg.PluginDirectory, runtime), dial,
+	resultLists, err := resultListsFor(
+		ctx, cfg, installedplugins.In(cfg.PluginDirectory, runtime), dial,
 	)
 	if err != nil {
 		return errors.Join(err, listeners.Close())
 	}
+	offeredSources := offeredSourcesIn(cfg.Sources)
 	registry.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{
 		Name: "searchpage_info",
 		Help: "Search page application identity.",
@@ -88,6 +90,7 @@ func RunService(
 	mountVisitRelay(mux, cfg.VisitCrawl, dial)
 	mux.Handle("/", searchpages.New(
 		offeredSources,
+		resultLists,
 		resultLinksFor(cfg.VisitCrawl),
 		cfg.TabBar,
 		searchpageobserversapplog.SearchPageLog{},
@@ -112,6 +115,18 @@ func RunService(
 	})
 	slog.InfoContext(ctx, msgServiceStopped)
 	return err
+}
+
+func offeredSourcesIn(entries []sourceentries.SourceEntry) []searchpages.OfferedSource {
+	sources := make([]searchpages.OfferedSource, 0, len(entries))
+	for _, entry := range entries {
+		if !entry.Disabled {
+			sources = append(sources, searchpages.OfferedSource{
+				Shortcut: entry.Shortcut, Name: entry.Name, Explicit: entry.Explicit,
+			})
+		}
+	}
+	return sources
 }
 
 func shortcutsOf(offeredSources []searchpages.OfferedSource) []string {

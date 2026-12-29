@@ -5,22 +5,42 @@ import (
 	"fmt"
 
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/installedplugins"
+	pluginorderingobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginorderingobservers/applog"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginorderings"
 	pluginsourceobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginsourceobservers/applog"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginsources"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchpages"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultlists"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	sourceendpointobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpointobservers/applog"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpoints"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceentries"
 	"github.com/nikitakarpei/yacy-rwi-node/wallclock"
 )
 
-func offeredSourcesFor(
+func resultListsFor(
+	ctx context.Context,
+	cfg ServiceConfig,
+	plugins *installedplugins.InstalledPlugins,
+	dial Dial,
+) (*resultlists.ResultLists, error) {
+	sources, err := searchedSourcesFor(ctx, cfg.Sources, plugins, dial)
+	if err != nil {
+		return nil, err
+	}
+	ordering, err := pluginOrderingFor(ctx, cfg, plugins)
+	if err != nil {
+		return nil, fmt.Errorf("ordering: %w", err)
+	}
+	return resultlists.New(sources, ordering), nil
+}
+
+func searchedSourcesFor(
 	ctx context.Context,
 	entries []sourceentries.SourceEntry,
 	plugins *installedplugins.InstalledPlugins,
 	dial Dial,
-) ([]searchpages.OfferedSource, error) {
-	sources := make([]searchpages.OfferedSource, 0, len(entries))
+) ([]resultlists.SearchedSource, error) {
+	sources := make([]resultlists.SearchedSource, 0, len(entries))
 	for _, entry := range entries {
 		if entry.Disabled {
 			continue
@@ -29,11 +49,9 @@ func offeredSourcesFor(
 		if err != nil {
 			return nil, fmt.Errorf("source %q: %w", entry.Shortcut, err)
 		}
-		sources = append(sources, searchpages.OfferedSource{
+		sources = append(sources, resultlists.SearchedSource{
 			ResultSource: source,
-			Shortcut:     entry.Shortcut,
-			Name:         entry.Name,
-			Explicit:     entry.Explicit,
+			Source:       searchqueries.Source(entry.Shortcut),
 		})
 	}
 	return sources, nil
@@ -68,4 +86,23 @@ func pluginSourceFor(
 		pluginsourceobserversapplog.For(entry.Shortcut),
 	)
 	return source, source.AcceptPlugin(ctx)
+}
+
+func pluginOrderingFor(
+	ctx context.Context,
+	cfg ServiceConfig,
+	plugins *installedplugins.InstalledPlugins,
+) (*pluginorderings.PluginOrdering, error) {
+	program, err := plugins.ProgramOf(ctx, cfg.Ordering.Plugin)
+	if err != nil {
+		return nil, err
+	}
+	ordering := pluginorderings.New(
+		program, cfg.Ordering.Settings, pluginorderingobserversapplog.PluginOrderingLog{},
+	)
+	shortcuts := make([]string, 0, len(cfg.Sources))
+	for _, entry := range cfg.Sources {
+		shortcuts = append(shortcuts, entry.Shortcut)
+	}
+	return ordering, ordering.AcceptPlugin(ctx, shortcuts)
 }

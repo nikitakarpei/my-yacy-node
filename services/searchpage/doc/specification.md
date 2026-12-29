@@ -30,12 +30,13 @@ the results on one page that the server renders. A plugin knows how to search on
 * The operator `:xx` SHALL limit a search to pages in the language `xx`. A query without it
   SHALL search all languages.
 * A word that starts with `!` and names no source that the operator sets SHALL stay a query word.
-* The service SHALL show the results of the chosen sources in one list. Without a shared
-  address, the list SHALL alternate the sources by position, in the order that they are set.
+* The service SHALL show the results of the chosen sources in one list, in the order that the
+  ordering plugin gives. The operator sets the ordering plugin.
+* When the ordering plugin fails, the list SHALL alternate the sources by position, and the page
+  SHALL show a notice.
 * Each page SHALL continue the list of the pages before it, so that a page SHALL NOT repeat
   an address that an earlier page of the same search shows.
-* The list SHALL show an address that more than one source gives once, no lower than the higher of its
-  places in the alternating list.
+* The list SHALL show an address that more than one source gives once.
 * The service SHALL show a notice above the results for each chosen source that failed, gave only
   a part of its results, or is paused.
 * A source that asks for a pause SHALL NOT be asked again before the pause ends.
@@ -45,8 +46,8 @@ the results on one page that the server renders. A plugin knows how to search on
 * The service SHALL say that there are no results only when every chosen source answered and
   none gave a result.
 * The service SHALL show the query words in a snippet in bold.
-* The service SHALL link the next page while the list has results past the page, up to the
-  last page, and the previous page after the first page.
+* The service SHALL link the next page while the list has results past the page, and the
+  previous page after the first page.
 * When the operator sets `visitcrawl`, a result that a person opens SHALL go through
   `visitcrawl` to the result page, and a person SHALL need to reach only the search page.
 * When the operator does not set `visitcrawl`, a result SHALL link straight to its page.
@@ -65,6 +66,6 @@ the results on one page that the server renders. A plugin knows how to search on
   make the crawler visit the pages of the results.
 * A search waits for its slowest source, up to the deadline that the operator sets.
 * The YaCy network gives at most the results that one ranking of `yacydhtsearch` holds.
-* A search has a fixed number of pages. A page past the last one shows no results.
+* A search shows no more results than the depth that the operator sets for each source.
 * The page shows the titles that the sources give as they are.
 * When the operator sets `visitcrawl` and it does not answer, a result link does not open.

@@ -9,7 +9,6 @@ import (
 	"net/http/httptest"
 	"regexp"
 	"testing"
-	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 
@@ -19,9 +18,8 @@ import (
 )
 
 const (
-	linkSecret  = "shared-secret"
-	resultPage  = "https://crawled.example/page?a=1&b=2"
-	callTimeout = 5 * time.Second
+	linkSecret = "shared-secret"
+	resultPage = "https://crawled.example/page?a=1&b=2"
 )
 
 var resultLink = regexp.MustCompile(`<h2><a href="([^"]+)"`)
@@ -138,9 +136,7 @@ func redirectOf(t *testing.T, visitURL string) string {
 
 func answerTo(t *testing.T, client *http.Client, target string) *http.Response {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), callTimeout)
-	t.Cleanup(cancel)
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, target, nil)
 	if err != nil {
 		t.Fatalf("build request: %v", err)
 	}

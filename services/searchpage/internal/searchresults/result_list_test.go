@@ -34,7 +34,7 @@ func TestAPageThatTheListFillsExactlyHasNoNextPage(t *testing.T) {
 
 func TestAPagePastTheListIsEmpty(t *testing.T) {
 	const largestPageNumber = int(^uint(0) >> 1)
-	for _, page := range []searchresults.ListPage{
+	for _, page := range []searchresults.Page{
 		listOf(1).PageAt(2), listOf(1).PageAt(largestPageNumber), listOf(0).PageAt(1),
 	} {
 		if len(page.Results) != 0 || page.HasNextPage {

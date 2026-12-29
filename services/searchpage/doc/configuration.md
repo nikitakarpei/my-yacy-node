@@ -24,6 +24,7 @@ SEARCHPAGE_TAB_BAR='{"tabs":[{"title":"Search","url":"http://127.0.0.1:8097","cu
 | `SEARCHPAGE_SOURCES` | none | JSON list of the [sources](sources.md) that the page searches. |
 | `SEARCHPAGE_PLUGIN_DIRECTORY` | none | Directory with your own plugins. |
 | `SEARCHPAGE_BUILT_IN_SOURCES` | none | JSON list of sources that a program around searchpage sets, such as `yacypeer`. |
+| `SEARCHPAGE_ORDERING` | `{"plugin":"reciprocalrank"}` | JSON object with the `plugin` that [orders the results](sources.md#order-of-the-results) and its `settings`. |
 
 ## Visit links
 

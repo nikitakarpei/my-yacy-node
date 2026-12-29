@@ -1,6 +1,7 @@
 package searchpageassembly
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -18,6 +19,7 @@ const (
 	EnvSources           = "SEARCHPAGE_SOURCES"
 	EnvBuiltInSources    = "SEARCHPAGE_BUILT_IN_SOURCES"
 	EnvPluginDirectory   = "SEARCHPAGE_PLUGIN_DIRECTORY"
+	EnvOrdering          = "SEARCHPAGE_ORDERING"
 	EnvVisitCrawlURL     = "SEARCHPAGE_VISITCRAWL_URL"
 	EnvVisitLinkSecret   = "VISITCRAWL_LINK_SECRET"
 	EnvVisitLinkLifetime = "SEARCHPAGE_VISIT_LINK_LIFETIME"
@@ -27,6 +29,7 @@ const (
 
 const (
 	DefaultListenAddr        = ":8097"
+	DefaultOrderingPlugin    = "reciprocalrank"
 	DefaultVisitLinkLifetime = 24 * time.Hour
 	DefaultOpsAddr           = ":9090"
 )
@@ -38,6 +41,10 @@ var (
 
 func LoadServiceConfig(getenv func(string) string) (ServiceConfig, error) {
 	sources, err := sourcesFrom(getenv)
+	if err != nil {
+		return ServiceConfig{}, err
+	}
+	ordering, err := orderingConfigFrom(getenv)
 	if err != nil {
 		return ServiceConfig{}, err
 	}
@@ -57,6 +64,7 @@ func LoadServiceConfig(getenv func(string) string) (ServiceConfig, error) {
 		ListenAddr:      envconfig.String(getenv, EnvListenAddr, DefaultListenAddr),
 		OpsAddr:         envconfig.String(getenv, EnvOpsAddr, DefaultOpsAddr),
 		PluginDirectory: envconfig.String(getenv, EnvPluginDirectory, ""),
+		Ordering:        ordering,
 	}, nil
 }
 
@@ -71,6 +79,20 @@ func sourcesFrom(getenv func(string) string) ([]sourceentries.SourceEntry, error
 		return nil, fmt.Errorf("%s: %w", EnvSources, errNoSource)
 	}
 	return sources, nil
+}
+
+func orderingConfigFrom(getenv func(string) string) (OrderingConfig, error) {
+	ordering := OrderingConfig{Plugin: DefaultOrderingPlugin}
+	document := strings.TrimSpace(getenv(EnvOrdering))
+	if document == "" {
+		return ordering, nil
+	}
+	decoder := json.NewDecoder(strings.NewReader(document))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&ordering); err != nil {
+		return OrderingConfig{}, fmt.Errorf("%s: %w", EnvOrdering, err)
+	}
+	return ordering, nil
 }
 
 func optionalHTTPURL(getenv func(string) string, key string) (*url.URL, error) {

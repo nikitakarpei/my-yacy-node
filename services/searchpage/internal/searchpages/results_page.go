@@ -11,7 +11,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"unicode/utf8"
 
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
@@ -33,6 +32,7 @@ type resultsPage struct {
 	observer       PageObserver
 	tabBar         template.HTML
 	template       *template.Template
+	resultLists    ResultLists
 	offeredSources []OfferedSource
 }
 
@@ -63,11 +63,13 @@ type resultView struct {
 
 func newResultsPage(
 	offeredSources []OfferedSource,
+	resultLists ResultLists,
 	resultLinks ResultLinks,
 	tabBar webuistyle.TabBar,
 	observer PageObserver,
 ) resultsPage {
 	return resultsPage{
+		resultLists: resultLists,
 		resultLinks: resultLinks,
 		observer:    observer,
 		tabBar:      tabBar.HTML(),
@@ -109,12 +111,11 @@ func (p resultsPage) viewFor(
 	if !search.HasWords() {
 		return view
 	}
-	sources := p.sourcesOf(search)
-	reports := reportsFrom(ctx, sources, search)
-	page := searchresults.PageFrom(sourceRankingsOf(reports), search.PageNumber)
+	resultList := p.resultLists.ListFor(ctx, search)
+	page := resultList.PageAt(search.PageNumber)
 	view.Searched = true
 	view.PageNumber = search.PageNumber
-	view.Notices = noticesFor(sources, reports)
+	view.Notices = noticesFor(p.offeredSources, resultList)
 	view.Results = p.resultViewsOf(page.Results, wordPatternOf(search.Words))
 	view.PreviousPage, view.NextPage = pageLinksFor(query, search, page.HasNextPage)
 	return view
@@ -129,38 +130,6 @@ func operatorViewsOf(offeredSources []OfferedSource) []operatorView {
 		})
 	}
 	return views
-}
-
-func (p resultsPage) sourcesOf(search searchqueries.Search) []OfferedSource {
-	sources := make([]OfferedSource, 0, len(search.Sources))
-	for _, source := range p.offeredSources {
-		if slices.Contains(search.Sources, searchqueries.Source(source.Shortcut)) {
-			sources = append(sources, source)
-		}
-	}
-	return sources
-}
-
-func reportsFrom(
-	ctx context.Context,
-	sources []OfferedSource,
-	search searchqueries.Search,
-) []searchresults.SourceReport {
-	reports := make([]searchresults.SourceReport, len(sources))
-	var asks sync.WaitGroup
-	for index, source := range sources {
-		asks.Go(func() { reports[index] = source.ResultSource.ReportFor(ctx, search) })
-	}
-	asks.Wait()
-	return reports
-}
-
-func sourceRankingsOf(reports []searchresults.SourceReport) []searchresults.SourceRanking {
-	sourceRankings := make([]searchresults.SourceRanking, 0, len(reports))
-	for _, report := range reports {
-		sourceRankings = append(sourceRankings, report.Results)
-	}
-	return sourceRankings
 }
 
 func wordPatternOf(words []string) *regexp.Regexp {
@@ -180,7 +149,7 @@ func wordPatternOf(words []string) *regexp.Regexp {
 }
 
 func (p resultsPage) resultViewsOf(
-	results []searchresults.Result,
+	results []searchresults.MergedResult,
 	wordPattern *regexp.Regexp,
 ) []resultView {
 	views := make([]resultView, 0, len(results))

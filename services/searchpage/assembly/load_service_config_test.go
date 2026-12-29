@@ -43,7 +43,8 @@ func TestLoadServiceConfigReadsTheSourcesVisitCrawlAndTheDefaults(t *testing.T) 
 		)
 	}
 	if cfg.ListenAddr != searchpage.DefaultListenAddr ||
-		cfg.OpsAddr != searchpage.DefaultOpsAddr || cfg.PluginDirectory != "" {
+		cfg.OpsAddr != searchpage.DefaultOpsAddr || cfg.PluginDirectory != "" ||
+		cfg.Ordering.Plugin != searchpage.DefaultOrderingPlugin {
 		t.Errorf("config = %+v, want the defaults", cfg)
 	}
 }
@@ -75,6 +76,18 @@ func TestLoadServiceConfigLetsAnOperatorDisableABuiltInSource(t *testing.T) {
 	if len(cfg.Sources) != 2 || cfg.Sources[0].Disabled || !cfg.Sources[1].Disabled ||
 		cfg.PluginDirectory != "/plugins" || cfg.VisitCrawl != nil {
 		t.Errorf("config = %+v, want only the YaCy network disabled", cfg)
+	}
+}
+
+func TestLoadServiceConfigReadsTheOrdering(t *testing.T) {
+	settings := everySetting()
+	settings[searchpage.EnvOrdering] = `{"settings":{"weights":{"ct":2}}}`
+
+	cfg, err := searchpage.LoadServiceConfig(getenvFrom(settings))
+
+	if err != nil || cfg.Ordering.Plugin != searchpage.DefaultOrderingPlugin ||
+		string(cfg.Ordering.Settings) != `{"weights":{"ct":2}}` {
+		t.Errorf("ordering = %+v, %v, want the weights of the default plugin", cfg.Ordering, err)
 	}
 }
 
@@ -134,8 +147,9 @@ func TestLoadServiceConfigRefusesHalfOfVisitCrawl(t *testing.T) {
 	}
 }
 
-func TestLoadServiceConfigRefusesAVisitCrawlSettingThatItCannotUse(t *testing.T) {
+func TestLoadServiceConfigRefusesASettingThatItCannotUse(t *testing.T) {
 	for name, value := range map[string]string{
+		searchpage.EnvOrdering:          `{"weights":{}}`,
 		searchpage.EnvVisitCrawlURL:     "ftp://elsewhere",
 		searchpage.EnvVisitLinkLifetime: "0s",
 	} {

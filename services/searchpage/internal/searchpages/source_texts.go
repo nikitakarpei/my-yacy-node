@@ -7,8 +7,9 @@ import (
 )
 
 const (
-	noSourceNotice = "No source searches without its operator. Add a source operator to the query."
-	pauseEndLayout = "2006-01-02 15:04 UTC"
+	noSourceNotice        = "No source searches without its operator. Add a source operator to the query."
+	orderingFailureNotice = "Failed to order the results."
+	pauseEndLayout        = "2006-01-02 15:04 UTC"
 )
 
 func operatorMeaningOf(source OfferedSource) string {
@@ -18,15 +19,19 @@ func operatorMeaningOf(source OfferedSource) string {
 	return "only " + source.Name
 }
 
-func noticesFor(sources []OfferedSource, reports []searchresults.SourceReport) []string {
-	if len(sources) == 0 {
+func noticesFor(offeredSources []OfferedSource, resultList searchresults.ResultList) []string {
+	if len(resultList.SourceReports) == 0 {
 		return []string{noSourceNotice}
 	}
 	var notices []string
-	for index, report := range reports {
-		if notice := noticeFor(sources[index].Name, report); notice != "" {
+	for _, source := range offeredSources {
+		report, searched := resultList.SourceReports[source.Shortcut]
+		if notice := noticeFor(source.Name, report); searched && notice != "" {
 			notices = append(notices, notice)
 		}
+	}
+	if resultList.OrderingFailure {
+		notices = append(notices, orderingFailureNotice)
 	}
 	return notices
 }

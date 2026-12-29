@@ -33,3 +33,12 @@ fields that change. For example, this entry disables the YaCy network:
 ```sh
 SEARCHPAGE_SOURCES='[{"shortcut":"ya","disabled":true}]'
 ```
+
+## Order of the results
+
+`reciprocalrank` puts a result higher when more sources give it and when its place in them is
+higher. Its `weights` change how much a source counts, where `1` is the default. For example:
+
+```sh
+SEARCHPAGE_ORDERING='{"settings":{"weights":{"ct":2}}}'
+```
