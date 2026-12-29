@@ -37,7 +37,7 @@ Answers:
 
 - An answer is `{status, headers, body}` with `body` in base64, or `{no_answer_reason}`:
   `timeout`, `connection_failure`, `size_limit` or `request_limit`.
-- A search has at least 10 steps, 20 requests and 8 MiB of answers.
+- A search has at least 10 steps, 20 requests and 2 MiB of answers.
 
 Results:
 

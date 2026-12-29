@@ -20,7 +20,7 @@ A plugin is a WASI preview 1 command. Its first argument names the command. It r
 stdin, writes JSON on stdout, and exits with 0. Anything else is a failed run.
 
 - Each run is a new instance, without files, network or environment variables.
-- A run has at least 64 MiB of memory and 1 second. searchpage sends requests between runs.
+- A run has at least 64 MiB of memory and 5 seconds. searchpage sends requests between runs.
 - stderr goes to the log at DEBUG.
 
 searchpage runs two commands of each plugin at start:
@@ -34,6 +34,7 @@ Both sides ignore unknown fields. A change that they cannot ignore safely raises
 ## Consequences
 
 - A plugin can be in any language that compiles to WASI.
-- A Go plugin is about 4.4 MB, compiles in 2 s at the first start, and runs in 8 to 40 ms.
+- A Go plugin is about 4.4 MB, compiles at start in 2 s of processor time, and runs in 8 to 40 ms.
+- A run needs about half a second for each MiB of answers.
 - A refused plugin stops searchpage, and in `yacypeer` the whole peer.
 - A plugin sees the queries and chooses the links. Operators must trust it.
