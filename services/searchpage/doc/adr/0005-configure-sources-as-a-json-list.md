@@ -43,7 +43,5 @@ peer proxy, and can have a private address.
   not need the addresses inside the process.
 - Queries to an outside source leave from the address of the host, also when the operator sets a
   peer proxy. A proxy for each source can become a new field of an entry.
-- The specification of `yacypeer` limits outbound requests to the peer proxy and to public
-  addresses. It must except the sources that the operator names when plugins arrive.
 - In `yacypeer`, the names of the services inside the process hide hosts with the same names.
 - Credentials are in the environment of the process.
