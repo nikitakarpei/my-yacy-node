@@ -20,6 +20,8 @@ replace github.com/nikitakarpei/yacy-rwi-node/canonicalurl => ../../../libraries
 
 replace github.com/nikitakarpei/yacy-rwi-node/yacymodel => ../../../libraries/yacymodel
 
+replace github.com/nikitakarpei/yacy-rwi-node/searchpagecontract => ../../../services/searchpage/contract
+
 require (
 	github.com/nikitakarpei/yacy-rwi-node/natstestserver v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/searchpage v0.0.0
