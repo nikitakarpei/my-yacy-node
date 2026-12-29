@@ -187,7 +187,7 @@ func TestRunPeerSearchesTheYaCyNetworkAndTheCrawledPagesOnTheSearchPage(t *testi
 	awaitEveryService(t, env, web, runDone)
 
 	awaitAnswer(t, runDone, "http://"+web.Addr().String()+"/search?q=yacy",
-		"<dt>!ct</dt>", "<dt>!ya</dt>", "No results.")
+		"<dt>!ct</dt>", "<dt>!ya</dt>", "<dt>+!mw</dt>", "No results.")
 
 	cancel()
 	awaitShutdown(t, runDone)

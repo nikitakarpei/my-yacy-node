@@ -10,8 +10,8 @@ SEARCHPAGE_SOURCES='[
 ]'
 ```
 
-In `yacypeer`, this list adds Mwmbl to the built-in sources. Mwmbl needs no key. To use the
-quota of an account, add its key:
+`yacypeer` has this source built in as `explicit`, so a list there needs only the shortcut and the
+fields that change. Mwmbl needs no key. To use the quota of an account, add its key:
 
 ```json
 "credentials":{"headers":{"X-API-Key":"<your key>"}}

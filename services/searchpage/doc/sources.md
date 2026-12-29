@@ -37,8 +37,8 @@ These plugins are in this repository:
 | [`mwmbl`](../../../plugins/searchpage/mwmbl/doc/configuration.md) | Searches the web through the Mwmbl API. |
 | [`reciprocalrank`](../../../plugins/searchpage/reciprocalrank/doc/configuration.md) | Orders the results of all sources. |
 
-`yacypeer` has the built-in sources `ct` and `ya`. To change one, give its shortcut and only the
-fields that change. For example, this entry disables the YaCy network:
+`yacypeer` has the built-in sources `ct`, `ya`, and `mw`, which is explicit. To change
+one, give its shortcut and only the fields that change. For example, this entry disables the YaCy network:
 
 ```sh
 SEARCHPAGE_SOURCES='[{"shortcut":"ya","disabled":true}]'
