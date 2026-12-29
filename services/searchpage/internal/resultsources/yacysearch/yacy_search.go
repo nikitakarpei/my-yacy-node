@@ -124,7 +124,7 @@ func sourceRankingOf(wireForm searchPageWireForm) searchresults.SourceRanking {
 		for _, item := range channel.Items {
 			ranking = append(ranking, searchresults.Result{
 				Title:   item.Title,
-				Address: item.Link,
+				URL:     item.Link,
 				Snippet: item.Description,
 			})
 		}
