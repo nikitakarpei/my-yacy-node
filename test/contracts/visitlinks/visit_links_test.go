@@ -2,6 +2,7 @@ package visitlinks_test
 
 import (
 	"context"
+	"embed"
 	"html"
 	"io"
 	"net"
@@ -72,7 +73,8 @@ func runSearchPage(t *testing.T, visitCrawlAddress string) string {
 	settings := map[string]string{
 		searchpage.EnvSources: `[{"shortcut":"ct","name":"your crawled pages",` +
 			`"plugin":"corpustext","address":"` + corpusText.URL + `"}]`,
-		searchpage.EnvPluginCacheDirectory: "../../../services/searchpage/.plugin-cache",
+		searchpage.EnvPluginDirectory:      "../../../plugins/searchpage/.modules",
+		searchpage.EnvPluginCacheDirectory: "../../../plugins/searchpage/.plugin-cache",
 		searchpage.EnvVisitCrawlURL:        "http://" + visitCrawlAddress,
 		searchpage.EnvVisitLinkSecret:      linkSecret,
 		searchpage.EnvListenAddr:           "127.0.0.1:0",
@@ -91,6 +93,7 @@ func runSearchPage(t *testing.T, visitCrawlAddress string) string {
 			cfg,
 			listeners,
 			(&net.Dialer{}).DialContext,
+			embed.FS{},
 			prometheus.NewRegistry(),
 		)
 	})

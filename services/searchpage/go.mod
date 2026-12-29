@@ -12,9 +12,11 @@ replace github.com/nikitakarpei/yacy-rwi-node/wallclock => ../../libraries/wallc
 
 replace github.com/nikitakarpei/yacy-rwi-node/webuistyle => ../../libraries/webuistyle
 
+replace github.com/nikitakarpei/yacy-rwi-node/searchpagecontract => ./contract
+
 require (
 	github.com/nikitakarpei/yacy-rwi-node/canonicalurl v0.0.0
-	github.com/nikitakarpei/yacy-rwi-node/searchdocument v0.0.0
+	github.com/nikitakarpei/yacy-rwi-node/searchpagecontract v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/serviceruntime v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/wallclock v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/webuistyle v0.0.0
