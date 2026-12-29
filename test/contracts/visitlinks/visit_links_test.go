@@ -72,9 +72,10 @@ func runSearchPage(t *testing.T, visitCrawlAddress string) string {
 	settings := map[string]string{
 		searchpage.EnvSources: `[{"shortcut":"ct","name":"your crawled pages",` +
 			`"plugin":"corpustext","address":"` + corpusText.URL + `"}]`,
-		searchpage.EnvVisitCrawlURL:   "http://" + visitCrawlAddress,
-		searchpage.EnvVisitLinkSecret: linkSecret,
-		searchpage.EnvListenAddr:      "127.0.0.1:0",
+		searchpage.EnvPluginCacheDirectory: "../../../services/searchpage/.plugin-cache",
+		searchpage.EnvVisitCrawlURL:        "http://" + visitCrawlAddress,
+		searchpage.EnvVisitLinkSecret:      linkSecret,
+		searchpage.EnvListenAddr:           "127.0.0.1:0",
 	}
 	cfg, err := searchpage.LoadServiceConfig(func(key string) string { return settings[key] })
 	if err != nil {

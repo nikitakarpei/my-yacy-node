@@ -15,6 +15,19 @@ import (
 
 const programName = "testprogram"
 
+var cacheDirectory string
+
+func TestMain(m *testing.M) {
+	directory, err := os.MkdirTemp("", programName)
+	if err != nil {
+		panic(err)
+	}
+	cacheDirectory = directory
+	exitCode := m.Run()
+	_ = os.RemoveAll(directory)
+	os.Exit(exitCode)
+}
+
 type document struct {
 	Text string `json:"text"`
 }
@@ -148,11 +161,24 @@ func TestProgramFromRefusesAModuleThatIsNotWebAssembly(t *testing.T) {
 	}
 }
 
+func TestNewRefusesACacheDirectoryThatIsAFile(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatalf("write the file: %v", err)
+	}
+
+	if _, err := pluginprograms.New(
+		t.Context(), pluginprograms.RunLimits{}, file, &recordingObserver{},
+	); err == nil {
+		t.Error("New = nil, want the cache directory refused")
+	}
+}
+
 func runtimeWith(t *testing.T, observer pluginprograms.Observer) *pluginprograms.PluginRuntime {
 	t.Helper()
 	runtime, err := pluginprograms.New(t.Context(), pluginprograms.RunLimits{
 		Duration: 2 * time.Second, MemoryMebibytes: 64, OutputBytes: 1 << 20,
-	}, observer)
+	}, cacheDirectory, observer)
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}

@@ -76,6 +76,8 @@ components:
     in: assembly/**
   searchpagecmd:
     in: cmd/searchpage/**
+  compilepluginscmd:
+    in: cmd/compileplugins/**
 
 vendors:
   canonicalurl:
@@ -181,6 +183,12 @@ deps:
   searchpageassembly:
     anyProjectDeps: true
     anyVendorDeps: true
+  compilepluginscmd:
+    mayDependOn:
+      - installedplugins
+      - pluginprogramobserversapplog
+      - pluginprograms
+      - shippedplugins
   searchpagecmd:
     mayDependOn:
       - searchpageassembly

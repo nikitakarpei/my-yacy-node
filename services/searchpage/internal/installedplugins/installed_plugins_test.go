@@ -60,7 +60,7 @@ func runtimeFor(t *testing.T) *pluginprograms.PluginRuntime {
 	t.Helper()
 	runtime, err := pluginprograms.New(t.Context(), pluginprograms.RunLimits{
 		Duration: time.Second, MemoryMebibytes: 1, OutputBytes: 1,
-	}, applog.PluginProgramLog{})
+	}, "", applog.PluginProgramLog{})
 	if err != nil {
 		t.Fatalf("start the plugin runtime: %v", err)
 	}

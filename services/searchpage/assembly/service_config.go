@@ -10,14 +10,15 @@ import (
 )
 
 type ServiceConfig struct {
-	Sources            []sourceentries.SourceEntry
-	VisitCrawl         *VisitCrawlConfig
-	TabBar             webuistyle.TabBar
-	ListenAddr         string
-	OpsAddr            string
-	PluginDirectory    string
-	ResultListLifetime time.Duration
-	Ordering           OrderingConfig
+	Sources              []sourceentries.SourceEntry
+	VisitCrawl           *VisitCrawlConfig
+	TabBar               webuistyle.TabBar
+	ListenAddr           string
+	OpsAddr              string
+	PluginDirectory      string
+	PluginCacheDirectory string
+	ResultListLifetime   time.Duration
+	Ordering             OrderingConfig
 }
 
 type OrderingConfig struct {
