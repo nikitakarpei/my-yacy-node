@@ -74,6 +74,7 @@ endef
 	test test-go test-py \
 	cover cover-go cover-py \
 	cover-check cover-check-go cover-check-py \
+	searchpage-plugins \
 	build build-go verify peer-key refresh-asmap \
 	e2e e2e-images android-app android-app-verification-metadata android-app-reproducible \
 	vulnerabilities-go android-app-vulnerabilities
@@ -106,6 +107,13 @@ android-app-reproducible:
 android-app-vulnerabilities:
 	@./tools/install --check android
 	$(ANDROID_APP)/gradlew -p $(ANDROID_APP) findReleaseLibraryVulnerabilities --console=plain
+
+# searchpage embeds its plugins, so what tests or builds it needs them compiled first.
+cover-go cover-check-go test-go build-go: searchpage-plugins
+
+searchpage-plugins:
+	@echo "==> searchpage-plugins"
+	@services/searchpage/plugins/build
 
 vulnerabilities-go:
 	@echo "==> vulnerabilities-go"; \

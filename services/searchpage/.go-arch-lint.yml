@@ -16,6 +16,10 @@ components:
     in: internal/sourceprogram/**
   sourcepluginscorpustext:
     in: internal/sourceplugins/corpustext/**
+  sourcepluginsyacysearch:
+    in: internal/sourceplugins/yacysearch/**
+  shippedplugins:
+    in: internal/shippedplugins/**
   searchpageplugins:
     in: plugins/**
   pluginprograms:
@@ -78,8 +82,12 @@ deps:
       - sourcecontract
     canUse:
       - searchdocument
+  sourcepluginsyacysearch:
+    mayDependOn:
+      - sourcecontract
   searchpageplugins:
     mayDependOn:
+      - sourcepluginsyacysearch
       - plugincommands
       - sourceprogram
       - sourcepluginscorpustext
