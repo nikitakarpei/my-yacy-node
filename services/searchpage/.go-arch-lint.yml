@@ -34,6 +34,8 @@ components:
     in: internal/searchqueries/**
   searchresults:
     in: internal/searchresults/**
+  sourcesearch:
+    in: internal/sourcesearch/**
   resultlinksvisitcrawl:
     in: internal/resultlinks/visitcrawl/**
   resultlinksdirect:
@@ -112,6 +114,10 @@ deps:
   pluginprograms:
     canUse:
       - wazero
+  sourcesearch:
+    mayDependOn:
+      - searchqueries
+      - searchresults
   searchpages:
     mayDependOn:
       - searchqueries
