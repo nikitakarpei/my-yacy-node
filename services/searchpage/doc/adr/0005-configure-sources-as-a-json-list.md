@@ -21,8 +21,8 @@ sources inside its process, and refuses to start when the operator sets a variab
 - `plugin`: a bare name is a plugin that ships with searchpage. A name that ends in `.wasm` is a
   file in `SEARCHPAGE_PLUGIN_DIRECTORY`.
 - `address`, `depth`, `deadline`, `settings` and `credentials`.
-- `needs_shortcut`: the source runs only when the query has its shortcut.
-- `is_turned_off`: the source does not run.
+- `explicit`: the source runs only when the query has its shortcut.
+- `disabled`: the source does not run.
 
 `SEARCHPAGE_ORDERING` names the ordering plugin and its settings. `SEARCHPAGE_RESULT_LIST_HOLD` sets
 how long searchpage holds a result list.
