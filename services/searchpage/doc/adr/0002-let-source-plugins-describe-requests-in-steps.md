@@ -25,7 +25,7 @@ step so far, and is empty at first.
 - `plan_requests` gives `{requests: [{method, path, query, headers, body}]}`. searchpage sends them at the
   same time, adds their answers to `answers`, and runs `plan_requests` again. That is one step. No
   requests mean that the plugin needs no more answers.
-- `rank_results` gives `{ranking: [{title, address, snippet, publication_date}], failure, retry_after}`, best
+- `read_answers` gives `{results: [{title, address, snippet, publication_date}], failure, retry_after}`, best
   result first. searchpage runs it once, after the last step.
 
 `failure` is optional, and says why results are missing. With results the source is incomplete, and
@@ -47,7 +47,7 @@ without results it failed. `retry_after` is an optional number of seconds for a 
   base64, or `{no_answer_reason}` with `timeout`, `connection_failure`, `size_limit` or `request_limit`.
 - A plugin can rely on 10 steps, 20 requests and 8 MiB of answers for each search.
 - At a limit or at the deadline of the source, searchpage asks for no more requests and runs
-  `rank_results` with the answers that it has.
+  `read_answers` with the answers that it has.
 
 ### Results
 
