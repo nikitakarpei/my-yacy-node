@@ -31,13 +31,13 @@ and exits with 0. The first argument names the command.
 
 Each plugin answers two commands, which searchpage runs at start:
 
-- `describe` gives `{kind, contract}`. `kind` is `source` or `ordering`, and `contract` is the
-  number of the contract that the plugin implements. Each kind has its own number.
+- `describe` gives `{kind, contract_version}`. `kind` is `source` or `ordering`, and
+  `contract_version` is a whole number. Each kind has its own contract, with its own versions.
 - `check` gets the configuration of one use of the plugin, and gives `{}` or `{failure}`.
 
-searchpage accepts the current contract number and the one before it. Each side ignores the
+searchpage accepts the current contract version and the one before it. Each side ignores the
 fields that it does not know, and searchpage logs a WARN for them. A field that the other side can
-ignore without a wrong result keeps the number. Every other change raises it.
+ignore without a wrong result keeps the version. Every other change raises it.
 
 ## Consequences
 
