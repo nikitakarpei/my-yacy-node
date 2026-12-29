@@ -18,9 +18,10 @@ const (
 )
 
 func (v *Vault) provisionRecordsBucket(bucket Name) error {
-	if v == nil || v.engine == nil {
+	if v == nil || !v.operations.begin() {
 		return errVaultClosed
 	}
+	defer v.operations.end()
 
 	return v.provisionAs(bucket, recordsBucket, v.engine.ProvisionRecordsBucket)
 }
@@ -43,25 +44,28 @@ func (v *Vault) provisionAs(bucket Name, kind bucketKind, provision func(Name) e
 }
 
 func (v *Vault) provisionAmountsBucket(bucket Name) error {
-	if v == nil || v.engine == nil {
+	if v == nil || !v.operations.begin() {
 		return errVaultClosed
 	}
+	defer v.operations.end()
 
 	return v.provisionAs(bucket, amountsBucket, v.engine.ProvisionAmountsBucket)
 }
 
 func (v *Vault) provisionMemberSetsBucket(bucket Name) error {
-	if v == nil || v.engine == nil {
+	if v == nil || !v.operations.begin() {
 		return errVaultClosed
 	}
+	defer v.operations.end()
 
 	return v.provisionAs(bucket, memberSetsBucket, v.engine.ProvisionMemberSetsBucket)
 }
 
 func (v *Vault) provisionExpiringRecordsBucket(bucket Name) error {
-	if v == nil || v.engine == nil {
+	if v == nil || !v.operations.begin() {
 		return errVaultClosed
 	}
+	defer v.operations.end()
 
 	return v.provisionAs(
 		bucket,
@@ -71,9 +75,10 @@ func (v *Vault) provisionExpiringRecordsBucket(bucket Name) error {
 }
 
 func (v *Vault) RecordCountsByBucket(ctx context.Context) (map[Name]int, error) {
-	if v == nil || v.engine == nil {
+	if v == nil || !v.operations.begin() {
 		return nil, errVaultClosed
 	}
+	defer v.operations.end()
 
 	recordsBuckets := v.registeredRecordsBuckets()
 

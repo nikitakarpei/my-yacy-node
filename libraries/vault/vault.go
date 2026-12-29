@@ -42,6 +42,7 @@ type Vault struct {
 	expiryObserver      ExpiryObserver
 	clock               Clock
 	removals            expiryRemovals
+	operations          operations
 	mu                  sync.Mutex
 	registered          map[Name]bucketKind
 	projectionVersions  func() (projectionVersions, error)
@@ -78,14 +79,15 @@ func New(
 }
 
 func (v *Vault) Close() error {
-	if v == nil || v.engine == nil {
+	if v == nil {
 		return nil
 	}
 
 	v.removals.stop()
-	err := v.engine.Close()
-	v.engine = nil
-	if err != nil {
+	if wasOpen := v.operations.close(); !wasOpen {
+		return nil
+	}
+	if err := v.engine.Close(); err != nil {
 		return fmt.Errorf("close storage: %w", err)
 	}
 
@@ -93,17 +95,19 @@ func (v *Vault) Close() error {
 }
 
 func (v *Vault) QuotaBytes() int64 {
-	if v == nil || v.engine == nil {
+	if v == nil || !v.operations.begin() {
 		return 0
 	}
+	defer v.operations.end()
 
 	return v.engine.QuotaBytes()
 }
 
 func (v *Vault) UsedBytes(ctx context.Context) (int64, error) {
-	if v == nil || v.engine == nil {
+	if v == nil || !v.operations.begin() {
 		return 0, errVaultClosed
 	}
+	defer v.operations.end()
 
 	used, err := v.engine.UsedBytes(ctx)
 	if err != nil {
@@ -114,9 +118,10 @@ func (v *Vault) UsedBytes(ctx context.Context) (int64, error) {
 }
 
 func (v *Vault) AtCapacity(ctx context.Context) (bool, error) {
-	if v == nil || v.engine == nil {
+	if v == nil || !v.operations.begin() {
 		return false, errVaultClosed
 	}
+	defer v.operations.end()
 	if v.engine.QuotaBytes() <= 0 {
 		return false, nil
 	}
