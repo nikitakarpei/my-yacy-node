@@ -92,7 +92,14 @@ func TestEveryPageOfASearchComesFromOneListUntilItExpires(t *testing.T) {
 func TestSearchesThatDifferShareNoList(t *testing.T) {
 	sourceSearch := &countingSourceSearch{}
 	keptLists := keptresultlists.New(sourceSearch, lifetime, 10, wallclock.Clock{})
-	queries := []string{"yacy", "yacy :de", "!ct yacy", "yacy peer", "ct yacy"}
+	queries := []string{
+		"yacy",
+		"yacy :de",
+		"yacy site:example.com",
+		"!ct yacy",
+		"yacy peer",
+		"ct yacy",
+	}
 
 	for _, query := range queries {
 		keptLists.ListFor(t.Context(), searchOf(query, ""))

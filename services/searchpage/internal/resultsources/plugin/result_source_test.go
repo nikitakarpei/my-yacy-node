@@ -140,7 +140,7 @@ func urlsOf(report searchresults.SourceReport) []string {
 	return urls
 }
 
-func TestReportForAsksStepByStepAndKeepsTheOrderDownToTheLimit(t *testing.T) {
+func TestReportForAsksStepByStepAndKeepsTheOrder(t *testing.T) {
 	setup := &sourceSetup{endpoint: webEndpoint{}}
 
 	report := setup.sourceWith(pagedPlugin{pagesOfStep: []int{1, 3}}).
@@ -148,7 +148,7 @@ func TestReportForAsksStepByStepAndKeepsTheOrderDownToTheLimit(t *testing.T) {
 
 	want := []string{
 		"https://web.example/word/0/0", "https://web.example/word/1/0",
-		"https://web.example/word/1/1",
+		"https://web.example/word/1/1", "https://web.example/word/1/2",
 	}
 	if !reflect.DeepEqual(urlsOf(report), want) || report.State != searchresults.SourceComplete {
 		t.Errorf("report = %+v, want %v", report, want)

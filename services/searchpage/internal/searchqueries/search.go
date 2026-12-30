@@ -1,12 +1,14 @@
 // Package searchqueries reads a search from the query that a person types and the page that they
-// ask for. Operators in the query choose among the offered sources and the language of the
-// search; every other word is a query word. A query without a limiting source operator searches
-// every offered source that is not explicit, and the sources that it adds.
+// ask for. Operators in the query choose among the offered sources, the language and the site of
+// the search; every other word is a query word. A query without a limiting source operator
+// searches every offered source that is not explicit, and the sources that it adds.
 package searchqueries
 
 import (
 	"strconv"
 	"strings"
+
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pagesite"
 )
 
 type OfferedSource struct {
@@ -31,6 +33,7 @@ const (
 	limitingOperator = "!"
 	addingOperator   = "+!"
 	languageOperator = ":"
+	siteOperator     = "site:"
 	languageLength   = 2
 	firstPageNumber  = 1
 
@@ -38,6 +41,7 @@ const (
 )
 
 type Search struct {
+	Site       pagesite.Site
 	Language   string
 	Words      []string
 	Shortcuts  []string
@@ -58,6 +62,10 @@ func SearchFrom(query string, pageNumber string, offeredSources []OfferedSource)
 		}
 		if language, isOperator := languageOf(word); isOperator {
 			search.Language = language
+			continue
+		}
+		if site, isOperator := siteOf(word); isOperator {
+			search.Site = site
 			continue
 		}
 		search.Words = append(search.Words, word)
@@ -110,6 +118,14 @@ func languageFrom(code string) (string, bool) {
 		}
 	}
 	return code, true
+}
+
+func siteOf(word string) (pagesite.Site, bool) {
+	name, isOperator := strings.CutPrefix(word, siteOperator)
+	if !isOperator {
+		return pagesite.Site{}, false
+	}
+	return pagesite.SiteNamed(name)
 }
 
 func shortcutsFrom(

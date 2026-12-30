@@ -93,6 +93,7 @@ func TestTheFrontPageShowsOnlyTheSearchBoxAndItsOperators(t *testing.T) {
 		"!ct",
 		"!ya",
 		":de",
+		"site:example.com",
 	)
 	assertLacks(t, page, "No results.", `class="result"`)
 	if len(asked) != 0 {

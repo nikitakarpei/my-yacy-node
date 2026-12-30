@@ -165,7 +165,7 @@ func (s *ResultSource) usableResultsOf(
 	if dropped := len(findings.Results) - len(results); dropped > 0 {
 		s.observer.ResultsDropped(ctx, dropped)
 	}
-	return results[:min(len(results), s.configuration.ResultLimit)]
+	return results
 }
 
 func isWebURL(resultURL string) bool {

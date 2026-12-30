@@ -11,7 +11,9 @@ import (
 	resultorderingobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultorderingobservers/applog"
 	resultorderingsplugin "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultorderings/plugin"
 	resultsourceobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultsourceobservers/applog"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultsources/amountlimited"
 	resultsourcesplugin "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultsources/plugin"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultsources/sitelimited"
 	sourceendpointobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpointobservers/applog"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpoints"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceentries"
@@ -74,7 +76,7 @@ func resultSourceFor(
 	entry sourceentries.SourceEntry,
 	plugins *installedplugins.InstalledPlugins,
 	dial Dial,
-) (*resultsourcesplugin.ResultSource, error) {
+) (*amountlimited.ResultSource, error) {
 	program, err := acceptedProgramOf(
 		ctx,
 		entry.Plugin,
@@ -92,7 +94,7 @@ func resultSourceFor(
 	if err != nil {
 		return nil, err
 	}
-	return resultsourcesplugin.New(
+	pluginSource := resultsourcesplugin.New(
 		program,
 		sourceendpoints.New(
 			entry.URL,
@@ -108,7 +110,8 @@ func resultSourceFor(
 		},
 		sourcepauses.New(wallclock.Clock{}),
 		resultsourceobserversapplog.For(entry.Shortcut),
-	), nil
+	)
+	return amountlimited.New(sitelimited.New(pluginSource), entry.ResultLimit), nil
 }
 
 func acceptedProgramOf(
