@@ -13,7 +13,11 @@ import (
 	"github.com/nikitakarpei/yacy-rwi-node/searchdocument"
 )
 
-const wordsAroundMatch = 25
+const (
+	wordsAroundMatch = 25
+
+	pageOfTheSite = "page_of_the_site"
+)
 
 type Matcher struct {
 	target string
@@ -45,21 +49,23 @@ func (matcher *Matcher) MatchesFor(
 }
 
 type searchRequest struct {
-	Table     string         `json:"table"`
-	Offset    int            `json:"offset"`
-	Limit     int            `json:"limit"`
-	Query     map[string]any `json:"query"`
-	Options   map[string]any `json:"options"`
-	Highlight map[string]any `json:"highlight"`
-	Source    []string       `json:"_source"`
+	Table       string            `json:"table"`
+	Offset      int               `json:"offset"`
+	Limit       int               `json:"limit"`
+	Query       map[string]any    `json:"query"`
+	Expressions map[string]string `json:"expressions,omitempty"`
+	Options     map[string]any    `json:"options"`
+	Highlight   map[string]any    `json:"highlight"`
+	Source      []string          `json:"_source"`
 }
 
 func (matcher *Matcher) searchRequestFor(search textsearch.Search) searchRequest {
 	return searchRequest{
-		Table:  matcher.table,
-		Offset: search.Offset,
-		Limit:  search.Limit,
-		Query:  queryFor(search),
+		Table:       matcher.table,
+		Offset:      search.Offset,
+		Limit:       search.Limit,
+		Query:       queryFor(search),
+		Expressions: expressionsFor(search),
 		Options: map[string]any{
 			"field_weights": map[string]int{
 				"title":          textsearch.TitleWeight,
@@ -90,15 +96,37 @@ func queryFor(search textsearch.Search) map[string]any {
 			},
 		},
 	}
-	if search.Language == "" {
+	filters := filtersFor(search)
+	if len(filters) == 0 {
 		return everyWord
 	}
 	return map[string]any{
-		"bool": map[string]any{
-			"must": []any{
-				everyWord,
-				map[string]any{"equals": map[string]any{"language": search.Language}},
-			},
-		},
+		"bool": map[string]any{"must": append([]any{everyWord}, filters...)},
 	}
+}
+
+func filtersFor(search textsearch.Search) []any {
+	var filters []any
+	if search.Language != "" {
+		filters = append(filters, map[string]any{
+			"equals": map[string]any{"language": search.Language},
+		})
+	}
+	if search.HasSite() {
+		filters = append(filters, map[string]any{"equals": map[string]any{pageOfTheSite: 1}})
+	}
+	return filters
+}
+
+func expressionsFor(search textsearch.Search) map[string]string {
+	if !search.HasSite() {
+		return nil
+	}
+	return map[string]string{
+		pageOfTheSite: "REGEX(url, '^" + escapedInString(search.Site.URLPattern()) + "$')",
+	}
+}
+
+func escapedInString(text string) string {
+	return strings.NewReplacer(`\`, `\\`, `'`, `\'`).Replace(text)
 }

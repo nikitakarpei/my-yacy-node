@@ -10,6 +10,7 @@ import (
 
 	"github.com/nikitakarpei/yacy-rwi-node/corpustext/internal/textsearch"
 	textsearchreceivershttp "github.com/nikitakarpei/yacy-rwi-node/corpustext/internal/textsearchreceivers/http"
+	"github.com/nikitakarpei/yacy-rwi-node/pagesite"
 	"github.com/nikitakarpei/yacy-rwi-node/searchdocument"
 )
 
@@ -45,7 +46,11 @@ func TestTextSearchReceiverAnswersWithTheMatches(t *testing.T) {
 	}
 	search := &recordingTextSearch{matches: []searchdocument.PageMatch{match}, answered: true}
 
-	response := responseTo(t, search, "/search?query=words&language=en-US&offset=10&limit=5")
+	response := responseTo(
+		t,
+		search,
+		"/search?query=words&language=en-US&site=example.com&offset=10&limit=5",
+	)
 
 	if response.Code != http.StatusOK {
 		t.Fatalf("status = %d", response.Code)
@@ -57,7 +62,8 @@ func TestTextSearchReceiverAnswersWithTheMatches(t *testing.T) {
 	if !slices.Equal(body.Matches, []searchdocument.PageMatch{match}) {
 		t.Errorf("matches = %+v", body.Matches)
 	}
-	want := textsearch.Search{Query: "words", Language: "en", Offset: 10, Limit: 5}
+	site, _ := pagesite.SiteNamed("example.com")
+	want := textsearch.Search{Query: "words", Language: "en", Site: site, Offset: 10, Limit: 5}
 	if !slices.Equal(search.searches, []textsearch.Search{want}) {
 		t.Errorf("searches = %+v, want %+v", search.searches, want)
 	}
@@ -82,6 +88,7 @@ func TestTextSearchReceiverRejectsAnUnanswerableSearch(t *testing.T) {
 		"/search",
 		"/search?query=words&offset=first",
 		"/search?query=words&limit=0",
+		"/search?query=words&site=example.com/page",
 	} {
 		t.Run(target, func(t *testing.T) {
 			search := &recordingTextSearch{answered: true}

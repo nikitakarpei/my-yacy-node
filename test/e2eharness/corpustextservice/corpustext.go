@@ -150,6 +150,26 @@ func (corpus CorpusText) MatchesFor(
 	if language != "" {
 		search.Set(searchdocument.LanguageParam, language)
 	}
+	return corpus.matchesOf(t, ctx, search)
+}
+
+func (corpus CorpusText) MatchesOfSite(
+	t *testing.T,
+	ctx context.Context,
+	query, site string,
+) []searchdocument.PageMatch {
+	t.Helper()
+	return corpus.matchesOf(t, ctx, url.Values{
+		searchdocument.SearchQueryParam: {query}, searchdocument.SiteParam: {site},
+	})
+}
+
+func (corpus CorpusText) matchesOf(
+	t *testing.T,
+	ctx context.Context,
+	search url.Values,
+) []searchdocument.PageMatch {
+	t.Helper()
 	target := corpus.searchEndpoint(t, ctx) + searchdocument.SearchPath + "?" + search.Encode()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {

@@ -4,6 +4,7 @@ package e2e
 
 import (
 	"context"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -28,5 +29,29 @@ func assertCorpusTextFinds(
 	}
 	if !strings.Contains(match.URL, strings.TrimSuffix(originURL, "/")) {
 		t.Errorf("matched url = %q, want it to carry %q", match.URL, originURL)
+	}
+	origin, err := url.Parse(originURL)
+	if err != nil {
+		t.Fatalf("parse origin url: %v", err)
+	}
+	if matches := corpusText.MatchesOfSite(
+		t,
+		ctx,
+		stemmedTerm,
+		origin.Hostname(),
+	); len(
+		matches,
+	) == 0 {
+		t.Errorf("no match of the site %q", origin.Hostname())
+	}
+	if matches := corpusText.MatchesOfSite(
+		t,
+		ctx,
+		stemmedTerm,
+		"absent.example",
+	); len(
+		matches,
+	) != 0 {
+		t.Errorf("matches of a site without pages = %v", matches)
 	}
 }

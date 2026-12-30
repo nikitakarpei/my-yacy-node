@@ -41,6 +41,17 @@ func TestNextRequestsForAsksOnceForAllResults(t *testing.T) {
 	}
 }
 
+func TestNextRequestsForASearchOfOneSiteNameTheSite(t *testing.T) {
+	progress := searchProgress()
+	progress.Search.Site = "example.com"
+
+	query := plugin.NextRequestsFor(progress)[0].Query
+
+	if want := []string{"example.com"}; !reflect.DeepEqual(query["site"], want) {
+		t.Errorf("site = %q, want %q", query["site"], want)
+	}
+}
+
 func TestFindingsFromGivesTheMatchesInTheirOrder(t *testing.T) {
 	findings := plugin.FindingsFrom(searchProgress(sourcecontract.Answer{
 		Status: 200,

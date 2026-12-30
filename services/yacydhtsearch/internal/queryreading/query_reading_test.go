@@ -176,6 +176,40 @@ func TestQueriesThatDifferOnlyInTheirStopwordsAreSpelledAlike(t *testing.T) {
 	}
 }
 
+func TestQueryFromReadsTheLastSiteOperatorAsTheSite(t *testing.T) {
+	t.Parallel()
+
+	query := queryreading.QueryFrom(
+		"berlin site:first.example site:www.example.com weather", yacymodel.Language{},
+	)
+
+	if !slices.Equal(query.Words, []string{"berlin", "weather"}) ||
+		query.Site.String() != "example.com" {
+		t.Fatalf("Words = %v of %q, want berlin weather of example.com", query.Words, query.Site)
+	}
+}
+
+func TestQueryFromKeepsASiteOperatorThatNamesNoHostAsWords(t *testing.T) {
+	t.Parallel()
+
+	query := queryreading.QueryFrom("berlin site:example.com/page", yacymodel.Language{})
+
+	if query.HasSite() || !slices.Contains(query.Words, "site") {
+		t.Fatalf("Words = %v of %q, want the operator as words", query.Words, query.Site)
+	}
+}
+
+func TestQueriesThatDifferInTheirSiteAreSpelledApart(t *testing.T) {
+	t.Parallel()
+
+	everySite := queryreading.QueryFrom("berlin", yacymodel.Language{})
+	oneSite := queryreading.QueryFrom("berlin site:example.com", yacymodel.Language{})
+
+	if everySite.String() == oneSite.String() {
+		t.Fatalf("both queries are spelled %q", oneSite)
+	}
+}
+
 func english(t *testing.T) yacymodel.Language {
 	t.Helper()
 

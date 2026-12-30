@@ -5,7 +5,7 @@ package sitelimited
 import (
 	"context"
 
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pagesite"
+	"github.com/nikitakarpei/yacy-rwi-node/pagesite"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchresults"
 )

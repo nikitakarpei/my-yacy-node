@@ -157,6 +157,27 @@ func TestBleveIndexesKeepToTheSearchLanguage(t *testing.T) {
 	}
 }
 
+func TestBleveIndexesKeepToTheSearchSite(t *testing.T) {
+	indexes := temporaryIndexes(t)
+	index(t, indexes,
+		englishPage("https://example.com/a", "Garden", "garden flowers"),
+		englishPage("https://docs.example.com:8443/b", "Garden", "garden flowers"),
+		englishPage("https://notexample.com/c", "Garden", "garden flowers"),
+		englishPage("https://other.org/?u=https://example.com/", "Garden", "garden flowers"),
+	)
+	search, err := textsearch.SearchFrom("garden", "", "example.com", 0, 10)
+	if err != nil {
+		t.Fatalf("search: %v", err)
+	}
+
+	got := urlsOf(matchesFor(t, indexes, search))
+
+	want := []string{"https://docs.example.com:8443/b", "https://example.com/a"}
+	if !slices.Equal(got, want) {
+		t.Errorf("matches = %v, want %v", got, want)
+	}
+}
+
 func TestBleveIndexesFindAPageOfAnUnconfiguredLanguage(t *testing.T) {
 	indexes := temporaryIndexes(t)
 	index(t, indexes, searchdocument.Document{

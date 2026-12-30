@@ -83,6 +83,17 @@ func TestNextRequestsForAsksForAFurtherPageOnlyWhenItNeedsOne(t *testing.T) {
 	}
 }
 
+func TestNextRequestsForASearchOfOneSiteNameTheSite(t *testing.T) {
+	progress := progressWith(15)
+	progress.Search.Site = "example.com"
+
+	query := plugin.NextRequestsFor(progress)[0].Query
+
+	if want := []string{"free software site:example.com"}; !reflect.DeepEqual(query["q"], want) {
+		t.Errorf("q = %q, want %q", query["q"], want)
+	}
+}
+
 func TestFindingsFromJoinsThePagesAsPlainText(t *testing.T) {
 	findings := plugin.FindingsFrom(progressWith(50,
 		pageOf("true", `{"title":"Q&amp;A","url":"https://a.example/","description":"it&#x27;s",`+

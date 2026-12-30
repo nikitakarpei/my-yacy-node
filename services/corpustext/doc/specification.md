@@ -46,8 +46,8 @@ answers searches of that index.
 * The service SHALL answer a search with the pages whose title, content and auxiliary text
   hold every word of the query, ranked title over content over auxiliary text in every index.
 * Each match SHALL carry its URL, title, and a content snippet of at most 300 characters.
-* A search SHALL get only pages of the language it names, and the page of at most 50 matches
-  it asks for.
+* A search SHALL get only pages of the language and of the site it names, and the page of at
+  most 50 matches it asks for. The site `example.com` includes all its subdomains.
 * The service SHALL answer searches while the page offers are unavailable, and SHALL try
   again to open them.
 

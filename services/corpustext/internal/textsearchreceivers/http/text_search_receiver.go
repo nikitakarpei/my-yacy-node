@@ -62,6 +62,7 @@ func searchFrom(params url.Values) (textsearch.Search, error) {
 	return textsearch.SearchFrom(
 		params.Get(searchdocument.SearchQueryParam),
 		params.Get(searchdocument.LanguageParam),
+		params.Get(searchdocument.SiteParam),
 		offset,
 		limit,
 	)

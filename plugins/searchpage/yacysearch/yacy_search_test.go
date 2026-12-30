@@ -50,6 +50,22 @@ func TestNextRequestsForASearchInAllLanguagesNameNoLanguage(t *testing.T) {
 	}
 }
 
+func TestNextRequestsForASearchOfOneSiteNameTheSite(t *testing.T) {
+	progress := searchProgress("de")
+	progress.Search.Site = "example.com"
+
+	query := plugin.NextRequestsFor(progress)[0].Query
+
+	if want := []string{
+		"free software site:example.com",
+	}; !reflect.DeepEqual(
+		query["query"],
+		want,
+	) {
+		t.Errorf("query = %q, want %q", query["query"], want)
+	}
+}
+
 func TestFindingsFromGivesTheItemsOfAllChannelsInTheirOrder(t *testing.T) {
 	findings := plugin.FindingsFrom(searchProgress("", sourcecontract.Answer{
 		Status: 200,

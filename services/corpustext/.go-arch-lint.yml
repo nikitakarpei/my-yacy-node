@@ -46,6 +46,8 @@ components:
     in: cmd/corpustext/**
 
 vendors:
+  pagesite:
+    in: github.com/nikitakarpei/yacy-rwi-node/pagesite
   pagescrapecontract:
     in: github.com/nikitakarpei/yacy-rwi-node/pagescrapecontract
   pageformats:
@@ -128,6 +130,7 @@ deps:
   textsearch:
     canUse:
       - documentextraction
+      - pagesite
       - searchdocument
   hitsreply:
     canUse:

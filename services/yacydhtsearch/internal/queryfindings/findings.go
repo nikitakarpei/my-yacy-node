@@ -4,10 +4,11 @@
 // count its query words, its query phrases, its words and its links. A page the
 // service read replaces the facts, the snippet, the title and the address, and
 // gives the spam verdict. The findings can keep only the documents whose page
-// the service read.
+// the service read, or only the documents of one site.
 package queryfindings
 
 import (
+	"github.com/nikitakarpei/yacy-rwi-node/pagesite"
 	"github.com/nikitakarpei/yacy-rwi-node/spamassessment"
 	"github.com/nikitakarpei/yacy-rwi-node/yacydhtsearch/internal/pagecontents"
 	"github.com/nikitakarpei/yacy-rwi-node/yacydhtsearch/internal/searchquery"
@@ -64,6 +65,18 @@ func (f Findings) WithSpamVerdicts(
 	for _, foundDocument := range f.FoundDocuments {
 		foundDocument.SpamVerdict = spamVerdictPerDocument[foundDocument.Hash]
 		foundDocuments = append(foundDocuments, foundDocument)
+	}
+	f.FoundDocuments = foundDocuments
+
+	return f
+}
+
+func (f Findings) WithOnlyDocumentsOf(site pagesite.Site) Findings {
+	foundDocuments := make([]FoundDocument, 0, len(f.FoundDocuments))
+	for _, foundDocument := range f.FoundDocuments {
+		if site.Holds(foundDocument.Address) {
+			foundDocuments = append(foundDocuments, foundDocument)
+		}
 	}
 	f.FoundDocuments = foundDocuments
 

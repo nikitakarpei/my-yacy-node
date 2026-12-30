@@ -22,6 +22,8 @@ federated search across one configured YaCy DHT network — any configured netwo
 
 * The service SHALL accept search requests on YaCy's public `/yacysearch.json` contract and
   respond in the same format real YaCy peers use.
+* The operator `site:example.com` in the query SHALL limit the results to `example.com` and its
+  subdomains.
 * The service SHALL allow operators to configure the one YaCy network it searches.
 * The service SHALL allow operators to configure the seedlists it uses to discover peers.
 * The service SHALL allow operators to configure a proxy for outbound connections.
@@ -65,6 +67,8 @@ federated search across one configured YaCy DHT network — any configured netwo
   indexes; the service itself has no mechanism to encourage or require this.
 * Running multiple instances of this service for multiple networks on shared hardware is not
   resource-arbitrated across instances; each instance's own limits are independent.
+* A search of one site finds only the pages of the site that the asked peers list for the query
+  words. A peer lists a limited number of pages, so a query of one common word finds few.
 * Every search is a synchronous, one-shot fan-out; at high query volume against a small network
   this produces bursts of simultaneous requests with no smoothing or backoff.
 * An outbound proxy prevents the service from being tricked into contacting hosts outside the

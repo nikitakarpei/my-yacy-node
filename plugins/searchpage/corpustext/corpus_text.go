@@ -26,12 +26,20 @@ func (CorpusText) NextRequestsFor(progress sourcecontract.SearchProgress) []sour
 	return []sourcecontract.Request{{
 		Method: sourcecontract.GetMethod,
 		Path:   searchdocument.SearchPath,
-		Query: map[string][]string{
-			searchdocument.SearchQueryParam: {progress.Search.Text()},
-			searchdocument.LanguageParam:    {progress.Search.Language},
-			searchdocument.LimitParam:       {strconv.Itoa(progress.ResultLimit)},
-		},
+		Query:  searchFormOf(progress),
 	}}
+}
+
+func searchFormOf(progress sourcecontract.SearchProgress) map[string][]string {
+	form := map[string][]string{
+		searchdocument.SearchQueryParam: {progress.Search.Text()},
+		searchdocument.LanguageParam:    {progress.Search.Language},
+		searchdocument.LimitParam:       {strconv.Itoa(progress.ResultLimit)},
+	}
+	if progress.Search.Site != "" {
+		form[searchdocument.SiteParam] = []string{progress.Search.Site}
+	}
+	return form
 }
 
 func (CorpusText) FindingsFrom(progress sourcecontract.SearchProgress) sourcecontract.Findings {

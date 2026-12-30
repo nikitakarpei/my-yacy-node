@@ -48,7 +48,7 @@ func (o *recordingObserver) SearchFailed(
 
 func wordsSearch(t *testing.T) textsearch.Search {
 	t.Helper()
-	search, err := textsearch.SearchFrom("words", "", 0, textsearch.DefaultMatchLimit)
+	search, err := textsearch.SearchFrom("words", "", "", 0, textsearch.DefaultMatchLimit)
 	if err != nil {
 		t.Fatalf("search: %v", err)
 	}

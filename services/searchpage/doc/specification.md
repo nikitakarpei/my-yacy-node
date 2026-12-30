@@ -75,6 +75,6 @@ the results on one page that the server renders. A plugin knows how to search on
 * A search waits for its slowest source, up to the deadline that the operator sets.
 * The YaCy network gives at most the results that one ranking of `yacydhtsearch` holds.
 * A search shows no more results than the limit that the operator sets for each source.
-* A search of one site finds only the pages that a source gives for the query words.
+* A source that cannot search one site gives only the pages of it that the query words find.
 * The page shows the titles that the sources give as they are.
 * When the operator sets `visitcrawl` and it does not answer, a result link does not open.

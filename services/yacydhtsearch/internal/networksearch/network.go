@@ -1,6 +1,7 @@
 // Package networksearch ranks what the peers of the network hold for one query,
 // within one query budget. It asks the peers that hold the words of the query,
 // puts what they answered in order, reads the pages of the documents it puts first,
+// as many of one site as the ceiling of a site allows unless the query names a site,
 // can leave out each document whose page it did not read, and carries back the
 // documents up to the ceiling as the ranking the client reads.
 package networksearch
@@ -121,7 +122,8 @@ func (n Network) Search(
 		ctx, query.HashesOfWordsAndCompoundWordsUpTo(n.compoundWordsCeiling), askablePeers,
 	)
 	pageReadingRun := n.pageReading.Start(query.Words)
-	prefetcher := n.prefetcherFor(pageReadingRun)
+	pagesReadPerSiteCeiling := n.pagesReadPerSiteCeilingFor(query)
+	prefetcher := n.prefetcherFor(pageReadingRun, pagesReadPerSiteCeiling)
 	prefetcher.Start(ctx)
 	findings := n.querySpread.SpreadOverPeers(
 		ctx, query, chosenPeersPerQueryWord, prefetcher,
@@ -130,13 +132,14 @@ func (n Network) Search(
 	pagesWanted := pagesToReadAmong(
 		n.documentsOrdering.OrderedDocumentsOf(findings),
 		n.pagesReadPerQueryCeiling,
-		n.pagesReadPerSiteCeiling,
+		pagesReadPerSiteCeiling,
 	)
 	pagesRead := pageReadingRun.Read(ctx, pagesWanted)
 	pageReadingRun.Finish(ctx)
 	readFindings := n.findingsWithReadPagesFrom(findings, pagesRead.PageContentsPerDocument).
 		WithSpamVerdicts(pagesRead.SpamVerdictPerDocument).
-		WithoutDocuments(pagesRead.WithdrawnDocuments)
+		WithoutDocuments(pagesRead.WithdrawnDocuments).
+		WithOnlyDocumentsOf(query.Site)
 	rankedDocuments := documentsUpTo(
 		n.documentsOrdering.OrderedDocumentsOf(readFindings),
 		n.rankedItemsCeiling,
@@ -152,6 +155,14 @@ func (n Network) Search(
 	)
 
 	return rankingOf(rankedDocuments), true
+}
+
+func (n Network) pagesReadPerSiteCeilingFor(query searchquery.Query) int {
+	if query.HasSite() {
+		return n.pagesReadPerQueryCeiling
+	}
+
+	return n.pagesReadPerSiteCeiling
 }
 
 func (n Network) findingsWithReadPagesFrom(

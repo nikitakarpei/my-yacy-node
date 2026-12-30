@@ -1,11 +1,12 @@
 // Package searchquery holds the words a query asks for, its compound words, its
-// exclusions and its language, the word hashes that address them on the DHT
+// exclusions, its language and its site, the word hashes that address them on the DHT
 // ring, and the spelling a held ranking answers to.
 package searchquery
 
 import (
 	"strings"
 
+	"github.com/nikitakarpei/yacy-rwi-node/pagesite"
 	"github.com/nikitakarpei/yacy-rwi-node/yacymodel"
 )
 
@@ -14,10 +15,11 @@ type Query struct {
 	CompoundWords []CompoundWord
 	Exclusions    []string
 	Language      yacymodel.Language
+	Site          pagesite.Site
 }
 
 func (q Query) String() string {
-	spelled := make([]string, 0, len(q.Words)+len(q.CompoundWords)+len(q.Exclusions)+1)
+	spelled := make([]string, 0, len(q.Words)+len(q.CompoundWords)+len(q.Exclusions)+2)
 	spelled = append(spelled, q.Words...)
 	for _, compound := range q.CompoundWords {
 		spelled = append(spelled, strings.Join(compound.Parts, "+"))
@@ -28,8 +30,15 @@ func (q Query) String() string {
 	if !q.Language.IsZero() {
 		spelled = append(spelled, "lr:"+q.Language.String())
 	}
+	if q.HasSite() {
+		spelled = append(spelled, "site:"+q.Site.String())
+	}
 
 	return strings.Join(spelled, " ")
+}
+
+func (q Query) HasSite() bool {
+	return q.Site != pagesite.Site{}
 }
 
 func (q Query) WordHashes() []yacymodel.Hash {

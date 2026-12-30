@@ -18,11 +18,14 @@ A source plugin plans requests and reads answers. searchpage sends the requests.
 | Command | Input | Output |
 | --- | --- | --- |
 | `check_configuration` | `{url, settings, credential_names: {headers, query}}` | `{}` or `{failure}` |
-| `plan_requests` | `{url, settings, search: {words, language}, result_limit, answers}` | `{requests: [{method, path, query, headers, body}]}` |
+| `plan_requests` | `{url, settings, search: {words, language, site}, result_limit, answers}` | `{requests: [{method, path, query, headers, body}]}` |
 | `read_answers` | the same | `{results: [{title, url, snippet, publication_date}], failure, pause_seconds}` |
 
 searchpage repeats `plan_requests` with all answers so far until it gives no requests, or until a
 limit or the deadline of the source. Then it runs `read_answers` once.
+
+`site` is there only when a search is limited to one site. `example.com` includes all its
+subdomains. searchpage drops the results of other sites, so a plugin can ignore it.
 
 Requests:
 

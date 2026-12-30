@@ -19,12 +19,15 @@ type pagePrefetcher struct {
 	stopped                  chan struct{}
 }
 
-func (n Network) prefetcherFor(pageReadingRun PageReadingRun) *pagePrefetcher {
+func (n Network) prefetcherFor(
+	pageReadingRun PageReadingRun,
+	pagesReadPerSiteCeiling int,
+) *pagePrefetcher {
 	return &pagePrefetcher{
 		documentsOrdering:        n.documentsOrdering,
 		pageReadingRun:           pageReadingRun,
 		pagesReadPerQueryCeiling: n.pagesReadPerQueryCeiling,
-		pagesReadPerSiteCeiling:  n.pagesReadPerSiteCeiling,
+		pagesReadPerSiteCeiling:  pagesReadPerSiteCeiling,
 		latestFindings:           make(chan queryfindings.Findings, 1),
 		stopAsked:                make(chan struct{}),
 		stopped:                  make(chan struct{}),
