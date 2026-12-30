@@ -21,10 +21,12 @@ one program.
 * The NATS server SHALL let a paired device run the page services and use only its own
   subjects, and a pairing device only ask to pair.
 * The program SHALL let only the local host reach its web address until the operator sets it.
-* The program SHALL NOT send outbound requests to loopback or private addresses, other than
-  to a proxy that the operator names.
+* The program SHALL NOT send page fetches or requests to peers and seedlists to loopback or
+  private addresses, other than to a proxy that the operator names.
 * The program SHALL send page fetches through the page fetch proxy that the operator names.
-* The program SHALL send other outbound requests through the peer proxy that the operator names.
+* The program SHALL send requests to peers, seedlists, and a public webhook through the peer
+  proxy that the operator names.
+* The program SHALL send requests to search sources outside the program directly.
 * The program SHALL answer a repeated page fetch from its cache, per page and user agent,
   within the cache retention.
 * The cache SHALL hold only final answers to unconditional fetches, within the size limit.
@@ -35,6 +37,8 @@ one program.
 * The program SHALL keep its local data in one data directory.
 * The search page SHALL search the YaCy network and the crawled pages, and SHALL send a
   person who opens a result through `visitcrawl`.
+* The search page SHALL search Mwmbl only when the query has its shortcut, until the operator
+  changes this.
 * The program SHALL make the secret that signs visit links on its first start, and SHALL
   keep it in the data directory.
 * The program SHALL make the peer key of yacynode on its first start, and SHALL keep it in

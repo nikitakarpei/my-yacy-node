@@ -27,6 +27,17 @@ the peer belong to the key.
 
 Go to `http://127.0.0.1:9090` in your browser. The tabs at the top take you to the search page, the crawl console, and the dashboards. Searches cover the whole YaCy network plus any websites you’ve crawled yourself in the crawl console.
 
+A new peer has no crawled pages. To add the results of the web search engine
+[Mwmbl](https://mwmbl.org) to a search, put `+!mw` in the query. When you open a result, the peer
+crawls that page and the pages of the same site that it links. Later searches find them in your
+crawled pages. To add Mwmbl to every search, start the peer with this setting:
+
+```sh
+SEARCHPAGE_SOURCES='[{"shortcut":"mw","explicit":false}]' ./yacypeer-linux-amd64
+```
+
+Mwmbl gets the words of each search that it answers.
+
 ## Build from source
 
 Install Go. Then, from the repository root, run:
