@@ -15,7 +15,6 @@ import (
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchresults"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpoints"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourcepauses"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/plugincommands"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourceprogram"
@@ -96,10 +95,6 @@ func (e *countingEndpoint) AnswerTo(
 	return sourcecontract.Answer{Status: 200}
 }
 
-type adjustableClock struct{ now time.Time }
-
-func (c *adjustableClock) Now() time.Time { return c.now }
-
 type recordingObserver struct{ reports []string }
 
 func (o *recordingObserver) SourceFailed(_ context.Context, failure string) {
@@ -116,7 +111,6 @@ func (o *recordingObserver) ResultsDropped(_ context.Context, amount int) {
 
 type sourceSetup struct {
 	endpoint resultsourcesplugin.SourceEndpoint
-	clock    adjustableClock
 	observer recordingObserver
 }
 
@@ -125,7 +119,6 @@ func (s *sourceSetup) sourceWith(plugin pagedPlugin) *resultsourcesplugin.Result
 		goProgram{commands: sourceprogram.CommandsOf(plugin)},
 		s.endpoint,
 		resultsourcesplugin.Configuration{ResultLimit: 3, Deadline: time.Minute},
-		sourcepauses.New(&s.clock),
 		&s.observer,
 	)
 }
@@ -196,25 +189,16 @@ func TestReportForDropsResultsWithoutAWebURL(t *testing.T) {
 	}
 }
 
-func TestReportForPausesAFailedSourceForAsLongAsItAsks(t *testing.T) {
-	setup := &sourceSetup{clock: adjustableClock{now: time.Unix(1000, 0)}}
-	source := setup.sourceWith(pagedPlugin{
+func TestReportForGivesThePauseThatAFailedSourceAsksFor(t *testing.T) {
+	setup := &sourceSetup{}
+
+	report := setup.sourceWith(pagedPlugin{
 		findings: sourcecontract.Findings{Failure: "quota", PauseSeconds: 30},
-	})
+	}).ReportFor(t.Context(), search)
 
-	failure := source.ReportFor(t.Context(), search)
-	setup.clock.now = time.Unix(1029, 0)
-	pause := source.ReportFor(t.Context(), search)
-	setup.clock.now = time.Unix(1030, 0)
-	afterPause := source.ReportFor(t.Context(), search)
-
-	if failure.State != searchresults.SourceFailed ||
-		pause.State != searchresults.SourcePaused || !pause.PauseEnd.Equal(time.Unix(1030, 0)) ||
-		afterPause.State != searchresults.SourceFailed {
-		t.Errorf("reports = %+v, %+v, %+v", failure, pause, afterPause)
-	}
-	if !reflect.DeepEqual(setup.observer.reports, []string{"failed: quota", "failed: quota"}) {
-		t.Errorf("observed %v, want two failures", setup.observer.reports)
+	if report.State != searchresults.SourceFailed || report.AskedPause != 30*time.Second ||
+		!reflect.DeepEqual(setup.observer.reports, []string{"failed: quota"}) {
+		t.Errorf("report = %+v, observed %v", report, setup.observer.reports)
 	}
 }
 
