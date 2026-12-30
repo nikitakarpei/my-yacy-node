@@ -129,8 +129,27 @@ func TestAWordThatOnlyLooksLikeALanguageOperatorStaysAQueryWord(t *testing.T) {
 	}
 }
 
+func TestASiteOperatorLimitsTheSearchToTheLastNamedSite(t *testing.T) {
+	search := searchqueries.SearchFrom("site:other.org yacy site:example.com", "", offeredSources)
+
+	if search.Site.String() != "example.com" || search.Text() != "yacy" {
+		t.Errorf("site = %q and text = %q, want yacy at example.com", search.Site, search.Text())
+	}
+}
+
+func TestAWordThatNamesNoSiteStaysAQueryWord(t *testing.T) {
+	for _, word := range []string{"site:", "site:example.com/page", "website:example.com"} {
+		search := searchqueries.SearchFrom("yacy "+word, "", offeredSources)
+
+		if search.Site.String() != "" || search.Text() != "yacy "+word {
+			t.Errorf("%q gave site %q and text %q, want a query word",
+				word, search.Site, search.Text())
+		}
+	}
+}
+
 func TestAQueryOfOnlyOperatorsHasNoWords(t *testing.T) {
-	if searchqueries.SearchFrom("!ct :de", "", offeredSources).HasWords() {
+	if searchqueries.SearchFrom("!ct :de site:example.com", "", offeredSources).HasWords() {
 		t.Error("search has words, want none")
 	}
 	if !searchqueries.SearchFrom("yacy", "", offeredSources).HasWords() {

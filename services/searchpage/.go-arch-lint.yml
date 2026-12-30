@@ -12,12 +12,18 @@ components:
     in: internal/resultorderings/plugin/**
   resultorderingobserversapplog:
     in: internal/resultorderingobservers/applog/**
+  pagesite:
+    in: internal/pagesite/**
+  resultsourcesamountlimited:
+    in: internal/resultsources/amountlimited/**
+  resultsourcespausable:
+    in: internal/resultsources/pausable/**
+  resultsourcessitelimited:
+    in: internal/resultsources/sitelimited/**
   resultsourcesplugin:
     in: internal/resultsources/plugin/**
   resultsourceobserversapplog:
     in: internal/resultsourceobservers/applog/**
-  sourcepauses:
-    in: internal/sourcepauses/**
   sourceentries:
     in: internal/sourceentries/**
   sourceendpoints:
@@ -92,6 +98,22 @@ vendors:
       - github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/orderingcontract
 
 deps:
+  searchqueries:
+    mayDependOn:
+      - pagesite
+  resultsourcesamountlimited:
+    mayDependOn:
+      - searchqueries
+      - searchresults
+  resultsourcespausable:
+    mayDependOn:
+      - searchqueries
+      - searchresults
+  resultsourcessitelimited:
+    mayDependOn:
+      - pagesite
+      - searchqueries
+      - searchresults
   searchresults:
     canUse:
       - canonicalurl
@@ -112,7 +134,6 @@ deps:
       - searchqueries
       - searchresults
       - sourceendpoints
-      - sourcepauses
     canUse:
       - sourcecontract
   sourceentries:

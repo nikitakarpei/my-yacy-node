@@ -112,7 +112,7 @@ func (l *KeptResultLists) dropExpiredLists() {
 }
 
 func keyOf(search searchqueries.Search) string {
-	parts := append([]string{search.Language}, search.Shortcuts...)
+	parts := append([]string{search.Language, search.Site.String()}, search.Shortcuts...)
 	return strings.Join(append(append(parts, ""), search.Words...), keySeparator)
 }
 
