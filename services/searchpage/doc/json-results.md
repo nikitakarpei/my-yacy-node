@@ -40,8 +40,11 @@ Each result has these fields:
 | `engine` | The first name in `engines`. |
 | `publishedDate` | Date of publication. The field is absent when no source gives the date. |
 
-The results are not in groups of one host. Thus a page has 10 results, and page numbers differ
-from the search page. A page after the last one has no results.
+The search page puts the results of one host together. The JSON document does not: it is a plain
+list with at most 10 results on each page. Thus `pageno=2` can give other results here than on
+the search page.
+
+When `pageno` is higher than the last page, `results` is an empty list.
 
 ## Errors
 
