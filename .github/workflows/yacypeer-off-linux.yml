@@ -22,8 +22,8 @@ jobs:
           key: go-modules-yacypeer-${{ runner.os }}-${{ hashFiles('distributions/yacypeer/go.sum') }}
           restore-keys: go-modules-yacypeer-${{ runner.os }}-
 
-      - name: Install the pinned Go
-        run: ./tools/install go
+      - name: Install the pinned Go and TinyGo
+        run: ./tools/install go tinygo
 
       - name: Build for Windows and macOS
         run: |

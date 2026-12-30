@@ -20,6 +20,7 @@ jobs:
           path: |
             .toolchain/bin
             .toolchain/go
+            .toolchain/tinygo
             .toolchain/activate
             .toolchain/installed-verify.lock
           key: toolchain-${{ runner.os }}-${{ hashFiles('tools/install', 'tools/tools.lock') }}
@@ -61,6 +62,7 @@ jobs:
           path: |
             .toolchain/bin
             .toolchain/go
+            .toolchain/tinygo
             .toolchain/activate
             .toolchain/installed-verify.lock
           key: ${{ steps.toolchain-cache.outputs.cache-primary-key }}
