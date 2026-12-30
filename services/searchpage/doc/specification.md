@@ -27,11 +27,10 @@ the results on one page that the server renders. A plugin knows how to search on
   those sources. A query without one SHALL search every source that is not explicit.
 * A `+!` and the shortcut of a source SHALL add that source to the other sources of the query.
 * The service SHALL say so when a query without a shortcut finds only explicit sources.
-* A disabled source SHALL NOT be searched, and its shortcut SHALL stay a query word.
-* The operator `:xx` SHALL limit a search to pages in the language `xx`. A query without it
-  SHALL search all languages.
-* A word that starts with `!` or `+!` and names no source that the operator sets SHALL stay a
-  query word.
+* A disabled source SHALL NOT be searched.
+* The operator `:xx` SHALL limit a search to pages in the language `xx`. The default is all.
+* The operator `site:example.com` SHALL limit a search to `example.com` and its subdomains.
+* An operator that names no enabled source, language or site SHALL stay a query word.
 * The service SHALL show the results of the chosen sources in one list, in the order that the
   ordering plugin gives. The operator sets the ordering plugin.
 * When the ordering plugin fails, the list SHALL alternate the sources by position, and the page
@@ -76,5 +75,6 @@ the results on one page that the server renders. A plugin knows how to search on
 * A search waits for its slowest source, up to the deadline that the operator sets.
 * The YaCy network gives at most the results that one ranking of `yacydhtsearch` holds.
 * A search shows no more results than the limit that the operator sets for each source.
+* A search of one site finds only the pages that a source gives for the query words.
 * The page shows the titles that the sources give as they are.
 * When the operator sets `visitcrawl` and it does not answer, a result link does not open.

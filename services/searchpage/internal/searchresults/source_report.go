@@ -12,10 +12,11 @@ const (
 )
 
 type SourceReport struct {
-	PauseEnd time.Time
-	Shortcut string
-	Results  []Result
-	State    SourceState
+	PauseEnd   time.Time
+	Shortcut   string
+	Results    []Result
+	State      SourceState
+	AskedPause time.Duration
 }
 
 func (r SourceReport) IsUnanswered() bool {

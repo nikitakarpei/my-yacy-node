@@ -36,7 +36,7 @@ Each result has these fields:
 | `title` | Title of the page. |
 | `content` | Text from the page, without marks on the query words. |
 | `engines` | Names of the sources that gave the result. |
-| `positions` | Position of the result in each of these sources, in the same order. |
+| `positions` | Position of the result in each of these sources, in the same order. With `site:`, only the results of the site count. |
 | `engine` | The first name in `engines`. |
 | `publishedDate` | Date of publication. The field is absent when no source gives the date. |
 

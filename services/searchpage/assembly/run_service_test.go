@@ -95,6 +95,29 @@ func TestRunServiceWithOnlyTheYaCyNetworkLinksResultsStraightToTheirPages(t *tes
 	}
 }
 
+func TestRunServiceLimitsEachSourceAfterItKeepsTheResultsOfTheSite(t *testing.T) {
+	corpusText := serverAnswering(t, `{"matches":[{"url":"https://other.example/"},`+
+		`{"url":"https://docs.site.example/"},{"url":"https://site.example/"}]}`)
+	sources := sourcesAt(t, corpusText.URL, corpusText.URL)[:1]
+	sources[0].ResultLimit = 1
+
+	pageURL := runService(t, searchpage.ServiceConfig{
+		Sources:            sources,
+		Ordering:           defaultOrdering,
+		ResultListLifetime: time.Minute,
+	}, prometheus.NewRegistry())
+
+	page := bodyAt(t, pageURL+"/search?q=page+site%3Asite.example")
+	if !strings.Contains(page, `href="https://docs.site.example/"`) {
+		t.Errorf("results page lacks the first page of the site:\n%s", page)
+	}
+	for _, pageURL := range []string{"https://other.example/", "https://site.example/"} {
+		if strings.Contains(page, `href="`+pageURL+`"`) {
+			t.Errorf("results page shows %s:\n%s", pageURL, page)
+		}
+	}
+}
+
 func TestRunServiceShowsTheResultsOfTheWebSearches(t *testing.T) {
 	braveSearch := serverAnswering(
 		t,

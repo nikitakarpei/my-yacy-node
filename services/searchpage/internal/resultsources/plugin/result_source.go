@@ -1,6 +1,5 @@
 // Package plugin searches a source through its plugin. The plugin plans the requests of a
 // search step by step, the endpoint of the source answers them, and the plugin reads the answers.
-// A source that asks for a pause is not asked again before the pause ends.
 package plugin
 
 import (
@@ -13,7 +12,6 @@ import (
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchresults"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceendpoints"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourcepauses"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpagecontract/sourcecontract"
 )
 
@@ -51,7 +49,6 @@ type Configuration struct {
 type ResultSource struct {
 	program       PluginProgram
 	endpoint      SourceEndpoint
-	pause         *sourcepauses.SourcePause
 	observer      Observer
 	configuration Configuration
 }
@@ -60,14 +57,12 @@ func New(
 	program PluginProgram,
 	endpoint SourceEndpoint,
 	configuration Configuration,
-	pause *sourcepauses.SourcePause,
 	observer Observer,
 ) *ResultSource {
 	return &ResultSource{
 		program:       program,
 		endpoint:      endpoint,
 		configuration: configuration,
-		pause:         pause,
 		observer:      observer,
 	}
 }
@@ -76,9 +71,6 @@ func (s *ResultSource) ReportFor(
 	ctx context.Context,
 	search searchqueries.Search,
 ) searchresults.SourceReport {
-	if pauseEnd, paused := s.pause.End(); paused {
-		return searchresults.SourceReport{State: searchresults.SourcePaused, PauseEnd: pauseEnd}
-	}
 	progress, planned := s.progressAfterStepsOf(ctx, search)
 	if !planned {
 		return searchresults.SourceReport{State: searchresults.SourceFailed}
@@ -147,8 +139,10 @@ func (s *ResultSource) reportFrom(
 		return searchresults.SourceReport{State: searchresults.SourceIncomplete, Results: results}
 	default:
 		s.observer.SourceFailed(ctx, findings.Failure)
-		s.pause.LastAtLeast(time.Duration(findings.PauseSeconds) * time.Second)
-		return searchresults.SourceReport{State: searchresults.SourceFailed}
+		return searchresults.SourceReport{
+			State:      searchresults.SourceFailed,
+			AskedPause: time.Duration(findings.PauseSeconds) * time.Second,
+		}
 	}
 }
 
@@ -165,7 +159,7 @@ func (s *ResultSource) usableResultsOf(
 	if dropped := len(findings.Results) - len(results); dropped > 0 {
 		s.observer.ResultsDropped(ctx, dropped)
 	}
-	return results[:min(len(results), s.configuration.ResultLimit)]
+	return results
 }
 
 func isWebURL(resultURL string) bool {

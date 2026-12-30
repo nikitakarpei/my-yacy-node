@@ -23,6 +23,7 @@
       <dl>
         {{range .Operators}}<dt>!{{.Shortcut}}</dt><dd>{{.LimitingMeaning}}</dd>{{if .AddingMeaning}}<dt>+!{{.Shortcut}}</dt><dd>{{.AddingMeaning}}</dd>{{end}}{{end}}
         <dt>:de</dt><dd>only pages in one language, here German</dd>
+        <dt>site:example.com</dt><dd>only pages of one site and its subdomains</dd>
       </dl>
     </details>
   </form>
