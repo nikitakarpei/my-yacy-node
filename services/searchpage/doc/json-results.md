@@ -24,7 +24,7 @@ The service ignores all other parameters, for example `categories`, `time_range`
 | Field | Meaning |
 |---|---|
 | `query` | The query without its operators. |
-| `results` | The results of the page, in the order of the search page. |
+| `results` | The results of the page, in the order that the ordering plugin gives. |
 | `unresponsive_engines` | A pair of name and message for each source that failed, is paused, or gave only a part of its results. |
 | `answers`, `corrections`, `infoboxes`, `suggestions` | Always empty lists. |
 
@@ -40,7 +40,8 @@ Each result has these fields:
 | `engine` | The first name in `engines`. |
 | `publishedDate` | Date of publication. The field is absent when no source gives the date. |
 
-A page after the last one has no results.
+The results are not in groups of one host. Thus a page has 10 results, and page numbers differ
+from the search page. A page after the last one has no results.
 
 ## Errors
 

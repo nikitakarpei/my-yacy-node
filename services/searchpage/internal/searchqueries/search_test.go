@@ -137,6 +137,18 @@ func TestASiteOperatorLimitsTheSearchToTheLastNamedSite(t *testing.T) {
 	}
 }
 
+func TestAQueryForAHostSearchesOnlyThatHost(t *testing.T) {
+	everySite := searchqueries.SearchFrom("!ya yacy", "", offeredSources)
+	oneHost := searchqueries.SearchFrom(
+		searchqueries.QueryForHost("!ya yacy", "docs.example.com"), "", offeredSources,
+	)
+
+	if everySite.HasSite() || !oneHost.HasSite() || oneHost.Site.String() != "docs.example.com" ||
+		oneHost.Text() != "yacy" || !slices.Equal(oneHost.Shortcuts, []string{"ya"}) {
+		t.Errorf("searches = %+v and %+v, want the second at one host", everySite, oneHost)
+	}
+}
+
 func TestAWordThatNamesNoSiteStaysAQueryWord(t *testing.T) {
 	for _, word := range []string{"site:", "site:example.com/page", "website:example.com"} {
 		search := searchqueries.SearchFrom("yacy "+word, "", offeredSources)

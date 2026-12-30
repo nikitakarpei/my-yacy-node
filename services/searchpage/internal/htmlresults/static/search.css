@@ -70,7 +70,8 @@ main {
   margin-top: 1.25rem;
   margin-bottom: var(--webui-space-6);
 }
-.results {
+.results,
+.same-host {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -97,6 +98,14 @@ main {
 }
 .result p b {
   font-weight: 600;
+}
+.same-host {
+  margin-left: var(--webui-space-6);
+}
+.more {
+  display: inline-block;
+  margin-bottom: 1.4rem;
+  font-size: var(--webui-text-sm);
 }
 .none {
   color: var(--webui-muted);

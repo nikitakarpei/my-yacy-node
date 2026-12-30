@@ -32,13 +32,17 @@
 <main>
 {{if .Searched}}
   {{range .Notices}}<p class="notice" role="status">{{.}}</p>{{end}}
-  {{if .Results}}
+  {{if .HostGroups}}
   <ol class="results">
-    {{range .Results}}
-    <li class="result">
-      <h2><a href="{{.Link}}" rel="nofollow" target="_blank">{{.Title}}</a></h2>
-      <a class="url" href="{{.Link}}" rel="nofollow" target="_blank">{{.ShownURL}}</a>
-      <p>{{.Snippet}}</p>
+    {{range .HostGroups}}
+    <li>
+      {{template "result" .BestResult}}
+      {{if .OtherResults}}
+      <ul class="same-host" aria-label="More from {{.Host}}">
+        {{range .OtherResults}}<li>{{template "result" .}}</li>{{end}}
+        {{if .MoreResultsLink}}<li><a class="more" href="{{.MoreResultsLink}}">See more results from {{.Host}}</a></li>{{end}}
+      </ul>
+      {{end}}
     </li>
     {{end}}
   </ol>
@@ -55,3 +59,8 @@
 </main>
 </body>
 </html>
+{{define "result"}}<article class="result">
+        <h2><a href="{{.Link}}" rel="nofollow" target="_blank">{{.Title}}</a></h2>
+        <a class="url" href="{{.Link}}" rel="nofollow" target="_blank">{{.ShownURL}}</a>
+        <p>{{.Snippet}}</p>
+      </article>{{end}}

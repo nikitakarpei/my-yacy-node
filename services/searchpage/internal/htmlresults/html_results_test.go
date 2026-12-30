@@ -247,10 +247,10 @@ func TestAnExplicitSourceSaysSoAndIsNotAskedWithoutItsOperator(t *testing.T) {
 }
 
 func TestASourceThatFillsThePageLinksTheNextPageAndALaterPageThePreviousOne(t *testing.T) {
-	fullRanking := make([]searchresults.Result, 0, 5*searchresults.ResultsPerPage)
-	for position := range 5 * searchresults.ResultsPerPage {
+	fullRanking := make([]searchresults.Result, 0, 5*searchresults.EntriesPerPage)
+	for position := range 5 * searchresults.EntriesPerPage {
 		fullRanking = append(fullRanking, searchresults.Result{
-			URL: fmt.Sprintf("https://example.org/%d", position),
+			URL: fmt.Sprintf("https://host%d.example/", position),
 		})
 	}
 	handler := htmlResultsWith(fakeSource{report: reportOf(fullRanking...)}, fakeSource{})
@@ -266,6 +266,30 @@ func TestASourceThatFillsThePageLinksTheNextPageAndALaterPageThePreviousOne(t *t
 		`href="/search?q=%21ct&#43;yacy" rel="prev"`,
 	)
 	assertContains(t, thirdPage, `href="/search?pageno=2&amp;q=%21ct&#43;yacy" rel="prev"`)
+}
+
+func TestTheResultsOfOneHostShowTogetherWithALinkToMore(t *testing.T) {
+	results := []searchresults.Result{
+		{Title: "First", URL: "https://a.example/1"},
+		{Title: "Other", URL: "https://b.example/"},
+		{Title: "Second", URL: "https://a.example/2"},
+		{Title: "Third", URL: "https://a.example/3"},
+		{Title: "Fourth", URL: "https://a.example/4"},
+		{Title: "Fifth", URL: "https://a.example/5"},
+	}
+	handler := htmlResultsWith(fakeSource{report: reportOf(results...)}, fakeSource{})
+
+	page := bodyOf(t, handler, "/search?q=!ct+yacy")
+	sitePage := bodyOf(t, handler, "/search?q=!ct+yacy+site:a.example")
+
+	assertContains(t, page, "Second", "Third", "Fourth",
+		`href="/search?q=%21ct&#43;yacy&#43;site%3Aa.example">See more results from a.example</a>`)
+	assertLacks(t, page, "Fifth", "See more results from b.example")
+	if strings.Index(page, "Fourth") > strings.Index(page, "Other") {
+		t.Error("the other host shows before the results of the first host, want them together")
+	}
+	assertContains(t, sitePage, "Fifth")
+	assertLacks(t, sitePage, "See more results", `class="same-host"`)
 }
 
 func TestAShortWordIsNotHighlighted(t *testing.T) {
