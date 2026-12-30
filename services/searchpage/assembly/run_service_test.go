@@ -95,6 +95,38 @@ func TestRunServiceWithOnlyTheYaCyNetworkLinksResultsStraightToTheirPages(t *tes
 	}
 }
 
+func TestRunServiceShowsTheResultsOfTheWebSearches(t *testing.T) {
+	braveSearch := serverAnswering(
+		t,
+		`{"query":{"more_results_available":false},"web":{"results":[`+
+			`{"url":"https://brave.example/","title":"Salt &amp; pepper","description":"brave"}]}}`,
+	)
+	mwmblSearch := serverAnswering(t, `{"results":[`+
+		`{"url":"https://mwmbl.example/","title":"Mwmbl page","content":"mwmbl"}]}`)
+	sources, err := sourceentries.EntriesFrom("", `[`+
+		`{"shortcut":"br","name":"Brave Search","plugin":"brave","url":"`+braveSearch.URL+`",`+
+		`"credentials":{"headers":{"X-Subscription-Token":"key"}}},`+
+		`{"shortcut":"mw","name":"Mwmbl","plugin":"mwmbl","url":"`+mwmblSearch.URL+`"}]`)
+	if err != nil {
+		t.Fatalf("read the sources: %v", err)
+	}
+
+	pageURL := runService(t, searchpage.ServiceConfig{
+		Sources:            sources,
+		Ordering:           defaultOrdering,
+		ResultListLifetime: time.Minute,
+	}, prometheus.NewRegistry())
+
+	page := bodyAt(t, pageURL+"/search?q=page")
+	for _, text := range []string{
+		`href="https://brave.example/"`, "Salt &amp; pepper", `href="https://mwmbl.example/"`,
+	} {
+		if !strings.Contains(page, text) {
+			t.Errorf("results page lacks %q:\n%s", text, page)
+		}
+	}
+}
+
 func TestRunServiceServesWhatTheSearchPageLinks(t *testing.T) {
 	pageURL := runService(t, searchpage.ServiceConfig{
 		Sources:            sourcesAt(t, "", "http://127.0.0.1:1"),

@@ -44,7 +44,7 @@ case "$(uname -m)" in
 	*) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;;
 esac
 platform="$os-$arch"
-verify_tools="go golangci-lint go-arch-lint ruff uv mado esbuild biome zig"
+verify_tools="go golangci-lint go-arch-lint ruff uv mado esbuild biome zig tinygo"
 android_tools="jdk android-platform android-build-tools android-platform-tools android-ndk osv-scanner"
 groups=
 case "$*" in
@@ -123,7 +123,7 @@ fetch_binary() {
 	trap - EXIT
 }
 
-# Go, Zig and the JDK ship as trees, not one binary; each archive carries its tree under
+# Go, Zig, TinyGo and the JDK ship as trees, not one binary; each archive carries its tree under
 # one top directory. GOROOT is the Go tree at .toolchain/go.
 fetch_tree() {
 	tool="$1"; url="$2"; want="$3"; tree="$4"
@@ -275,6 +275,15 @@ if wanted zig; then
 	ver="$1"; sum="$2"
 	fetch_tree zig "https://ziglang.org/download/$ver/zig-$zig_platform-$ver.tar.xz" "$sum" "$toolchain/zig"
 	ln -sf ../zig/zig "$bin/zig"
+fi
+
+if wanted tinygo; then
+	set -- $(lookup tinygo)
+	ver="$1"; sum="$2"
+	fetch_tree tinygo \
+		"https://github.com/tinygo-org/tinygo/releases/download/v$ver/tinygo$ver.$os-$arch.tar.gz" \
+		"$sum" "$toolchain/tinygo"
+	ln -sf ../tinygo/bin/tinygo "$bin/tinygo"
 fi
 
 case "$platform" in

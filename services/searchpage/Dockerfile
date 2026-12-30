@@ -10,6 +10,10 @@ ENV CGO_ENABLED=0 GOFLAGS=-trimpath GOWORK=off
 
 WORKDIR /src
 
+COPY tools/install tools/tools.lock tools/
+
+RUN tools/install tinygo
+
 COPY --parents libraries/*/go.mod libraries/*/go.sum libraries/*/*/go.mod libraries/*/*/go.sum services/*/go.mod services/*/go.sum services/*/contract/go.mod services/*/contract/go.sum ./
 
 WORKDIR /src/services/searchpage
@@ -30,7 +34,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    /src/plugins/searchpage/build /out/plugins
+    PATH="/src/.toolchain/bin:$PATH" /src/plugins/searchpage/build /out/plugins
 
 FROM gcr.io/distroless/static-debian12:nonroot
 
