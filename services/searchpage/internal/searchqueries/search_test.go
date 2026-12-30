@@ -150,3 +150,23 @@ func TestThePageNumberIsTheAskedPageOrElseTheFirst(t *testing.T) {
 		t.Error("page 3 is the first page, want a later page")
 	}
 }
+
+func TestTheDefaultLanguageLimitsASearchWithoutALanguageOperator(t *testing.T) {
+	for languageTag, language := range map[string]string{
+		"de": "de", "de-DE": "de", "": "", "all": "", "auto": "",
+	} {
+		search := searchqueries.SearchFrom("yacy", "", offeredSources).
+			WithDefaultLanguage(languageTag)
+		if search.Language != language {
+			t.Errorf("language for %q = %q, want %q", languageTag, search.Language, language)
+		}
+	}
+}
+
+func TestALanguageOperatorWinsOverTheDefaultLanguage(t *testing.T) {
+	search := searchqueries.SearchFrom("yacy :fr", "", offeredSources).WithDefaultLanguage("de")
+
+	if search.Language != "fr" {
+		t.Errorf("language = %q, want the language of the operator", search.Language)
+	}
+}

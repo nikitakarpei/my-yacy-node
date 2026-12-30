@@ -19,7 +19,7 @@ the results on one page that the server renders. A plugin knows how to search on
 * The list of search operators SHALL be open before a search and closed on the results.
 * When the operator sets a tab bar, each page SHALL show it at the top, with the tab of the
   search page marked.
-* The service SHALL read the query from the `q` parameter and the page number from the `page`
+* The service SHALL read the query from the `q` parameter and the page number from the `pageno`
   parameter. A page number that is not a positive number SHALL mean the first page.
 * The service SHALL search only the sources that the operator sets, and SHALL NOT start
   without one.
@@ -57,6 +57,8 @@ the results on one page that the server renders. A plugin knows how to search on
   `visitcrawl` to the result page, and a person SHALL need to reach only the search page.
 * When the operator does not set `visitcrawl`, a result SHALL link straight to its page.
 * A result SHALL open its page in a new tab.
+* The service SHALL give the results as a [JSON document](json-results.md) when a program
+  asks for them.
 * The service SHALL serve an OpenSearch description, so that a browser can add the page as a
   search engine.
 

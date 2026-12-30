@@ -1,4 +1,8 @@
-package searchpages
+// Package htmlresults serves the results of a search to people as an HTML page that the server
+// renders: the search box, the operators of the offered sources, and one page of the results,
+// with a notice for each source that did not give all its results. Without a query, the page has
+// only the search box and the operators. The package also serves the stylesheet of the page.
+package htmlresults
 
 import (
 	"bytes"
@@ -13,6 +17,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/opensearchdescription"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchaddress"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchresults"
 	"github.com/nikitakarpei/yacy-rwi-node/webuistyle"
@@ -21,13 +27,21 @@ import (
 //go:embed templates
 var templateFiles embed.FS
 
-const (
-	queryParam                   = "q"
-	pageParam                    = "page"
-	minimumHighlightedWordLength = 2
-)
+const minimumHighlightedWordLength = 2
 
-type resultsPage struct {
+type ResultLists interface {
+	ListFor(ctx context.Context, search searchqueries.Search) searchresults.ResultList
+}
+
+type ResultLinks interface {
+	LinkFor(page string) string
+}
+
+type PageObserver interface {
+	PageRenderFailed(ctx context.Context, err error)
+}
+
+type htmlResults struct {
 	resultLinks    ResultLinks
 	observer       PageObserver
 	tabBar         template.HTML
@@ -37,16 +51,18 @@ type resultsPage struct {
 }
 
 type pageView struct {
-	Query           string
-	WebUIStylesheet string
-	TabBar          template.HTML
-	PreviousPage    string
-	NextPage        string
-	Operators       []operatorView
-	Notices         []string
-	Results         []resultView
-	PageNumber      int
-	Searched        bool
+	Query                 string
+	OpenSearchDescription string
+	WebUIStylesheet       string
+	Stylesheet            string
+	TabBar                template.HTML
+	PreviousPage          string
+	NextPage              string
+	Operators             []operatorView
+	Notices               []string
+	Results               []resultView
+	PageNumber            int
+	Searched              bool
 }
 
 type operatorView struct {
@@ -62,14 +78,14 @@ type resultView struct {
 	Snippet  template.HTML
 }
 
-func newResultsPage(
+func New(
 	offeredSources []searchqueries.OfferedSource,
 	resultLists ResultLists,
 	resultLinks ResultLinks,
 	tabBar webuistyle.TabBar,
 	observer PageObserver,
-) resultsPage {
-	return resultsPage{
+) http.Handler {
+	return htmlResults{
 		resultLists: resultLists,
 		resultLinks: resultLinks,
 		observer:    observer,
@@ -81,32 +97,38 @@ func newResultsPage(
 	}
 }
 
-func (p resultsPage) show(w http.ResponseWriter, r *http.Request) {
-	query := strings.TrimSpace(r.URL.Query().Get(queryParam))
-	search := searchqueries.SearchFrom(query, r.URL.Query().Get(pageParam), p.offeredSources)
-	p.render(w, r, p.viewFor(r.Context(), query, search))
+func (h htmlResults) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	query := strings.TrimSpace(r.URL.Query().Get(searchaddress.QueryParam))
+	search := searchqueries.SearchFrom(
+		query,
+		r.URL.Query().Get(searchaddress.PageNumberParam),
+		h.offeredSources,
+	)
+	h.render(w, r, h.viewFor(r.Context(), query, search))
 }
 
-func (p resultsPage) viewFor(
+func (h htmlResults) viewFor(
 	ctx context.Context,
 	query string,
 	search searchqueries.Search,
 ) pageView {
 	view := pageView{
-		Query:           query,
-		WebUIStylesheet: webuistyle.StylesheetPath,
-		TabBar:          p.tabBar,
-		Operators:       operatorViewsOf(p.offeredSources),
+		Query:                 query,
+		OpenSearchDescription: opensearchdescription.Path,
+		WebUIStylesheet:       webuistyle.StylesheetPath,
+		Stylesheet:            StylesheetPath,
+		TabBar:                h.tabBar,
+		Operators:             operatorViewsOf(h.offeredSources),
 	}
 	if !search.HasWords() {
 		return view
 	}
-	resultList := p.resultLists.ListFor(ctx, search)
+	resultList := h.resultLists.ListFor(ctx, search)
 	page := resultList.PageAt(search.PageNumber)
 	view.Searched = true
 	view.PageNumber = search.PageNumber
-	view.Notices = noticesFor(p.offeredSources, resultList)
-	view.Results = p.resultViewsOf(page.Results, wordPatternOf(search.Words))
+	view.Notices = noticesFor(h.offeredSources, resultList)
+	view.Results = h.resultViewsOf(page.Results, wordPatternOf(search.Words))
 	view.PreviousPage, view.NextPage = pageLinksFor(query, search, page.HasNextPage)
 	return view
 }
@@ -139,7 +161,7 @@ func wordPatternOf(words []string) *regexp.Regexp {
 	return regexp.MustCompile("(?i)" + strings.Join(quotedWords, "|"))
 }
 
-func (p resultsPage) resultViewsOf(
+func (h htmlResults) resultViewsOf(
 	results []searchresults.MergedResult,
 	wordPattern *regexp.Regexp,
 ) []resultView {
@@ -147,7 +169,7 @@ func (p resultsPage) resultViewsOf(
 	for _, result := range results {
 		views = append(views, resultView{
 			Title:    result.Title,
-			Link:     p.resultLinks.LinkFor(result.URL),
+			Link:     h.resultLinks.LinkFor(result.URL),
 			ShownURL: shownURLOf(result.URL),
 			Snippet:  highlightedIn(result.Snippet, wordPattern),
 		})
@@ -192,17 +214,17 @@ func pageLinksFor(
 }
 
 func pageLinkFor(query string, pageNumber int) string {
-	form := url.Values{queryParam: {query}}
+	form := url.Values{searchaddress.QueryParam: {query}}
 	if pageNumber > 1 {
-		form.Set(pageParam, strconv.Itoa(pageNumber))
+		form.Set(searchaddress.PageNumberParam, strconv.Itoa(pageNumber))
 	}
-	return searchPath + "?" + form.Encode()
+	return searchaddress.Path + "?" + form.Encode()
 }
 
-func (p resultsPage) render(w http.ResponseWriter, r *http.Request, view pageView) {
+func (h htmlResults) render(w http.ResponseWriter, r *http.Request, view pageView) {
 	var page bytes.Buffer
-	if err := p.template.Execute(&page, view); err != nil {
-		p.observer.PageRenderFailed(r.Context(), err)
+	if err := h.template.Execute(&page, view); err != nil {
+		h.observer.PageRenderFailed(r.Context(), err)
 		http.Error(
 			w,
 			http.StatusText(http.StatusInternalServerError),
