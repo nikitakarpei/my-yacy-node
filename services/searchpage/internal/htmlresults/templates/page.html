@@ -40,7 +40,7 @@
       {{if .OtherResults}}
       <ul class="same-host" aria-label="More from {{.Host}}">
         {{range .OtherResults}}<li>{{template "result" .}}</li>{{end}}
-        {{if .MoreResultsLink}}<li><a class="more" href="{{.MoreResultsLink}}">See more results from {{.Host}}</a></li>{{end}}
+        {{if .MoreResultsLink}}<li><a class="more" href="{{.MoreResultsLink}}">See more results from {{.Host}} <span aria-hidden="true">»</span></a></li>{{end}}
       </ul>
       {{end}}
     </li>

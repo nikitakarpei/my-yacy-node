@@ -282,8 +282,14 @@ func TestTheResultsOfOneHostShowTogetherWithALinkToMore(t *testing.T) {
 	page := bodyOf(t, handler, "/search?q=!ct+yacy")
 	sitePage := bodyOf(t, handler, "/search?q=!ct+yacy+site:a.example")
 
-	assertContains(t, page, "Second", "Third", "Fourth",
-		`href="/search?q=%21ct&#43;yacy&#43;site%3Aa.example">See more results from a.example</a>`)
+	assertContains(
+		t,
+		page,
+		"Second",
+		"Third",
+		"Fourth",
+		`href="/search?q=%21ct&#43;yacy&#43;site%3Aa.example">See more results from a.example <span aria-hidden="true">»</span></a>`,
+	)
 	assertLacks(t, page, "Fifth", "See more results from b.example")
 	if strings.Index(page, "Fourth") > strings.Index(page, "Other") {
 		t.Error("the other host shows before the results of the first host, want them together")
