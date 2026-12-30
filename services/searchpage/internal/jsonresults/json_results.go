@@ -89,7 +89,7 @@ func (j jsonResults) wireFormOf(
 ) resultsWireForm {
 	return resultsWireForm{
 		Query:               search.Text(),
-		Results:             j.resultWireFormsOf(resultList.PageAt(search.PageNumber).Results),
+		Results:             j.resultWireFormsOf(resultList.PageAt(search.PageNumber).Entries),
 		Answers:             []string{},
 		Corrections:         []string{},
 		Infoboxes:           []string{},

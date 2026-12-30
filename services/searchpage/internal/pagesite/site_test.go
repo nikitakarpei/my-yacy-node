@@ -28,6 +28,18 @@ func TestASiteHoldsThePagesOfItsHostAndSubdomains(t *testing.T) {
 	}
 }
 
+func TestHostOfNamesTheHostWithoutItsWWWForm(t *testing.T) {
+	for pageURL, want := range map[string]string{
+		"https://WWW.Example.com:8443/page": "example.com",
+		"https://docs.example.com/":         "docs.example.com",
+		"https://exa mple.com/":             "",
+	} {
+		if host := pagesite.HostOf(pageURL); host != want {
+			t.Errorf("host of %s = %q, want %q", pageURL, host, want)
+		}
+	}
+}
+
 func TestTheZeroSiteHoldsEveryPage(t *testing.T) {
 	if !(pagesite.Site{}).Holds("https://example.com/") {
 		t.Error("the zero site does not hold the page")

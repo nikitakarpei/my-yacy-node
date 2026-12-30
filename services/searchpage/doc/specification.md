@@ -17,8 +17,7 @@ the results on one page that the server renders. A plugin knows how to search on
 
 * The service SHALL show the search box at `/` and at `/search`.
 * The list of search operators SHALL be open before a search and closed on the results.
-* When the operator sets a tab bar, each page SHALL show it at the top, with the tab of the
-  search page marked.
+* When the operator sets a tab bar, each page SHALL show it at the top and mark its own tab.
 * The service SHALL read the query from the `q` parameter and the page number from the `pageno`
   parameter. A page number that is not a positive number SHALL mean the first page.
 * The service SHALL search only the sources that the operator sets, and SHALL NOT start
@@ -35,8 +34,10 @@ the results on one page that the server renders. A plugin knows how to search on
   ordering plugin gives. The operator sets the ordering plugin.
 * When the ordering plugin fails, the list SHALL alternate the sources by position, and the page
   SHALL show a notice.
-* Each page SHALL continue the list of the pages before it, so that a page SHALL NOT repeat
-  a URL that an earlier page of the same search shows.
+* The results of one host SHALL show together, at the place of its best result. The page SHALL
+  show at most four of them, and SHALL link a search of that host when there are more.
+* With `site:`, the page SHALL show each result at its own place.
+* A page SHALL NOT repeat a URL or a host group that an earlier page of the same search shows.
 * The service SHALL keep the list of a search for a time that the operator sets, and SHALL ask no
   source for a later page while it keeps the list. Equal searches SHALL share one list.
 * The first page of a kept list SHALL ask only the sources that failed or were paused again.
@@ -50,8 +51,7 @@ the results on one page that the server renders. A plugin knows how to search on
 * The service SHALL say that there are no results only when every chosen source answered and
   none gave a result.
 * The service SHALL show the query words in a snippet in bold.
-* The service SHALL link the next page while the list has results past the page, and the
-  previous page after the first page.
+* The service SHALL link the next page while there is one, and the previous page.
 * When the operator sets `visitcrawl`, a result that a person opens SHALL go through
   `visitcrawl` to the result page, and a person SHALL need to reach only the search page.
 * When the operator does not set `visitcrawl`, a result SHALL link straight to its page.

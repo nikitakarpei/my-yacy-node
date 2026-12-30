@@ -322,7 +322,7 @@ func urlsWith(sharedURL string, sharedPosition int, source string) []string {
 			urls = append(urls, sharedURL)
 			continue
 		}
-		urls = append(urls, fmt.Sprintf("https://%s.example/%d", source, position))
+		urls = append(urls, fmt.Sprintf("https://%s%d.example/", source, position))
 	}
 	return urls
 }

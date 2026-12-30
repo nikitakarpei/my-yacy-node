@@ -143,12 +143,20 @@ func shortcutsFrom(
 	return shortcuts
 }
 
+func QueryForHost(query string, host string) string {
+	return query + " " + siteOperator + host
+}
+
 func (s Search) WithDefaultLanguage(languageTag string) Search {
 	if s.Language == "" {
 		code, _, _ := strings.Cut(languageTag, languageTagSeparator)
 		s.Language, _ = languageFrom(code)
 	}
 	return s
+}
+
+func (s Search) HasSite() bool {
+	return s.Site != pagesite.Site{}
 }
 
 func (s Search) HasWords() bool {

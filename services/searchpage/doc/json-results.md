@@ -24,7 +24,7 @@ The service ignores all other parameters, for example `categories`, `time_range`
 | Field | Meaning |
 |---|---|
 | `query` | The query without its operators. |
-| `results` | The results of the page, in the order of the search page. |
+| `results` | The results of the page, in the order that the ordering plugin gives. |
 | `unresponsive_engines` | A pair of name and message for each source that failed, is paused, or gave only a part of its results. |
 | `answers`, `corrections`, `infoboxes`, `suggestions` | Always empty lists. |
 
@@ -40,7 +40,11 @@ Each result has these fields:
 | `engine` | The first name in `engines`. |
 | `publishedDate` | Date of publication. The field is absent when no source gives the date. |
 
-A page after the last one has no results.
+The search page puts the results of one host together. The JSON document does not: it is a plain
+list with at most 10 results on each page. Thus `pageno=2` can give other results here than on
+the search page.
+
+When `pageno` is higher than the last page, `results` is an empty list.
 
 ## Errors
 

@@ -92,8 +92,8 @@ func TestTheDocumentNamesTheSourcesThatFailed(t *testing.T) {
 
 func TestTheDocumentGivesTheRequestedPageInTheRequestedLanguage(t *testing.T) {
 	var asked []searchqueries.Search
-	ranking := make([]searchresults.Result, 0, searchresults.ResultsPerPage+1)
-	for position := range searchresults.ResultsPerPage + 1 {
+	ranking := make([]searchresults.Result, 0, searchresults.EntriesPerPage+1)
+	for position := range searchresults.EntriesPerPage + 1 {
 		ranking = append(ranking, searchresults.Result{
 			URL: fmt.Sprintf("https://example.org/%d", position),
 		})

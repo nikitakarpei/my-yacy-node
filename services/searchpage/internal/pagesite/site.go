@@ -1,4 +1,4 @@
-// Package pagesite tells whether a page belongs to a site. A site is a host with all its
+// Package pagesite tells the host of a page and whether the page belongs to a site. A site is a host with all its
 // subdomains. The www form of a host is the same site. The zero Site holds every page.
 package pagesite
 
@@ -33,12 +33,16 @@ func (s Site) Holds(pageURL string) bool {
 	if s.host == "" {
 		return true
 	}
+	host := HostOf(pageURL)
+	return host == s.host || strings.HasSuffix(host, labelSeparator+s.host)
+}
+
+func HostOf(pageURL string) string {
 	address, err := url.Parse(pageURL)
 	if err != nil {
-		return false
+		return ""
 	}
-	host := comparableHostOf(address)
-	return host == s.host || strings.HasSuffix(host, labelSeparator+s.host)
+	return comparableHostOf(address)
 }
 
 func (s Site) String() string { return s.host }
