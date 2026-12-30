@@ -15,12 +15,26 @@ type OfferedSource struct {
 	Explicit bool
 }
 
+func SourceNameOf(
+	shortcut string,
+	offeredSources []OfferedSource,
+) string {
+	for _, source := range offeredSources {
+		if source.Shortcut == shortcut {
+			return source.Name
+		}
+	}
+	return shortcut
+}
+
 const (
 	limitingOperator = "!"
 	addingOperator   = "+!"
 	languageOperator = ":"
 	languageLength   = 2
 	firstPageNumber  = 1
+
+	languageTagSeparator = "-"
 )
 
 type Search struct {
@@ -79,7 +93,14 @@ func shortcutAfter(
 
 func languageOf(word string) (string, bool) {
 	code, isOperator := strings.CutPrefix(word, languageOperator)
-	if !isOperator || len(code) != languageLength {
+	if !isOperator {
+		return "", false
+	}
+	return languageFrom(code)
+}
+
+func languageFrom(code string) (string, bool) {
+	if len(code) != languageLength {
 		return "", false
 	}
 	code = strings.ToLower(code)
@@ -104,6 +125,14 @@ func shortcutsFrom(
 		}
 	}
 	return shortcuts
+}
+
+func (s Search) WithDefaultLanguage(languageTag string) Search {
+	if s.Language == "" {
+		code, _, _ := strings.Cut(languageTag, languageTagSeparator)
+		s.Language, _ = languageFrom(code)
+	}
+	return s
 }
 
 func (s Search) HasWords() bool {

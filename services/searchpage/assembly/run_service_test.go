@@ -53,6 +53,12 @@ func TestRunServiceServesTheResultsOfBothSourcesAndRelaysVisits(t *testing.T) {
 			t.Errorf("results page lacks %q:\n%s", text, page)
 		}
 	}
+	for _, path := range []string{"/", "/search"} {
+		document := bodyAt(t, pageURL+path+"?q=page&format=json")
+		if !strings.Contains(document, `"url":"https://crawled.example/"`) {
+			t.Errorf("JSON results at %s lack the crawled page:\n%s", path, document)
+		}
+	}
 	if destination := redirectOf(
 		t,
 		pageURL+"/visit?url=https%3A%2F%2Fcrawled.example%2F",
@@ -86,6 +92,25 @@ func TestRunServiceWithOnlyTheYaCyNetworkLinksResultsStraightToTheirPages(t *tes
 	if status := statusOf(t, pageURL+"/visit?url=https%3A%2F%2Fnetwork.example%2F"); status !=
 		http.StatusNotFound {
 		t.Errorf("visit answered %d, want no visit route", status)
+	}
+}
+
+func TestRunServiceServesWhatTheSearchPageLinks(t *testing.T) {
+	pageURL := runService(t, searchpage.ServiceConfig{
+		Sources:            sourcesAt(t, "", "http://127.0.0.1:1"),
+		Ordering:           defaultOrdering,
+		ResultListLifetime: time.Minute,
+	}, prometheus.NewRegistry())
+
+	links := regexp.MustCompile(`<link rel="[^"]+"[^>]* href="([^"]+)"`).
+		FindAllStringSubmatch(bodyAt(t, pageURL+"/"), -1)
+	if len(links) != 3 {
+		t.Fatalf("page links %v, want two stylesheets and the OpenSearch description", links)
+	}
+	for _, link := range links {
+		if body := bodyAt(t, pageURL+link[1]); body == "" {
+			t.Errorf("%s is empty", link[1])
+		}
 	}
 }
 
@@ -177,7 +202,7 @@ func TestAResultThatBothSourcesRankLowShowsOnTheFirstPageAndNoResultRepeats(t *t
 	}, prometheus.NewRegistry())
 
 	firstPage := resultURLsIn(bodyAt(t, pageURL+"/search?q=page"))
-	secondPage := resultURLsIn(bodyAt(t, pageURL+"/search?q=page&page=2"))
+	secondPage := resultURLsIn(bodyAt(t, pageURL+"/search?q=page&pageno=2"))
 
 	if !slices.Contains(firstPage, sharedURL) {
 		t.Errorf("first page = %v, want the result that both sources hold", firstPage)

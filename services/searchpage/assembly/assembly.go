@@ -13,13 +13,14 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/htmlresults"
+	htmlresultsobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/htmlresultsobservers/applog"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/installedplugins"
+	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/jsonresults"
 	pluginprogramobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginprogramobservers/applog"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pluginprograms"
 	resultlinksdirect "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultlinks/direct"
 	resultlinksvisitcrawl "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/resultlinks/visitcrawl"
-	searchpageobserversapplog "github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchpageobservers/applog"
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchpages"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/searchqueries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/sourceentries"
 	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/visitrelay"
@@ -91,13 +92,13 @@ func RunService(
 	}, func() float64 { return 1 }))
 	mux := http.NewServeMux()
 	mountVisitRelay(mux, cfg.VisitCrawl, dial)
-	mux.Handle("/", searchpages.New(
+	mountSearch(mux, htmlresults.New(
 		offeredSources,
 		resultLists,
 		resultLinksFor(cfg.VisitCrawl),
 		cfg.TabBar,
-		searchpageobserversapplog.SearchPageLog{},
-	))
+		htmlresultsobserversapplog.HTMLResultsLog{},
+	), jsonresults.New(offeredSources, resultLists))
 	pageServer := &http.Server{
 		Handler: httpobservation.NewHandler(
 			mux,
@@ -162,7 +163,7 @@ func mountVisitRelay(mux *http.ServeMux, visitCrawl *VisitCrawlConfig, dial Dial
 	))
 }
 
-func resultLinksFor(visitCrawl *VisitCrawlConfig) searchpages.ResultLinks {
+func resultLinksFor(visitCrawl *VisitCrawlConfig) htmlresults.ResultLinks {
 	if visitCrawl == nil {
 		return resultlinksdirect.New()
 	}

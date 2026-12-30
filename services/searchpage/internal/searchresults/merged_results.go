@@ -66,6 +66,15 @@ func mergedResultFrom(placement Placement) MergedResult {
 	}
 }
 
+func (r MergedResult) PublicationDate() string {
+	for _, placement := range r.Placements {
+		if placement.Result.PublicationDate != "" {
+			return placement.Result.PublicationDate
+		}
+	}
+	return ""
+}
+
 func (r *MergedResult) add(placement Placement) {
 	for _, earlierPlacement := range r.Placements {
 		if earlierPlacement.Source == placement.Source {

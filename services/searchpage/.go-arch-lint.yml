@@ -46,10 +46,18 @@ components:
     in: internal/visitrelay/**
   visitrelayobserversapplog:
     in: internal/visitrelayobservers/applog/**
-  searchpages:
-    in: internal/searchpages/**
-  searchpageobserversapplog:
-    in: internal/searchpageobservers/applog/**
+  searchaddress:
+    in: internal/searchaddress/**
+  sourcenotices:
+    in: internal/sourcenotices/**
+  jsonresults:
+    in: internal/jsonresults/**
+  opensearchdescription:
+    in: internal/opensearchdescription/**
+  htmlresults:
+    in: internal/htmlresults/**
+  htmlresultsobserversapplog:
+    in: internal/htmlresultsobservers/applog/**
   searchpageassembly:
     in: assembly/**
   searchpagecmd:
@@ -124,10 +132,26 @@ deps:
     mayDependOn:
       - searchqueries
       - searchresults
-  searchpages:
+  sourcenotices:
     mayDependOn:
       - searchqueries
       - searchresults
+  jsonresults:
+    mayDependOn:
+      - searchaddress
+      - searchqueries
+      - searchresults
+      - sourcenotices
+  opensearchdescription:
+    mayDependOn:
+      - searchaddress
+  htmlresults:
+    mayDependOn:
+      - opensearchdescription
+      - searchaddress
+      - searchqueries
+      - searchresults
+      - sourcenotices
     canUse:
       - webuistyle
   searchpageassembly:

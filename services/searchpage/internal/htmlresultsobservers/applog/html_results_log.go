@@ -8,8 +8,8 @@ import (
 
 const msgPageRenderFailed = "search page could not be rendered"
 
-type SearchPageLog struct{}
+type HTMLResultsLog struct{}
 
-func (SearchPageLog) PageRenderFailed(ctx context.Context, err error) {
+func (HTMLResultsLog) PageRenderFailed(ctx context.Context, err error) {
 	slog.ErrorContext(ctx, msgPageRenderFailed, slog.Any("error", err))
 }

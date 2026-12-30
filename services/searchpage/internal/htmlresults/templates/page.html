@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="origin">
 <title>{{if .Query}}{{.Query}}{{if gt .PageNumber 1}} – page {{.PageNumber}}{{end}}{{else}}Search{{end}}</title>
-<link rel="search" type="application/opensearchdescription+xml" href="/opensearch.xml">
+<link rel="search" type="application/opensearchdescription+xml" href="{{.OpenSearchDescription}}">
 <link rel="stylesheet" href="{{.WebUIStylesheet}}">
-<link rel="stylesheet" href="/static/search.css">
+<link rel="stylesheet" href="{{.Stylesheet}}">
 </head>
 <body>
 {{.TabBar}}
