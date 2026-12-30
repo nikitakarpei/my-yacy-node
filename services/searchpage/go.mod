@@ -16,6 +16,7 @@ replace github.com/nikitakarpei/yacy-rwi-node/searchpagecontract => ./contract
 
 require (
 	github.com/nikitakarpei/yacy-rwi-node/canonicalurl v0.0.0
+	github.com/nikitakarpei/yacy-rwi-node/pagesite v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/searchpagecontract v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/serviceruntime v0.0.0
 	github.com/nikitakarpei/yacy-rwi-node/wallclock v0.0.0
@@ -37,3 +38,5 @@ require (
 	golang.org/x/sys v0.50.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
+
+replace github.com/nikitakarpei/yacy-rwi-node/pagesite => ../../libraries/pagesite

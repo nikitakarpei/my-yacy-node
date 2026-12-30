@@ -121,6 +121,7 @@ require (
 	github.com/nikitakarpei/yacy-rwi-node/intotostatements v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/optional v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/pageformats v0.0.0 // indirect
+	github.com/nikitakarpei/yacy-rwi-node/pagesite v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/robotsmeta v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/searchdocument v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/searchpagecontract v0.0.0 // indirect
@@ -245,3 +246,5 @@ replace github.com/nikitakarpei/yacy-rwi-node/optional => ../../libraries/option
 replace github.com/nikitakarpei/yacy-rwi-node/attestedstatements => ../../libraries/attestedstatements
 
 replace github.com/nikitakarpei/yacy-rwi-node/intotostatements => ../../libraries/intotostatements
+
+replace github.com/nikitakarpei/yacy-rwi-node/pagesite => ../../libraries/pagesite

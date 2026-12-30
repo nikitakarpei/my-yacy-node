@@ -148,6 +148,34 @@ func TestReportForAsksStepByStepAndKeepsTheOrder(t *testing.T) {
 	}
 }
 
+type searchEchoingPlugin struct{ pagedPlugin }
+
+func (searchEchoingPlugin) FindingsFrom(
+	progress sourcecontract.SearchProgress,
+) sourcecontract.Findings {
+	search := progress.Search
+	return sourcecontract.Findings{Results: []sourcecontract.Result{{
+		URL: "https://" + search.Site + "/" + search.Language + "/" + search.Text(),
+	}}}
+}
+
+func TestReportForTellsThePluginTheWholeSearch(t *testing.T) {
+	source := resultsourcesplugin.New(
+		goProgram{commands: sourceprogram.CommandsOf(searchEchoingPlugin{})},
+		webEndpoint{},
+		resultsourcesplugin.Configuration{ResultLimit: 3, Deadline: time.Minute},
+		&recordingObserver{},
+	)
+
+	report := source.ReportFor(
+		t.Context(), searchqueries.SearchFrom("word site:docs.example.com :de", "", nil),
+	)
+
+	if want := []string{"https://docs.example.com/de/word"}; !slices.Equal(urlsOf(report), want) {
+		t.Errorf("the plugin got the search %v, want %v", urlsOf(report), want)
+	}
+}
+
 func TestReportForKeepsTheResultsFromBeforeTheDeadline(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		setup := &sourceSetup{endpoint: webEndpoint{silentPath: "/word/1/0"}}

@@ -81,13 +81,26 @@ func queryFor(search textsearch.Search) map[string]any {
 			"operator": "and",
 		},
 	}
-	if search.Language == "" {
+	filters := filtersFor(search)
+	if len(filters) == 0 {
 		return everyWord
 	}
 	return map[string]any{
-		"bool": map[string]any{
-			"must":   []any{everyWord},
-			"filter": []any{map[string]any{"term": map[string]any{"language": search.Language}}},
-		},
+		"bool": map[string]any{"must": []any{everyWord}, "filter": filters},
 	}
+}
+
+func filtersFor(search textsearch.Search) []any {
+	var filters []any
+	if search.Language != "" {
+		filters = append(filters, map[string]any{
+			"term": map[string]any{"language": search.Language},
+		})
+	}
+	if search.HasSite() {
+		filters = append(filters, map[string]any{
+			"regexp": map[string]any{"url": map[string]any{"value": search.Site.URLPattern()}},
+		})
+	}
+	return filters
 }

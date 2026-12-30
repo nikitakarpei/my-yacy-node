@@ -747,7 +747,7 @@ func (p pagesRecordingTheirAddresses) Read(
 
 func (pagesRecordingTheirAddresses) Finish(_ context.Context) {}
 
-func TestNoMorePagesOfOneSiteAreReadThanItsShare(t *testing.T) {
+func TestNoMorePagesOfOneSiteAreReadThanItsShareUnlessTheQueryNamesASite(t *testing.T) {
 	t.Parallel()
 
 	addresses := []string{
@@ -764,34 +764,85 @@ func TestNoMorePagesOfOneSiteAreReadThanItsShare(t *testing.T) {
 			Facts:   oneHitOfTheWord("berlin"),
 		})
 	}
-	var addressesRead []string
-	network := networksearch.New(
-		directoryAnsweringAt(t, peerHolding(t)),
-		everyAskablePeer{},
-		spreadFinding{findings: queryfindings.Findings{
-			QueryWords:     []yacymodel.Hash{yacymodel.WordHash("berlin")},
-			FoundDocuments: foundDocuments,
-		}},
-		pagesRecordingTheirAddresses{addresses: &addressesRead},
-		orderingInTheFoundOrder{},
-		false,
-		queryBudget,
-		pagesReadPerQueryCeiling,
-		2,
-		recordCeiling,
-		compoundWordsCeiling,
-		networksearch.NetworkSearchObservers{&recordedQuery{}},
-	)
-
-	network.Search(t.Context(), queryreading.QueryFrom("berlin", yacymodel.Language{}))
-
-	if !slices.Equal(addressesRead, []string{
+	twoPagesOfASite := []string{
 		"https://spam.example/1", "https://spam.example/2", "https://other.example/",
-	}) {
-		t.Fatalf(
-			"the pages read are %v, want two of the one site and the other site",
-			addressesRead,
+	}
+	for text, want := range map[string][]string{
+		"berlin":                   twoPagesOfASite,
+		"berlin site:spam.example": addresses,
+	} {
+		var addressesRead []string
+		network := networksearch.New(
+			directoryAnsweringAt(t, peerHolding(t)),
+			everyAskablePeer{},
+			spreadFinding{findings: queryfindings.Findings{
+				QueryWords:     []yacymodel.Hash{yacymodel.WordHash("berlin")},
+				FoundDocuments: foundDocuments,
+			}},
+			pagesRecordingTheirAddresses{addresses: &addressesRead},
+			orderingInTheFoundOrder{},
+			false,
+			queryBudget,
+			pagesReadPerQueryCeiling,
+			2,
+			recordCeiling,
+			compoundWordsCeiling,
+			networksearch.NetworkSearchObservers{&recordedQuery{}},
 		)
+
+		network.Search(t.Context(), queryreading.QueryFrom(text, yacymodel.Language{}))
+
+		if !slices.Equal(addressesRead, want) {
+			t.Errorf("the pages read for %q are %v, want %v", text, addressesRead, want)
+		}
+	}
+}
+
+type pagesThatMovedTo struct {
+	pagesThatNoOneReads
+	address string
+}
+
+func (p pagesThatMovedTo) Start(_ []string) networksearch.PageReadingRun { return p }
+
+func (p pagesThatMovedTo) Read(
+	_ context.Context,
+	pagesWanted []pagereading.PageToRead,
+) pagereading.PagesRead {
+	pageContentsPerDocument := map[yacymodel.URLHash]pagecontents.PageContents{}
+	for _, page := range pagesWanted {
+		pageContentsPerDocument[page.Document] = pagecontents.PageContents{Address: p.address}
+	}
+
+	return pagereading.PagesRead{PageContentsPerDocument: pageContentsPerDocument}
+}
+
+func TestADocumentWhosePageMovedToAnotherSiteLeavesTheRankingOfOneSite(t *testing.T) {
+	t.Parallel()
+
+	for text, want := range map[string]int{"berlin": 1, "berlin site:example.com": 0} {
+		network := networksearch.New(
+			directoryAnsweringAt(t, peerHolding(t)),
+			everyAskablePeer{},
+			spreadFinding{findings: findingsOfTheAddress(t, "https://example.com/")},
+			pagesThatMovedTo{address: "https://other.example/"},
+			orderingInTheFoundOrder{},
+			false,
+			queryBudget,
+			pagesReadPerQueryCeiling,
+			pagesReadPerSiteCeiling,
+			recordCeiling,
+			compoundWordsCeiling,
+			networksearch.NetworkSearchObservers{&recordedQuery{}},
+		)
+
+		ranking, _ := network.Search(
+			t.Context(), queryreading.QueryFrom(text, yacymodel.Language{}),
+		)
+
+		if len(ranking.Items) != want {
+			t.Errorf("%q ranks %+v, want %d items", text, ranking.Items, want)
+		}
 	}
 }
 

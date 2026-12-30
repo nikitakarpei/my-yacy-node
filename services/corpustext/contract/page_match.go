@@ -4,6 +4,7 @@ const (
 	SearchPath       = "/search"
 	SearchQueryParam = "query"
 	LanguageParam    = "language"
+	SiteParam        = "site"
 	OffsetParam      = "offset"
 	LimitParam       = "limit"
 )

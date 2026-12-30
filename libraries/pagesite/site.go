@@ -4,28 +4,32 @@ package pagesite
 
 import (
 	"net/url"
+	"regexp"
 	"strings"
 )
 
 const (
-	webScheme         = "https://"
 	worldWideWebLabel = "www."
 	labelSeparator    = "."
+
+	urlPatternUpToSubdomains = `https?://([^/?\#]*[.@])?`
+	urlPatternAfterHost      = `\.?(:[0-9]+)?([/?\#].*)?`
 )
+
+var hostName = regexp.MustCompile(`^[\p{L}\p{N}._-]{1,253}$`)
 
 type Site struct{ host string }
 
 func SiteNamed(name string) (Site, bool) {
-	address, err := url.Parse(webScheme + name)
-	if err != nil || address.Host != name || address.Port() != "" {
+	if !hostName.MatchString(name) {
 		return Site{}, false
 	}
-	host := comparableHostOf(address)
+	host := comparableHostFrom(name)
 	return Site{host: host}, host != ""
 }
 
-func comparableHostOf(address *url.URL) string {
-	host := strings.Trim(strings.ToLower(address.Hostname()), labelSeparator)
+func comparableHostFrom(host string) string {
+	host = strings.Trim(strings.ToLower(host), labelSeparator)
 	return strings.TrimPrefix(host, worldWideWebLabel)
 }
 
@@ -42,7 +46,11 @@ func HostOf(pageURL string) string {
 	if err != nil {
 		return ""
 	}
-	return comparableHostOf(address)
+	return comparableHostFrom(address.Hostname())
+}
+
+func (s Site) URLPattern() string {
+	return urlPatternUpToSubdomains + regexp.QuoteMeta(s.host) + urlPatternAfterHost
 }
 
 func (s Site) String() string { return s.host }

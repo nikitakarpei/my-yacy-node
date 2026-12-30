@@ -27,6 +27,7 @@ const (
 	statusLimited        = 429
 	pageAgeLayout        = "2006-01-02T15:04:05"
 	limitResetSplitter   = ","
+	siteOperator         = "site:"
 )
 
 type BraveSearch struct{}
@@ -111,7 +112,7 @@ func (BraveSearch) NextRequestsFor(
 
 func searchFormOf(progress sourcecontract.SearchProgress) map[string][]string {
 	form := map[string][]string{
-		"q":                {progress.Search.Text()},
+		"q":                {queryFrom(progress.Search)},
 		"count":            {strconv.Itoa(min(progress.ResultLimit, largestPageSize))},
 		"offset":           {strconv.Itoa(len(progress.Answers))},
 		"result_filter":    {"web"},
@@ -128,6 +129,13 @@ func searchFormOf(progress sourcecontract.SearchProgress) map[string][]string {
 		form["search_lang"] = []string{braveLanguageOf(progress.Search.Language)}
 	}
 	return form
+}
+
+func queryFrom(search sourcecontract.Search) string {
+	if search.Site == "" {
+		return search.Text()
+	}
+	return search.Text() + " " + siteOperator + search.Site
 }
 
 func braveLanguageOf(language string) string {

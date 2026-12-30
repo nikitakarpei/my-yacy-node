@@ -59,6 +59,7 @@ import (
 	probeanswerhistoryobserversapplog "github.com/nikitakarpei/yacy-rwi-node/yacydhtsearch/internal/probeanswerhistoryobservers/applog"
 	"github.com/nikitakarpei/yacy-rwi-node/yacydhtsearch/internal/queryspreads/bywordcount"
 	"github.com/nikitakarpei/yacy-rwi-node/yacydhtsearch/internal/queryspreads/peermatched"
+	"github.com/nikitakarpei/yacy-rwi-node/yacydhtsearch/internal/queryspreads/sitelimited"
 	"github.com/nikitakarpei/yacy-rwi-node/yacydhtsearch/internal/queryspreads/wordjoined"
 	"github.com/nikitakarpei/yacy-rwi-node/yacydhtsearch/internal/queryspreads/wordjoined/documentamounts"
 	"github.com/nikitakarpei/yacy-rwi-node/yacydhtsearch/internal/queryspreads/wordjoined/documentasks"
@@ -310,7 +311,7 @@ func querySpreadFor(
 		wordPartitionAsksObservers,
 	)
 
-	return bywordcount.New(
+	return sitelimited.New(bywordcount.New(
 		wordjoined.New(
 			documentasks.New(
 				wordJoinedWordPartitionAsks,
@@ -349,7 +350,7 @@ func querySpreadFor(
 				queryspreadsobserverspeermatchedprometheus.New(registry, cfg.QueryBudget),
 			},
 		),
-	)
+	))
 }
 
 func documentAmountsFor(

@@ -85,6 +85,8 @@ components:
     in: internal/queryspreads/wordjoined/wordroles/**
   wordjoinedurlmetadataasks:
     in: internal/queryspreads/wordjoined/urlmetadataasks/**
+  sitelimited:
+    in: internal/queryspreads/sitelimited/**
   bywordcount:
     in: internal/queryspreads/bywordcount/**
   rankingcache:
@@ -189,6 +191,8 @@ components:
     in: cmd/yacydhtsearch/**
 
 vendors:
+  pagesite:
+    in: github.com/nikitakarpei/yacy-rwi-node/pagesite
   budgetbuckets:
     in:
       - github.com/nikitakarpei/yacy-rwi-node/serviceruntime/budgetbuckets
@@ -263,9 +267,11 @@ deps:
       - peermatched
   searchquery:
     canUse:
+      - pagesite
       - yacymodel
   queryreading:
     canUse:
+      - pagesite
       - stopwords
       - yacymodel
   documentrelevance:
@@ -295,6 +301,7 @@ deps:
       - yacymodel
   queryfindings:
     canUse:
+      - pagesite
       - spamassessment
       - yacymodel
     mayDependOn:
@@ -436,6 +443,13 @@ deps:
       - peerdirectory
       - wordpartitionasks
       - wordjoineddocumentholders
+  sitelimited:
+    canUse:
+      - pagesite
+    mayDependOn:
+      - queryfindings
+      - peerchoice
+      - searchquery
   bywordcount:
     mayDependOn:
       - queryfindings

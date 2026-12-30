@@ -90,9 +90,11 @@ func (s *ResultSource) progressAfterStepsOf(
 	defer cancel()
 	allowance := sourceendpoints.SearchAllowanceFrom(requestLimit, answerByteLimit)
 	progress := sourcecontract.SearchProgress{
-		URL:         s.configuration.URL,
-		Settings:    s.configuration.Settings,
-		Search:      sourcecontract.Search{Words: search.Words, Language: search.Language},
+		URL:      s.configuration.URL,
+		Settings: s.configuration.Settings,
+		Search: sourcecontract.Search{
+			Words: search.Words, Language: search.Language, Site: search.Site.String(),
+		},
 		ResultLimit: s.configuration.ResultLimit,
 		Answers:     [][]sourcecontract.Answer{},
 	}

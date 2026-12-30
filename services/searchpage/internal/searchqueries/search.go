@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/nikitakarpei/yacy-rwi-node/searchpage/internal/pagesite"
+	"github.com/nikitakarpei/yacy-rwi-node/pagesite"
 )
 
 type OfferedSource struct {

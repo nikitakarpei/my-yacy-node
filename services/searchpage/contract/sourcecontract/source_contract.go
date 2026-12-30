@@ -49,6 +49,7 @@ type SearchProgress struct {
 }
 
 type Search struct {
+	Site     string   `json:"site,omitempty"`
 	Language string   `json:"language"`
 	Words    []string `json:"words"`
 }

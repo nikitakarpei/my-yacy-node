@@ -7,7 +7,7 @@ import (
 )
 
 func TestSearchFromKeepsTheQueryAndThePrimaryLanguageSubtag(t *testing.T) {
-	search, err := textsearch.SearchFrom("  stemmed words ", "DE-at", 20, 10)
+	search, err := textsearch.SearchFrom("  stemmed words ", "DE-at", "", 20, 10)
 	if err != nil {
 		t.Fatalf("search: %v", err)
 	}
@@ -18,7 +18,7 @@ func TestSearchFromKeepsTheQueryAndThePrimaryLanguageSubtag(t *testing.T) {
 }
 
 func TestSearchFromCapsTheLimit(t *testing.T) {
-	search, err := textsearch.SearchFrom("words", "", 0, textsearch.MaximumMatchLimit+1)
+	search, err := textsearch.SearchFrom("words", "", "", 0, textsearch.MaximumMatchLimit+1)
 	if err != nil {
 		t.Fatalf("search: %v", err)
 	}
@@ -30,18 +30,30 @@ func TestSearchFromCapsTheLimit(t *testing.T) {
 func TestSearchFromRejectsAnUnanswerableSearch(t *testing.T) {
 	cases := map[string]struct {
 		query  string
+		site   string
 		offset int
 		limit  int
 	}{
 		"blank query":     {query: " ", offset: 0, limit: 10},
 		"negative offset": {query: "words", offset: -1, limit: 10},
+		"no host name":    {query: "words", site: "example.com/a", limit: 10},
 		"zero limit":      {query: "words", offset: 0, limit: 0},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			if _, err := textsearch.SearchFrom(c.query, "", c.offset, c.limit); err == nil {
+			if _, err := textsearch.SearchFrom(c.query, "", c.site, c.offset, c.limit); err == nil {
 				t.Error("expected an error")
 			}
 		})
+	}
+}
+
+func TestSearchFromKeepsTheSite(t *testing.T) {
+	search, err := textsearch.SearchFrom("words", "", "www.Example.com", 0, 10)
+	if err != nil {
+		t.Fatalf("search: %v", err)
+	}
+	if !search.HasSite() || search.Site.String() != "example.com" {
+		t.Errorf("site = %q, want example.com", search.Site)
 	}
 }

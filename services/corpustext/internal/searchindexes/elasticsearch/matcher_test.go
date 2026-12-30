@@ -24,14 +24,14 @@ type recordedSearch struct {
 	body map[string]any
 }
 
-func searchRecorder(t *testing.T, recorded *recordedSearch, answer string) *httptest.Server {
+func searchRecorder(t *testing.T, recorded *recordedSearch) *httptest.Server {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		recorded.path = r.URL.Path
 		if err := json.NewDecoder(r.Body).Decode(&recorded.body); err != nil {
 			t.Errorf("decode body: %v", err)
 		}
-		_, _ = io.WriteString(w, answer)
+		_, _ = io.WriteString(w, answeredSearch)
 	}))
 	t.Cleanup(server.Close)
 	return server
@@ -39,7 +39,7 @@ func searchRecorder(t *testing.T, recorded *recordedSearch, answer string) *http
 
 func TestElasticsearchMatcherYieldsTheMatchedPages(t *testing.T) {
 	var recorded recordedSearch
-	server := searchRecorder(t, &recorded, answeredSearch)
+	server := searchRecorder(t, &recorded)
 	matcher := elasticsearch.NewMatcher(server.URL, indexesFor(t), server.Client())
 
 	matches, err := matcher.MatchesFor(context.Background(), textsearch.Search{
@@ -65,7 +65,7 @@ func TestElasticsearchMatcherYieldsTheMatchedPages(t *testing.T) {
 
 func TestElasticsearchMatcherMatchesEveryWordAcrossTheWeightedFields(t *testing.T) {
 	var recorded recordedSearch
-	server := searchRecorder(t, &recorded, answeredSearch)
+	server := searchRecorder(t, &recorded)
 	matcher := elasticsearch.NewMatcher(server.URL, indexesFor(t), server.Client())
 
 	if _, err := matcher.MatchesFor(context.Background(), textsearch.Search{
@@ -86,7 +86,7 @@ func TestElasticsearchMatcherMatchesEveryWordAcrossTheWeightedFields(t *testing.
 
 func TestElasticsearchMatcherKeepsToTheSearchLanguage(t *testing.T) {
 	var recorded recordedSearch
-	server := searchRecorder(t, &recorded, answeredSearch)
+	server := searchRecorder(t, &recorded)
 	matcher := elasticsearch.NewMatcher(server.URL, indexesFor(t), server.Client())
 
 	if _, err := matcher.MatchesFor(context.Background(), textsearch.Search{
@@ -97,6 +97,33 @@ func TestElasticsearchMatcherKeepsToTheSearchLanguage(t *testing.T) {
 
 	filter := recorded.body["query"].(map[string]any)["bool"].(map[string]any)["filter"]
 	want := []any{map[string]any{"term": map[string]any{"language": "en"}}}
+	encodedFilter, _ := json.Marshal(filter)
+	encodedWant, _ := json.Marshal(want)
+	if string(encodedFilter) != string(encodedWant) {
+		t.Errorf("filter = %s, want %s", encodedFilter, encodedWant)
+	}
+}
+
+func TestElasticsearchMatcherKeepsToTheSearchSite(t *testing.T) {
+	var recorded recordedSearch
+	server := searchRecorder(t, &recorded)
+	matcher := elasticsearch.NewMatcher(server.URL, indexesFor(t), server.Client())
+	search, err := textsearch.SearchFrom("words", "en", "example.com", 0, 10)
+	if err != nil {
+		t.Fatalf("search: %v", err)
+	}
+
+	if _, err := matcher.MatchesFor(context.Background(), search); err != nil {
+		t.Fatalf("matches: %v", err)
+	}
+
+	filter := recorded.body["query"].(map[string]any)["bool"].(map[string]any)["filter"]
+	want := []any{
+		map[string]any{"term": map[string]any{"language": "en"}},
+		map[string]any{"regexp": map[string]any{
+			"url": map[string]any{"value": search.Site.URLPattern()},
+		}},
+	}
 	encodedFilter, _ := json.Marshal(filter)
 	encodedWant, _ := json.Marshal(want)
 	if string(encodedFilter) != string(encodedWant) {

@@ -257,6 +257,11 @@ func queryFor(search textsearch.Search) query.Query {
 		language.SetField("language")
 		ranking.AddMust(language)
 	}
+	if search.HasSite() {
+		pageOfTheSite := blevesearch.NewRegexpQuery(search.Site.URLPattern())
+		pageOfTheSite.SetField("url")
+		ranking.AddFilter(pageOfTheSite)
+	}
 	return ranking
 }
 

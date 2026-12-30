@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/nikitakarpei/yacy-rwi-node/corpustext/internal/searchindexes/manticore"
@@ -24,14 +25,14 @@ type recordedSearch struct {
 	body map[string]any
 }
 
-func searchRecorder(t *testing.T, recorded *recordedSearch, answer string) *httptest.Server {
+func searchRecorder(t *testing.T, recorded *recordedSearch) *httptest.Server {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		recorded.path = r.URL.Path
 		if err := json.NewDecoder(r.Body).Decode(&recorded.body); err != nil {
 			t.Errorf("decode body: %v", err)
 		}
-		_, _ = io.WriteString(w, answer)
+		_, _ = io.WriteString(w, answeredSearch)
 	}))
 	t.Cleanup(server.Close)
 	return server
@@ -39,7 +40,7 @@ func searchRecorder(t *testing.T, recorded *recordedSearch, answer string) *http
 
 func TestManticoreMatcherYieldsTheMatchedPages(t *testing.T) {
 	var recorded recordedSearch
-	server := searchRecorder(t, &recorded, answeredSearch)
+	server := searchRecorder(t, &recorded)
 	matcher := manticore.NewMatcher(server.URL, tablesFor(t), server.Client())
 
 	matches, err := matcher.MatchesFor(context.Background(), textsearch.Search{
@@ -65,7 +66,7 @@ func TestManticoreMatcherYieldsTheMatchedPages(t *testing.T) {
 
 func TestManticoreMatcherMatchesEveryWordAcrossTheWeightedFields(t *testing.T) {
 	var recorded recordedSearch
-	server := searchRecorder(t, &recorded, answeredSearch)
+	server := searchRecorder(t, &recorded)
 	matcher := manticore.NewMatcher(server.URL, tablesFor(t), server.Client())
 
 	if _, err := matcher.MatchesFor(context.Background(), textsearch.Search{
@@ -88,7 +89,7 @@ func TestManticoreMatcherMatchesEveryWordAcrossTheWeightedFields(t *testing.T) {
 
 func TestManticoreMatcherKeepsToTheSearchLanguage(t *testing.T) {
 	var recorded recordedSearch
-	server := searchRecorder(t, &recorded, answeredSearch)
+	server := searchRecorder(t, &recorded)
 	matcher := manticore.NewMatcher(server.URL, tablesFor(t), server.Client())
 
 	if _, err := matcher.MatchesFor(context.Background(), textsearch.Search{
@@ -103,5 +104,31 @@ func TestManticoreMatcherKeepsToTheSearchLanguage(t *testing.T) {
 	encodedWant, _ := json.Marshal(want)
 	if string(encodedFilter) != string(encodedWant) {
 		t.Errorf("filter = %s, want %s", encodedFilter, encodedWant)
+	}
+}
+
+func TestManticoreMatcherKeepsToTheSearchSite(t *testing.T) {
+	var recorded recordedSearch
+	server := searchRecorder(t, &recorded)
+	matcher := manticore.NewMatcher(server.URL, tablesFor(t), server.Client())
+	search, err := textsearch.SearchFrom("words", "en", "example.com", 0, 10)
+	if err != nil {
+		t.Fatalf("search: %v", err)
+	}
+
+	if _, err := matcher.MatchesFor(context.Background(), search); err != nil {
+		t.Fatalf("matches: %v", err)
+	}
+
+	filters := recorded.body["query"].(map[string]any)["bool"].(map[string]any)["must"].([]any)[1:]
+	encodedFilters, _ := json.Marshal(filters)
+	wantFilters := `[{"equals":{"language":"en"}},{"equals":{"page_of_the_site":1}}]`
+	if string(encodedFilters) != wantFilters {
+		t.Errorf("filters = %s, want %s", encodedFilters, wantFilters)
+	}
+	expression := recorded.body["expressions"].(map[string]any)["page_of_the_site"]
+	pattern := strings.ReplaceAll(search.Site.URLPattern(), `\`, `\\`)
+	if want := "REGEX(url, '^" + pattern + "$')"; expression != want {
+		t.Errorf("expression = %s, want %s", expression, want)
 	}
 }

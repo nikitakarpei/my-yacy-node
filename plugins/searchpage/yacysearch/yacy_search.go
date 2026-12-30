@@ -16,6 +16,7 @@ const (
 	fieldMaximumRecords = "maximumRecords"
 	fieldLanguage       = "lr"
 	languagePrefix      = "lang_"
+	siteOperator        = "site:"
 )
 
 type YaCySearch struct{}
@@ -63,13 +64,20 @@ func (YaCySearch) FindingsFrom(progress sourcecontract.SearchProgress) sourcecon
 
 func searchFormOf(progress sourcecontract.SearchProgress) map[string][]string {
 	form := map[string][]string{
-		fieldQuery:          {progress.Search.Text()},
+		fieldQuery:          {queryFrom(progress.Search)},
 		fieldMaximumRecords: {strconv.Itoa(progress.ResultLimit)},
 	}
 	if progress.Search.Language != "" {
 		form[fieldLanguage] = []string{languagePrefix + progress.Search.Language}
 	}
 	return form
+}
+
+func queryFrom(search sourcecontract.Search) string {
+	if search.Site == "" {
+		return search.Text()
+	}
+	return search.Text() + " " + siteOperator + search.Site
 }
 
 func resultsOf(resultPage resultPageWireForm) []sourcecontract.Result {

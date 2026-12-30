@@ -44,6 +44,7 @@ require (
 	github.com/nats-io/nkeys v0.4.17 // indirect
 	github.com/nats-io/nuid v1.0.1 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/canonicalurl v0.0.0 // indirect
+	github.com/nikitakarpei/yacy-rwi-node/pagesite v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/searchpagecontract v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/serviceruntime v0.0.0 // indirect
 	github.com/nikitakarpei/yacy-rwi-node/wallclock v0.0.0 // indirect
@@ -62,3 +63,5 @@ require (
 )
 
 replace github.com/nikitakarpei/yacy-rwi-node/webuistyle => ../../../libraries/webuistyle
+
+replace github.com/nikitakarpei/yacy-rwi-node/pagesite => ../../../libraries/pagesite
